@@ -1,5 +1,3 @@
-// @ts-expect-error
-import type { Cursor } from './cursor.js'
 import type { Size } from './layout/geometry.js'
 import type { ScrollHint } from './renderNodeToOutput.js'
 import {
@@ -13,7 +11,7 @@ import {
 export type Frame = {
   readonly screen: Screen
   readonly viewport: Size
-  readonly cursor: Cursor
+  readonly cursor: { x: number; y: number; visible: boolean }
   /** DECSTBM 滚动优化提示（仅 alt-screen，否则为 null）。 */
   readonly scrollHint?: ScrollHint | null
   /** ScrollBox 还有剩余的 pendingScrollDelta —— 安排下一帧渲染。 */

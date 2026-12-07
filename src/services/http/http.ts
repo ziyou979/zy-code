@@ -3,10 +3,10 @@
  */
 
 import axios from 'axios'
-import { isAnthropicProvider, isOpenAIProvider } from 'src/services/model/providers.js'
-import { getMainLoopModel, getProviderForModel } from 'src/services/model/model.js'
+import { isAnthropicProvider, isOpenAIProvider } from '../model/providers.js'
+import { getMainLoopModel, getProviderForModel } from '../model/model.js'
 import { getApiKey, getZyAIOAuthTokens, handleOAuth401Error } from '../auth/auth.js'
-import { getZyCodeUserAgent } from '../../services/http/userAgent.js'
+import { getZyCodeUserAgent } from './userAgent.js'
 import { getWorkload } from '../swarm/workloadContext.js'
 
 // 警告：我们依赖 user agent 中的 `zy-cli` 进行日志过滤。

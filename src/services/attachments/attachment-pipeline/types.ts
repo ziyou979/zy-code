@@ -1,17 +1,17 @@
 import { type Output as FileReadToolOutput } from '../../../tools/FileReadTool/FileReadTool.js'
-import type { TodoList } from 'src/services/todo/types.js'
+import type { TodoList } from '../../todo/types.js'
 import { type Task } from '../../tasks-service/tasks.js'
-import { type MemoryFileInfo } from '../../../services/memory/agentsMd.js'
+import { type MemoryFileInfo } from '../../memory/agentsMd.js'
 import type { DiagnosticFile } from '../../diagnosticTracking.js'
-import type { MessageOrigin } from 'src/types/message.js'
+import type { MessageOrigin } from '../../../types/message.js'
 import { type UUID } from 'node:crypto'
 import type { ContentBlock } from '../../../types/llm.js'
 import type { ReadResourceResult } from '@modelcontextprotocol/sdk/types.js'
 import type { DiscoverySignal } from '../../skill-search/signals.js'
 import type { TaskType, TaskStatus } from '../../../tasks/task.js'
-import type { HookEvent, SyncHookJSONOutput } from 'src/types/index.js'
+import type { HookEvent, SyncHookJSONOutput } from '../../../types/index.js'
 import { feature } from 'bun:bundle'
-import { type HookBlockingError } from '../../hooks.js'
+import type { HookBlockingError } from '../../hooks/types.js'
 // DCE 条件加载。所有技能搜索字符串字面量，
 // 否则会泄露到外部构建中，都放在这些模块内。
 // 此文件中唯一的表面是：maybe() 调用（通过下方的 spread 门控）和

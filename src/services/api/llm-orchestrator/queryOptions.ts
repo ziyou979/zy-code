@@ -12,8 +12,9 @@ import type {
 } from '../../../types/llm.js'
 import type { AgentDefinition } from '../../../tools/AgentTool/loadAgentsDir.js'
 import type { QueryChainTracking, ToolPermissionContext, Tools } from '../../../tools/tool.js'
-import type { EffortLevel } from '../../../services/effort/effort.js'
-import type { ThinkingConfig } from '../../../services/messages/thinking.js'
+import type { EffortLevel } from '../../effort/effort.js'
+import type { ThinkingConfig } from '../../messages/thinking.js'
+import type { RecordModelRouteEvent } from '../../model/modelRouteDiagnostics.js'
 
 export type Options = {
   getToolPermissionContext: () => Promise<ToolPermissionContext>
@@ -36,6 +37,7 @@ export type Options = {
   mcpTools: Tools
   hasPendingMcpServers?: boolean
   queryTracking?: QueryChainTracking
+  recordRouteEvent?: RecordModelRouteEvent
   agentId?: AgentId
   outputFormat?: JSONOutputFormat
   addNotification?: (notif: Notification) => void

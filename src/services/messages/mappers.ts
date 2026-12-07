@@ -1,16 +1,16 @@
 import { randomUUID, type UUID } from 'node:crypto'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { LOCAL_COMMAND_STDERR_TAG, LOCAL_COMMAND_STDOUT_TAG } from 'src/constants/xml.js'
-import type { ZyAILimits } from 'src/services/zyAiLimits.js'
-import { EXIT_PLAN_MODE_TOOL_NAME } from 'src/tools/ExitPlanModeTool/constants.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { LOCAL_COMMAND_STDERR_TAG, LOCAL_COMMAND_STDOUT_TAG } from '../../constants/xml.js'
+import type { ZyAILimits } from '../zyAiLimits.js'
+import { EXIT_PLAN_MODE_TOOL_NAME } from '../../tools/ExitPlanModeTool/constants.js'
 import type {
   WireAssistantMessage,
   WireCompactBoundaryMessage,
   WireMessage,
   WireRateLimitInfo,
-} from 'src/types/index.js'
-import type { AssistantMessage, CompactMetadata, Message } from 'src/types/message.js'
-import type { DeepImmutable } from 'src/types/utils.js'
+} from '../../types/index.js'
+import type { AssistantMessage, CompactMetadata, Message } from '../../types/message.js'
+import type { DeepImmutable } from '../../types/utils.js'
 import stripAnsi from 'strip-ansi'
 import type { AssistantContentBlock, UserContentBlock } from '../../types/llm.js'
 import { createAssistantMessage } from './constructors.js'

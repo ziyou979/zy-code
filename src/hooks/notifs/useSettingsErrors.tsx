@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
+import { useNotifications } from '../../context/notifications.js'
 import { getSettingsWithAllErrors } from '../../services/settings/allErrors.js'
 import { useSettingsChange } from '../useSettingsChange.js'
 

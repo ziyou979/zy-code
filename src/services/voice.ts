@@ -5,9 +5,9 @@
 
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { logForDebugging } from '../services/infra/debug.js'
-import { isEnvTruthy, isRunningOnHomespace } from '../services/infra/envUtils.js'
-import { logError } from '../services/infra/log.js'
+import { logForDebugging } from './infra/debug.js'
+import { isEnvTruthy, isRunningOnHomespace } from './infra/envUtils.js'
+import { logError } from './infra/log.js'
 import { getPlatform } from './shell/platform.js'
 
 // 惰性加载原生音频模块。audio-capture.node 链接

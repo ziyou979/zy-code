@@ -1,4 +1,4 @@
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import { Box, Text } from '../ink/index.js'
 import type { Message } from '../types/message.js'
 

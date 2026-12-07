@@ -1,19 +1,15 @@
 import { feature } from 'bun:bundle'
 import memoize from 'lodash-es/memoize.js'
-import { getAdditionalDirectoriesForAgentsMd } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setCachedAgentsMdContent } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getAdditionalDirectoriesForAgentsMd } from '../../bootstrap/runtime/runtimeContext.js'
+import { setCachedAgentsMdContent } from '../../bootstrap/runtime/runtimeContext.js'
 import { getLocalISODate } from '../../constants/common.js'
-import {
-  filterInjectedMemoryFiles,
-  getAgentsMds,
-  getMemoryFiles,
-} from '../../services/memory/agentsMd.js'
+import { filterInjectedMemoryFiles, getAgentsMds, getMemoryFiles } from '../memory/agentsMd.js'
 import { logForDiagnosticsNoPII } from '../telemetry/diagLogs.js'
-import { isBareMode, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isBareMode, isEnvTruthy } from '../infra/envUtils.js'
 import { execFileNoThrow } from '../shell/execFileNoThrow.js'
-import { getBranch, getDefaultBranch, getIsGit, gitExe } from '../../services/infra/git.js'
+import { getBranch, getDefaultBranch, getIsGit, gitExe } from '../infra/git.js'
 import { shouldIncludeGitInstructions } from '../git/settingsBehavior.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 
 const MAX_STATUS_CHARS = 2000
 

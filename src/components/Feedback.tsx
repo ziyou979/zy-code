@@ -2,17 +2,17 @@ import { readFile, stat } from 'node:fs/promises'
 import axios from 'axios'
 import * as React from 'react'
 import { useCallback, useEffect, useState } from 'react'
-import { getLastAPIRequest } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOauthConfig } from 'src/constants/oauth.js'
-import type { QuerySource } from 'src/constants/querySource.js'
-import { tSync } from 'src/i18n/index.js'
+import { getLastAPIRequest } from '../bootstrap/runtime/runtimeContext.js'
+import { getOauthConfig } from '../constants/oauth.js'
+import type { QuerySource } from '../constants/querySource.js'
+import { tSync } from '../i18n/index.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { logEventToZy } from 'src/services/analytics/zyEventLogger.js'
-import { getLastAssistantMessage } from 'src/services/messages/predicates.js'
-import { normalizeMessagesForAPI } from 'src/services/messages/api.js'
+} from '../services/analytics/index.js'
+import { logEventToZy } from '../services/analytics/zyEventLogger.js'
+import { getLastAssistantMessage } from '../services/messages/predicates.js'
+import { normalizeMessagesForAPI } from '../services/messages/apiNormalize.js'
 import type { CommandResultDisplay } from '../commands/index.js'
 import { useTerminalSize } from '../hooks/useTerminalSize.js'
 import { Box, Text, useInput } from '../ink/index.js'
@@ -32,10 +32,9 @@ import { getInMemoryErrors, logError } from '../services/infra/log.js'
 import { isEssentialTrafficOnly } from '../services/telemetry/privacyLevel.js'
 import {
   extractTeammateTranscriptsFromTasks,
-  getTranscriptPath,
   loadAllSubagentTranscriptsFromDisk,
-  MAX_TRANSCRIPT_READ_BYTES,
-} from '../services/sessionStorage.js'
+} from '../services/session-storage/logLoading.js'
+import { getTranscriptPath, MAX_TRANSCRIPT_READ_BYTES } from '../services/session-storage/paths.js'
 import { jsonStringify } from '../services/infra/slowOperations.js'
 import { asSystemPrompt } from '../services/api/systemPromptType.js'
 import { ConfigurableShortcutHint } from './ConfigurableShortcutHint.js'

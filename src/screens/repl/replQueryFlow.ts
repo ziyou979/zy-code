@@ -13,8 +13,8 @@ import {
   getTotalInputTokens,
   getTurnOutputTokens,
   snapshotOutputTokensForTurn,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { coordinatorModeModule, proactiveModule } from '../../cli/lazyModules.js'
 import type { Command, CommandResultDisplay } from '../../commands/index.js'
 import { getCommandName, isCommandEnabled } from '../../commands/index.js'
@@ -79,6 +79,7 @@ import type { PastedContent } from '../../services/config/config.js'
 import { getGlobalConfig } from '../../services/config/config.js'
 import { createDebugLog } from '../../services/infra/debug.js'
 import type { EffortLevel } from '../../services/effort/effort.js'
+import type { SessionModelSelection } from '../../services/model/model.js'
 import { isInternalBuild } from '../../services/infra/envUtils.js'
 import type { FileHistoryState } from '../../services/file-persistence/fileHistory.js'
 import { isFullscreenEnvEnabled } from '../../services/terminal/fullscreen.js'
@@ -90,7 +91,7 @@ import { closeOpenDiffs, getConnectedIdeClient } from '../../services/ide/ide.js
 import type { IdeType } from '../../services/ide/ideTypes.js'
 import type { SetAppState } from '../../services/input/messageQueueManager.js'
 import { enqueue, getCommandQueueLength } from '../../services/input/messageQueueManager.js'
-import { StreamingThinking } from '../../services/messages/./streaming.js'
+import { StreamingThinking } from '../../services/messages/streaming.js'
 import { saveCurrentSessionCosts } from '../../services/cost/costTracker.js'
 import {
   computeTurnTokenUsage,
@@ -98,9 +99,9 @@ import {
   createTurnDurationMessage,
   createUserMessage,
   formatCommandInputTags,
-} from '../../services/messages/./constructors.js'
-import { getContentText, isCompactBoundaryMessage } from '../../services/messages/./predicates.js'
-import { handleMessageFromStream } from '../../services/messages/./streaming.js'
+} from '../../services/messages/constructors.js'
+import { getContentText, isCompactBoundaryMessage } from '../../services/messages/predicates.js'
+import { handleMessageFromStream } from '../../services/messages/streaming.js'
 import {
   checkAndDisableAutoModeIfNeeded,
   checkAndDisableBypassPermissionsIfNeeded,
@@ -117,12 +118,14 @@ import {
 } from '../../services/query/queryProfiler.js'
 import {
   cacheSessionTitle,
-  isEphemeralToolProgress,
-  isLoggableMessage,
+  saveAiGeneratedTitle,
+} from '../../services/session-storage/sessionMetadata.js'
+import { isEphemeralToolProgress } from '../../services/session-storage/predicates.js'
+import { isLoggableMessage } from '../../services/session-storage/logLoading.js'
+import {
   recordAttributionSnapshot,
   removeTranscriptMessage,
-  saveAiGeneratedTitle,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/transcript.js'
 import { generateSessionTitle } from '../../services/session-storage/sessionTitle.js'
 import { buildEffectiveSystemPrompt } from '../../services/messages/systemPrompt.js'
 import { getAgentName, getTeamName } from '../../services/swarm/teammate.js'
@@ -475,6 +478,7 @@ export async function runQueryImpl(
   additionalAllowedTools: string[],
   mainLoopModelParam: string,
   effort?: EffortLevel,
+  modelRoute?: SessionModelSelection,
 ): Promise<void> {
   // 为新提示准备 IDE 集成
   if (shouldQuery) {
@@ -570,6 +574,7 @@ export async function runQueryImpl(
     mainLoopModelParam,
   )
   const { tools: freshTools, mcpClients: freshMcpClients } = toolUseContext.options
+  if (modelRoute) toolUseContext.options.modelRoute = modelRoute
 
   if (effort !== undefined) {
     const previousGetAppState = toolUseContext.getAppState
@@ -671,6 +676,7 @@ export async function runQuery(
     additionalAllowedTools: string[],
     mainLoopModel: string,
     effort?: EffortLevel,
+    modelRoute?: SessionModelSelection,
   ) => Promise<void>,
   newMessages: MessageType[],
   abortController: AbortController,
@@ -680,6 +686,7 @@ export async function runQuery(
   onBeforeQueryCallback?: (input: string, newMessages: MessageType[]) => Promise<boolean>,
   input?: string,
   effort?: EffortLevel,
+  modelRoute?: SessionModelSelection,
 ): Promise<void> {
   const queryGuard = ctx.replStore.mutable.queryGuard
 
@@ -762,6 +769,7 @@ export async function runQuery(
       additionalAllowedTools,
       mainLoopModelParam,
       effort,
+      modelRoute,
     )
   } finally {
     if (queryGuard.end(thisGeneration)) {
@@ -895,6 +903,7 @@ export async function handleSubmit(
     onBeforeQuery?: (input: string, newMessages: MessageType[]) => Promise<boolean>,
     input?: string,
     effort?: EffortLevel,
+    modelRoute?: SessionModelSelection,
   ) => Promise<void>,
   getToolUseContext: (
     messages: MessageType[],

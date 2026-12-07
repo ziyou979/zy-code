@@ -3,7 +3,7 @@ import {
   clearSystemPromptSectionState,
   getSystemPromptSectionCache,
   setSystemPromptSectionCacheEntry,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../bootstrap/runtime/runtimeContext.js'
 
 type ComputeFn = () => string | null | Promise<string | null>
 

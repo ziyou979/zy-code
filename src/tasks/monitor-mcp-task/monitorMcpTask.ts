@@ -1,6 +1,6 @@
 // Monitor MCP 任务模块，为 MONITOR_TOOL 功能提供任务终止能力。
 
-import type { SetAppState, Task, TaskStateBase } from '../../tasks/task.js'
+import type { SetAppState, Task, TaskStateBase } from '../task.js'
 import type { AgentId } from '../../types/ids.js'
 import type { AppState } from '../../state/AppStateStore.js'
 

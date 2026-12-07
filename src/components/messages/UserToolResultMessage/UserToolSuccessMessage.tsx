@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
 import * as React from 'react'
-import { SentryErrorBoundary } from 'src/components/SentryErrorBoundary.js'
+import { SentryErrorBoundary } from '../../SentryErrorBoundary.js'
 import { TICK } from '../../../constants/figures.js'
 import { tSync } from '../../../i18n/index.js'
 import { Box, Text, useTheme } from '../../../ink/index.js'
@@ -12,7 +12,7 @@ import {
   getClassifierApproval,
   getYoloClassifierApproval,
 } from '../../../services/permissions/classifierApprovals.js'
-import { buildMessageLookups } from '../../../services/messages/./lookups.js'
+import { buildMessageLookups } from '../../../services/messages/lookups.js'
 import { MessageResponse } from '../../MessageResponse.js'
 import { HookProgressMessage } from '../HookProgressMessage.js'
 

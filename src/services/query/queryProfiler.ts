@@ -27,8 +27,8 @@
  * - query_end: End of query
  */
 
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { formatMs, formatTimelineLine, getPerformance } from '../telemetry/profilerBase.js'
 
 // Module-level state - initialized once when the module loads

@@ -2,7 +2,7 @@
 import {
   logEvent,
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-} from 'src/services/analytics/index.js'
+} from '../../analytics/index.js'
 import {
   toolMatchesName,
   type Tools,
@@ -10,7 +10,7 @@ import {
   type ToolPermissionContext,
 } from '../../../tools/tool.js'
 import { FileReadTool, readImageWithTokenBudget } from '../../../tools/FileReadTool/FileReadTool.js'
-import { expandPath } from '../../../utils/path.js'
+import { expandPath } from '../../environment/pathResolution.js'
 import { readdir, stat } from 'node:fs/promises'
 import type { IDESelection } from '../../../hooks/useIdeSelection.js'
 import { getConnectedIdeName } from '../../ide/ide.js'
@@ -19,16 +19,16 @@ import {
   getMemoryFilesForNestedDirectory,
   getConditionalRulesForCwdLevelDirectory,
   type MemoryFileInfo,
-} from '../../../services/memory/agentsMd.js'
+} from '../../memory/agentsMd.js'
 import { dirname, parse, relative, resolve } from 'node:path'
-import { getCwd } from 'src/services/environment/cwd.js'
-import { logError } from '../../../services/infra/log.js'
+import { getCwd } from '../../environment/cwd.js'
+import { logError } from '../../infra/log.js'
 import { isENOENT } from '../../../utils/errors.js'
-import type { Message } from 'src/types/message.js'
+import type { Message } from '../../../types/message.js'
 import { getInitialSettings } from '../../settings/settings.js'
-import { getSnippetForTwoFileDiff } from 'src/tools/FileEditTool/utils.js'
-import { cacheKeys } from '../../../services/file-persistence/fileStateCache.js'
-import { getFileModificationTimeAsync } from '../../../services/infra/file.js'
+import { getSnippetForTwoFileDiff } from '../../../tools/FileEditTool/utils.js'
+import { cacheKeys } from '../../file-persistence/fileStateCache.js'
+import { getFileModificationTimeAsync } from '../../infra/file.js'
 import type { AgentDefinition } from '../../../tools/AgentTool/loadAgentsDir.js'
 import { filterAgentsByMcpRequirements } from '../../../tools/AgentTool/loadAgentsDir.js'
 import { AGENT_TOOL_NAME } from '../../../tools/AgentTool/constants.js'
@@ -53,15 +53,15 @@ import {
   isMcpInstructionsDeltaEnabled,
   type ClientSideInstruction,
 } from '../../mcp/mcpInstructionsDelta.js'
-import { CLAUDE_IN_CHROME_MCP_SERVER_NAME } from 'src/services/claude-in-chrome/common.js'
-import { CHROME_TOOL_SEARCH_INSTRUCTIONS } from 'src/services/claude-in-chrome/prompt.js'
+import { CLAUDE_IN_CHROME_MCP_SERVER_NAME } from '../../claude-in-chrome/common.js'
+import { CHROME_TOOL_SEARCH_INSTRUCTIONS } from '../../claude-in-chrome/prompt.js'
 import type { MCPServerConnection } from '../../mcp/types.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../analytics/growthbook.js'
 import {
   hasInstructionsLoadedHook,
   executeInstructionsLoadedHooks,
-  type InstructionsMemoryType,
-} from '../../hooks.js'
+} from '../../hooks/executors/config.js'
+import type { InstructionsMemoryType } from '../../hooks/types.js'
 import { Attachment } from './types.js'
 import {
   extractAgentMentions,

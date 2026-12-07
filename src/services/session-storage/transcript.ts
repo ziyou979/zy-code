@@ -10,10 +10,10 @@ import type { AttributionSnapshotMessage } from '../../types/logs.js'
 import type { Message } from '../../types/message.js'
 import type { QueueOperationMessage } from '../../types/messageQueueTypes.js'
 import type { FileHistorySnapshot } from '../file-persistence/fileHistory.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { LITE_READ_BUF_SIZE } from './sessionStoragePortable.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
-import type { ContentReplacementRecord } from '../../services/mcp/toolResultStorage.js'
+import { jsonStringify } from '../infra/slowOperations.js'
+import type { ContentReplacementRecord } from '../mcp/toolResultStorage.js'
 import { cleanMessagesForLogging, getSessionMessages } from './logLoading.js'
 import { getTranscriptPath } from './paths.js'
 import { isChainParticipant } from './predicates.js'
@@ -48,6 +48,14 @@ function enqueueTranscriptOp<T>(op: () => Promise<T>): Promise<T> {
   const next = transcriptOpChain.then(op, op)
   transcriptOpChain = next.catch(() => {})
   return next
+}
+
+/**
+ * 等待所有已排队的 transcript 写入/tombstone 操作完成，
+ * 以便压缩写侧读取 getSessionMessages 时拿到最新的已落盘 UUID 集合。
+ */
+export async function waitForPendingTranscriptOps(): Promise<void> {
+  await transcriptOpChain
 }
 
 export async function recordTranscript(

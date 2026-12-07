@@ -13,7 +13,7 @@
 
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
 import { logForDiagnosticsNoPII } from '../telemetry/diagLogs.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 
 const SESSION_ACTIVITY_INTERVAL_MS = 30_000
 

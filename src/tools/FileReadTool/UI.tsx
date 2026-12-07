@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { extractTag } from 'src/services/messages/predicates.js'
+import { extractTag } from '../../services/messages/predicates.js'
 import { FallbackToolUseErrorMessage } from '../../components/FallbackToolUseErrorMessage.js'
 import { FilePathLink } from '../../components/FilePathLink.js'
 import { MessageResponse } from '../../components/MessageResponse.js'
@@ -9,6 +9,7 @@ import { getTaskOutputDir } from '../../services/task-runtime/diskOutput.js'
 import type { ToolResultBlock } from '../../types/llm.js'
 import { FILE_NOT_FOUND_CWD_NOTE, getDisplayPath } from '../../services/infra/file.js'
 import { formatFileSize } from '../../utils/format.js'
+import { truncatePathMiddle } from '../../utils/truncate.js'
 import { getPlansDirectory } from '../../services/plans/plans.js'
 import type { Input, Output } from './FileReadTool.js'
 
@@ -44,7 +45,7 @@ export function renderToolUseMessage(
   if (getAgentOutputTaskId(file_path)) {
     return ''
   }
-  const displayPath = verbose ? file_path : getDisplayPath(file_path)
+  const displayPath = verbose ? file_path : truncatePathMiddle(getDisplayPath(file_path), 48)
   if (pages) {
     return (
       <>
@@ -188,5 +189,5 @@ export function getToolUseSummary(input: Partial<Input> | undefined): string | n
   if (agentTaskId) {
     return agentTaskId
   }
-  return getDisplayPath(input.file_path)
+  return truncatePathMiddle(getDisplayPath(input.file_path), 40)
 }

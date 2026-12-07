@@ -1,5 +1,5 @@
 import { Suspense, use, useDeferredValue, useEffect, useState } from 'react'
-import type { DeepImmutable } from 'src/types/utils.js'
+import type { DeepImmutable } from '../../types/utils.js'
 import type { CommandResultDisplay } from '../../commands/index.js'
 import { useTerminalSize } from '../../hooks/useTerminalSize.js'
 import { tSync } from '../../i18n/index.js'

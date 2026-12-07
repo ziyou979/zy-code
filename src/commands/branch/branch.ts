@@ -1,7 +1,7 @@
 import { randomUUID, type UUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { LocalJSXCommandContext } from '../../commands/index.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import type { LocalJSXCommandContext } from '../index.js'
 import { logEvent } from '../../services/analytics/index.js'
 import type { LocalJSXCommandOnDone } from '../types.js'
 import type {
@@ -16,10 +16,10 @@ import {
   getProjectDir,
   getTranscriptPath,
   getTranscriptPathForSession,
-  isTranscriptMessage,
-  saveCustomTitle,
-  searchSessionsByCustomTitle,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/paths.js'
+import { isTranscriptMessage } from '../../services/session-storage/predicates.js'
+import { saveCustomTitle } from '../../services/session-storage/sessionMetadata.js'
+import { searchSessionsByCustomTitle } from '../../services/session-storage/logLoading.js'
 import { jsonStringify } from '../../services/infra/slowOperations.js'
 import { escapeRegExp } from '../../utils/stringUtils.js'
 

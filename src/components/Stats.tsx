@@ -10,7 +10,7 @@ import { useTerminalSize } from '../hooks/useTerminalSize.js'
 import { getUiLanguage, tSync } from '../i18n/index.js'
 import { applyColor } from '../ink/colorize.js'
 import ScrollBox, { type ScrollBoxHandle } from '../ink/components/ScrollBox.js'
-import { stringWidth as getStringWidth } from '../ink/stringWidth.js'
+import { stringWidth as getStringWidth } from '../utils/stringWidth.js'
 import type { Color } from '../ink/styles.js'
 // eslint-disable-next-line custom-rules/prefer-use-keybindings -- raw j/k/arrow stats navigation
 import { Ansi, Box, Text, useInput } from '../ink/index.js'

@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 import { isAuthEnabled } from '../../services/auth/auth.js'
 import { isEnvTruthy } from '../../services/infra/envUtils.js'
 

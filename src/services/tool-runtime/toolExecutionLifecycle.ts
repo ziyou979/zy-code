@@ -2,15 +2,15 @@ import type { UUID } from 'node:crypto'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../analytics/index.js'
 import {
   getFileExtensionForAnalytics,
   getFileExtensionsFromBashCommand,
   isToolDetailsLoggingEnabled,
   mcpToolDetailsForAnalytics,
   sanitizeToolNameForAnalytics,
-} from 'src/services/analytics/metadata.js'
-import type { HookProgress } from 'src/types/hooks/index.js'
+} from '../analytics/metadata.js'
+import type { HookProgress } from '../../types/hooks/index.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
 import {
   type Tool,
@@ -23,7 +23,7 @@ import { addToToolDuration } from '../../bootstrap/runtime/runtimeContext.js'
 import type { BashToolInput } from '../../tools/BashTool/BashTool.js'
 import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
 import { NOTEBOOK_EDIT_TOOL_NAME } from '../../tools/NotebookEditTool/constants.js'
 import { POWERSHELL_TOOL_NAME } from '../../tools/PowerShellTool/toolName.js'
@@ -38,8 +38,8 @@ import type {
 } from '../../types/message.js'
 import type { PermissionAllowDecision } from '../../types/permissions.js'
 import { count } from '../../utils/array.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { createDebugLog } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import {
   AbortError,
   errorMessage,
@@ -47,18 +47,15 @@ import {
   ShellError,
   TelemetrySafeError_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
 } from '../../utils/errors.js'
-import { logError } from '../../services/infra/log.js'
-import {
-  startSessionActivity,
-  stopSessionActivity,
-} from '../../services/session-storage/sessionActivity.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
-import { formatError } from '../tool-runtime/toolErrors.js'
+import { logError } from '../infra/log.js'
+import { startSessionActivity, stopSessionActivity } from '../session-storage/sessionActivity.js'
+import { jsonStringify } from '../infra/slowOperations.js'
+import { formatError } from './toolErrors.js'
 import {
   isPersistedToolResultContent,
   processPreMappedToolResultBlock,
   processToolResultBlock,
-} from '../../services/mcp/toolResultStorage.js'
+} from '../mcp/toolResultStorage.js'
 import { createAttachmentMessage } from '../attachments/attachments.js'
 import { runPostToolUseFailureHooks, runPostToolUseHooks } from './toolHooks.js'
 import { logOTelEvent } from '../telemetry/events.js'

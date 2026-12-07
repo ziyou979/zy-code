@@ -6,7 +6,7 @@
 
 import { feature } from 'bun:bundle'
 import { useEffect, useRef } from 'react'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { buildPermissionUpdates } from '../../components/permissions/ExitPlanModePermissionRequest/ExitPlanModePermissionRequest.js'
 import type { AppState, AppStateStore } from '../../state/AppStateStore.js'
 import type { ReplStoreInstance } from '../../state/replStore.js'

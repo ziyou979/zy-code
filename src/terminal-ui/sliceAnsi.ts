@@ -5,7 +5,7 @@ import {
   tokenize,
   undoAnsiCodes,
 } from '@alcalzone/ansi-tokenize'
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 
 // code 与 endCode 相同时视为“结束码”（如关闭超链接）
 function isEndCode(code: AnsiCode): boolean {

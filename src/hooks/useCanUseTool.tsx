@@ -22,7 +22,7 @@ import {
 import { logForDebugging } from '../services/infra/debug.js'
 import { AbortError } from '../utils/errors.js'
 import { logError } from '../services/infra/log.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../types/permissions.js'
 import { hasPermissionsToUseTool } from '../services/permissions/permissions.js'
 import { handleCoordinatorPermission } from './tool-permission/handlers/coordinatorHandler.js'
 import { handleInteractivePermission } from './tool-permission/handlers/interactiveHandler.js'

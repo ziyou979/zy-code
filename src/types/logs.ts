@@ -1,7 +1,6 @@
 import type { UUID } from 'node:crypto'
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
-type FileHistorySnapshot =
-  import('src/services/file-persistence/fileHistory.js').FileHistorySnapshot
+type FileHistorySnapshot = import('../services/file-persistence/fileHistory.js').FileHistorySnapshot
 import type { ContentReplacementRecord } from './toolResultStorage.js'
 import type { AgentId } from './ids.js'
 import type { Message } from './message.js'
@@ -248,11 +247,8 @@ export type SpeculationAcceptMessage = {
  * On restore, the store reconstructs CommittedCollapse with archived=[];
  * projectView lazily fills the archive the first time it finds the span.
  *
- * Discriminator is obfuscated to match the gate name. sessionStorage.ts
- * isn't feature-gated (it's the generic transcript plumbing used by every
- * entry type), so a descriptive string here would leak into external builds
- * via the appendEntry dispatch / loadTranscriptFile parser even though
- * nothing in an external build ever writes or reads this entry.
+ * 判别值沿用功能开关的混淆命名。通用 transcript 读写模块不受此开关控制，
+ * 描述性判别值会通过 appendEntry 或 loadTranscriptFile 进入不启用此功能的构建。
  */
 export type ContextCollapseCommitEntry = {
   type: 'marble-origami-commit'

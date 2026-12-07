@@ -16,11 +16,12 @@ import {
   isNullRedirectionTarget,
   isPowerShellParameter,
 } from '../../shell-eval/powershell/parser.js'
-import type { ToolPermissionContext } from '../../tools/tool.js'
+import type { ToolPermissionContext } from '../tool.js'
 import type { PermissionRule, PermissionUpdate } from '../../types/permissions.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { getFsImplementation, safeResolvePath } from '../../services/infra/fsOperations.js'
-import { containsPathTraversal, getDirectoryForPath } from '../../utils/path.js'
+import { containsPathTraversal } from '../../utils/path.js'
+import { getDirectoryForPath } from '../../services/environment/pathResolution.js'
 import { checkPathSafetyForAutoEdit } from '../../services/permissions/autoEditPathSafety.js'
 import {
   allWorkingDirectories,
@@ -31,7 +32,7 @@ import {
   checkEditableInternalPath,
   checkReadableInternalPath,
 } from '../../services/permissions/filesystemPolicy.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import { createReadRuleSuggestion } from '../../services/permissions/permissionUpdate.js'
 import {
   isDangerousRemovalPath,
@@ -76,7 +77,7 @@ function compoundCdRedirectionAsk(): PermissionResult {
 
 type PathCheckResult = {
   allowed: boolean
-  decisionReason?: import('src/types/permissions.js').PermissionDecisionReason
+  decisionReason?: import('../../types/permissions.js').PermissionDecisionReason
 }
 
 type ResolvedPathCheckResult = PathCheckResult & {

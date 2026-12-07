@@ -1,4 +1,4 @@
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import { wrapAnsi } from '../ink/wrapAnsi.js'
 import { firstGrapheme, getGraphemeSegmenter, getWordSegmenter } from '../utils/intl.js'
 

@@ -6,7 +6,7 @@ import {
 import type { ToolUseContext } from '../../tools/tool.js'
 import type { AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
 import { isBuiltInAgent } from '../../tools/AgentTool/loadAgentsDir.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { asSystemPrompt, type SystemPrompt } from '../api/systemPromptType.js'
 
 export { asSystemPrompt, type SystemPrompt } from '../api/systemPromptType.js'

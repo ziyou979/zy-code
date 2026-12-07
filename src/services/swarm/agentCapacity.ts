@@ -13,7 +13,7 @@ import {
   MAX_CONCURRENT_IN_PROCESS_AGENTS,
   MAX_RESIDENT_AGENTS,
 } from '../../tasks/in-process-teammate-task/types.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { tSync } from '../../i18n/index.js'
 
 export type CapacityCheckResult = {

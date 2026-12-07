@@ -14,6 +14,7 @@ import {
 import {
   extractRegistryModelCapability,
   isModelCapabilityComplete,
+  mergeAutomaticModelCatalogCapabilities,
   mergeModelCatalogCapabilities,
   type ModelCatalogCapability,
 } from './modelCatalogCapabilities.js'
@@ -161,7 +162,7 @@ export async function resolveModelCapabilities(
   const cacheFresh =
     cached?.updatedAt && Date.now() - Date.parse(cached.updatedAt) < 12 * 60 * 60 * 1000
   if (!options.refresh && cacheFresh && isModelCapabilityComplete(complete(cached.entry))) {
-    automatic = mergeModelCatalogCapabilities(cached.entry, automatic)
+    automatic = mergeAutomaticModelCatalogCapabilities(cached.entry, automatic)
     return result(automatic, cached.source === 'registry' ? 'registry' : 'catalog')
   }
   const catalogUrl = getInitialSettings().modelCapabilityCatalogUrl
@@ -179,7 +180,7 @@ export async function resolveModelCapabilities(
       if (response.ok) {
         const matched = findRegistryModel(await response.json(), options, model.id)
         if (matched) {
-          automatic = mergeModelCatalogCapabilities(
+          automatic = mergeAutomaticModelCatalogCapabilities(
             extractRegistryModelCapability(matched),
             automatic,
           )

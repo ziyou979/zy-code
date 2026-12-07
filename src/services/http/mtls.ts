@@ -4,8 +4,8 @@ import type * as tls from 'node:tls'
 import memoize from 'lodash-es/memoize.js'
 import type * as undici from 'undici'
 import { getCACertificates } from './caCerts.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 
 export type MTLSConfig = {
   cert?: string

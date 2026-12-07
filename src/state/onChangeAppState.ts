@@ -1,4 +1,5 @@
-import { setMainLoopModelOverride } from 'src/bootstrap/runtime/runtimeContext.js'
+import { existsSync } from 'node:fs'
+import { setMainLoopModelOverride, setSessionModel } from '../bootstrap/runtime/runtimeContext.js'
 import { clearApiKeyHelperCache } from '../services/auth/auth.js'
 import { getGlobalConfig, saveGlobalConfig } from '../services/config/config.js'
 import { isInternalBuild } from '../services/infra/envUtils.js'
@@ -16,6 +17,9 @@ import {
 } from '../services/session-state/sessionState.js'
 import { saveMainLoopModelSetting } from '../services/settings/modelTierSettings.js'
 import { savePermissionMode } from '../services/session-storage/sessionMetadata.js'
+import { getTranscriptPath } from '../services/session-storage/paths.js'
+import { updateSessionSidecar } from '../services/session-storage/sessionSidecar.js'
+import { toPersistableEffort } from '../services/effort/effort.js'
 import type { AppState } from './AppStateStore.js'
 
 // 与下方 push 相反，worker 重启时恢复。
@@ -86,6 +90,20 @@ export function onChangeAppState({
   if (newState.mainLoopModel !== oldState.mainLoopModel) {
     saveMainLoopModelSetting(newState.mainLoopModel)
     setMainLoopModelOverride(newState.mainLoopModel)
+  }
+  if (
+    newState.sessionModel !== oldState.sessionModel ||
+    (newState.sessionModel && newState.effortValue !== oldState.effortValue)
+  ) {
+    const sessionModel = newState.sessionModel && {
+      ...newState.sessionModel,
+      effort: toPersistableEffort(newState.effortValue),
+    }
+    setSessionModel(sessionModel)
+    const path = getTranscriptPath()
+    if (sessionModel && existsSync(path)) {
+      updateSessionSidecar(path, { sessionModel })
+    }
   }
 
   // expandedView：为向后兼容，持久化为 showExpandedTodos + showSpinnerTree。

@@ -26,11 +26,8 @@ import type {
   TurnTokenUsageSummary,
 } from '../../types/message.js'
 import { SystemAPIErrorMessage } from './SystemAPIErrorMessage.js'
-import {
-  formatNumber,
-  formatSecondsShort,
-  getLocalizedDurationFormatter,
-} from '../../utils/format.js'
+import { formatNumber, formatSecondsShort } from '../../utils/format.js'
+import { getLocalizedDurationFormatter } from '../../i18n/format.js'
 import { getGlobalConfig } from '../../services/config/config.js'
 import Link from '../../ink/components/Link.js'
 import ThemedText from '../design-system/ThemedText.js'

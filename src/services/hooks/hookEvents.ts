@@ -6,9 +6,9 @@
  * what to do with them (e.g., convert to SDK messages, log, etc.).
  */
 
-import { HOOK_EVENTS } from 'src/types/index.js'
+import { HOOK_EVENTS } from '../../types/index.js'
 
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const hookLog = createDebugLog('hooks')
 

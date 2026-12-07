@@ -1,9 +1,10 @@
 import type { AppState } from '../AppStateStore.js'
 
-export type PluginSlice = Pick<AppState, 'plugins'>
+export type PluginSlice = Pick<AppState, 'plugins' | 'lspRecommendation'>
 
 export function createPluginSlice(): PluginSlice {
   return {
+    lspRecommendation: {},
     plugins: {
       enabled: [],
       disabled: [],

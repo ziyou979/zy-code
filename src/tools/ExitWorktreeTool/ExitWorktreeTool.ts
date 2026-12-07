@@ -5,11 +5,11 @@ import {
   getProjectRoot,
   setOriginalCwd,
   setProjectRoot,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { clearSystemPromptSections } from '../../constants/systemPromptSections.js'
 import { logEvent } from '../../services/analytics/index.js'
-import type { Tool } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { Tool } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { clearMemoryFileCaches } from '../../services/memory/agentsMd.js'
 import { count } from '../../utils/array.js'
 import { execFileNoThrow } from '../../services/shell/execFileNoThrow.js'
@@ -17,7 +17,7 @@ import { updateHooksConfigSnapshot } from '../../services/hooks/hooksConfigSnaps
 import { lazySchema } from '../../utils/lazySchema.js'
 import { getPlansDirectory } from '../../services/plans/plans.js'
 import { setCwd } from '../../services/shell/shell.js'
-import { saveWorktreeState } from '../../services/sessionStorage.js'
+import { saveWorktreeState } from '../../services/session-storage/sessionMetadata.js'
 import {
   cleanupWorktree,
   getCurrentWorktreeSession,

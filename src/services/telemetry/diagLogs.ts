@@ -1,6 +1,6 @@
 import { dirname } from 'node:path'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 
 type DiagnosticLogLevel = 'debug' | 'info' | 'warn' | 'error'
 

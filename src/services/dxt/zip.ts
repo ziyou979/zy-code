@@ -1,7 +1,7 @@
 import { isAbsolute, normalize } from 'node:path'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { isENOENT } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { containsPathTraversal } from '../../utils/path.js'
 
 const LIMITS = {

@@ -1,21 +1,25 @@
 import { useState } from 'react'
-import { useExitOnCtrlCDWithKeybindings } from 'src/hooks/useExitOnCtrlCDWithKeybindings.js'
-import { logEvent } from 'src/services/analytics/index.js'
+import { useExitOnCtrlCDWithKeybindings } from '../hooks/useExitOnCtrlCDWithKeybindings.js'
+import { logEvent } from '../services/analytics/index.js'
 import { tSync } from '../i18n/index.js'
 import { Box, Text } from '../ink/index.js'
 import { useKeybindings } from '../keybindings/useKeybinding.js'
 import {
   getDefaultMainLoopModel,
   type ModelSetting,
+  type SessionModelSelection,
   modelDisplayString,
   parseUserSpecifiedModel,
 } from '../services/model/model.js'
 import {
   applyModelOptionSelection,
+  findSessionModelOption,
   getModelOptions,
   type ModelOption,
 } from '../services/model/modelOptions.js'
 import { useAppState, useSetAppState } from '../state/AppState.js'
+import { isModelAllowed } from '../services/model/modelAllowlist.js'
+import { getAPIProvider } from '../services/model/providers.js'
 import {
   clampEffort,
   type EffortLevel,
@@ -36,8 +40,12 @@ import { Pane } from './design-system/Pane.js'
 import { effortLevelToSymbol } from './EffortIndicator.js'
 export type Props = {
   initial: string | null
-  sessionModel?: ModelSetting
-  onSelect: (model: string | null, effort: EffortLevel | undefined) => void
+  onSelect: (
+    model: string | null,
+    effort: EffortLevel | undefined,
+    reference?: SessionModelSelection,
+  ) => void
+  sessionScoped?: boolean
   onCancel?: () => void
   isStandaloneCommand?: boolean
   /** Overrides the dim header line below "Select model". */
@@ -55,20 +63,31 @@ export type Props = {
   onConfigureTiers?: () => void
 }
 const NO_PREFERENCE = '__NO_PREFERENCE__'
+const CURRENT_SESSION_MODEL = '__CURRENT_SESSION_MODEL__'
+type PickerOption = {
+  value: string
+  label: string
+  description: string
+  modelOption?: ModelOption
+}
+
 export function ModelPicker({
   initial,
-  sessionModel,
   onSelect,
   onCancel,
   isStandaloneCommand,
   headerText,
   skipSettingsWrite,
+  sessionScoped = false,
   onConfigureTiers,
 }: Props) {
   const setAppState = useSetAppState()
   const exitState = useExitOnCtrlCDWithKeybindings()
-  const initialValue = initial === null ? NO_PREFERENCE : initial
-  const [focusedValue, setFocusedValue] = useState(initialValue)
+  const sessionModel = useAppState((state) =>
+    sessionScoped && state.sessionModel && isModelAllowed(state.sessionModel.model)
+      ? state.sessionModel
+      : undefined,
+  )
   const [hasToggledEffort, setHasToggledEffort] = useState(false)
   const effortValue = useAppState((s) => s.effortValue)
   const initialEffort =
@@ -77,23 +96,32 @@ export function ModelPicker({
   const modelOptions = getModelOptions().filter(
     (option) => !skipSettingsWrite || !option.pickerValue || option.pickerValue === option.value,
   )
-  let optionsWithInitial
-  if (initial !== null && !modelOptions.some((opt) => opt.value === initial)) {
-    const initialModelDisplay = modelDisplayString(initial)
-    optionsWithInitial = [
-      ...modelOptions,
-      {
-        value: initial,
-        label: initialModelDisplay,
-        description: tSync('modelPicker.currentModel'),
-      },
-    ]
-  } else {
-    optionsWithInitial = modelOptions
-  }
-  const selectOptions = optionsWithInitial.map((option) => ({
-    ...option,
-    value: option.pickerValue ?? (option.value === null ? NO_PREFERENCE : option.value),
+  const fallbackModel = sessionModel?.model ?? (initial && isModelAllowed(initial) ? initial : null)
+  const initialOption = sessionModel
+    ? findSessionModelOption(modelOptions, sessionModel)
+    : modelOptions.find((option) => option.value === fallbackModel)
+  const fallbackOption =
+    !initialOption && fallbackModel !== null
+      ? {
+          value: fallbackModel,
+          pickerValue: sessionModel ? CURRENT_SESSION_MODEL : undefined,
+          label: modelDisplayString(fallbackModel),
+          description: tSync('modelPicker.currentModel'),
+        }
+      : undefined
+  const optionsWithInitial = fallbackOption ? [...modelOptions, fallbackOption] : modelOptions
+  const initialValue =
+    initialOption?.pickerValue ??
+    initialOption?.value ??
+    fallbackOption?.pickerValue ??
+    fallbackModel ??
+    NO_PREFERENCE
+  const [focusedValue, setFocusedValue] = useState(initialValue)
+  const selectOptions: PickerOption[] = optionsWithInitial.map((modelOption) => ({
+    ...modelOption,
+    value: modelOption.pickerValue ?? modelOption.value ?? NO_PREFERENCE,
+    // 同名候选和会话兜底项可使用独立的选项键，模型解析和提交仍使用原始选项。
+    modelOption,
   }))
   if (onConfigureTiers) {
     selectOptions.push({
@@ -146,8 +174,16 @@ export function ModelPicker({
     logEvent('zy_model_command_menu_effort', {
       effort: effort as unknown as number | boolean | undefined,
     })
-    const selectedOption = selectOptions.find((option) => option.value === selectedValue)
+    const selectedOption = selectOptions.find(
+      (option) => option.value === selectedValue,
+    )?.modelOption
     const selectedModel = resolveOptionModel(selectedValue, selectOptions)
+    if (
+      selectedValue !== NO_PREFERENCE &&
+      (!selectedOption || (selectedModel && !isModelAllowed(selectedModel)))
+    ) {
+      return
+    }
     const defaultEffort = getDefaultEffortLevelForOption(selectedValue, selectOptions)
     const effortLevel = resolvePickerEffortPersistence(
       selectedModel ? resolveEffortForModel(selectedModel, effort ?? defaultEffort) : undefined,
@@ -155,22 +191,33 @@ export function ModelPicker({
       getSettingsForSource('userSettings')?.effortLevel as EffortLevel | undefined,
       hasToggledEffort,
     )
-    if (!skipSettingsWrite) {
+    if (!skipSettingsWrite && !sessionScoped) {
       const persistable = toPersistableEffort(effortLevel)
       if (persistable !== undefined) {
         updateSettingsForSource('userSettings', {
           effortLevel: persistable,
         })
       }
-      setAppState((prev) => ({
-        ...prev,
-        effortValue: effortLevel,
-      }))
+      setAppState((prev) => (prev.sessionModel ? prev : { ...prev, effortValue: effortLevel }))
     }
     const selectedEffort =
       selectedModel && modelSupportsEffort(selectedModel) ? effortLevel : undefined
     if (!selectedOption || selectedValue === NO_PREFERENCE) {
       onSelect(null, selectedEffort)
+      return
+    }
+    if (sessionModel && selectedValue === initialValue) {
+      onSelect(sessionModel.model, selectedEffort, sessionModel)
+      return
+    }
+    const candidate = selectedOption.candidateSelection?.candidate
+    if (sessionScoped && candidate) {
+      onSelect(candidate.model, selectedEffort, {
+        model: candidate.model,
+        provider: candidate.provider ?? getAPIProvider(),
+        authProfile: candidate.authProfile,
+        tier: selectedOption.candidateSelection?.tier,
+      })
       return
     }
     onSelect(applyModelOptionSelection(selectedOption), selectedEffort)
@@ -190,7 +237,7 @@ export function ModelPicker({
               {sessionModel && (
                 <Text dimColor={true}>
                   {tSync('modelPicker.currentlyUsing', {
-                    model: modelDisplayString(sessionModel),
+                    model: modelDisplayString(sessionModel.model),
                   })}
                 </Text>
               )}
@@ -271,7 +318,7 @@ export function ModelPicker({
 function _temp4() {}
 function resolveOptionModel(
   value: string | undefined,
-  options: Array<ModelOption & { value: string }>,
+  options: PickerOption[],
 ): string | undefined {
   if (!value) {
     return undefined
@@ -279,10 +326,14 @@ function resolveOptionModel(
   if (value === NO_PREFERENCE) {
     return getDefaultMainLoopModel()
   }
-  const option = options.find((candidate) => candidate.value === value)
-  return (
-    option?.candidateSelection?.candidate.model ?? parseUserSpecifiedModel(option?.value ?? value)
-  )
+  const option = options.find((candidate) => candidate.value === value)?.modelOption
+  if (!option?.value) {
+    return undefined
+  }
+  if (value === CURRENT_SESSION_MODEL) {
+    return option.value
+  }
+  return option.candidateSelection?.candidate.model ?? parseUserSpecifiedModel(option.value)
 }
 // biome-ignore lint/suspicious/noExplicitAny: UI 组件动态类型兼容
 function EffortLevelIndicator({ effort }: { effort: any }) {
@@ -308,7 +359,7 @@ function cycleEffortLevel(
 }
 function getDefaultEffortLevelForOption(
   value: string | undefined,
-  options: Array<ModelOption & { value: string }>,
+  options: PickerOption[],
 ): EffortLevel {
   const resolved = resolveOptionModel(value, options) ?? getDefaultMainLoopModel()!
   const defaultValue = getDefaultEffortForModel(resolved)

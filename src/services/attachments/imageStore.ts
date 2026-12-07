@@ -1,10 +1,10 @@
 import { mkdir, open } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import type { PastedContent } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 const IMAGE_STORE_DIR = 'image-cache'
 const MAX_STORED_IMAGE_PATHS = 200
 

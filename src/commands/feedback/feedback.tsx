@@ -1,5 +1,5 @@
 import * as React from 'react'
-import type { CommandResultDisplay, LocalJSXCommandContext } from '../../commands/index.js'
+import type { CommandResultDisplay, LocalJSXCommandContext } from '../index.js'
 import { Feedback } from '../../components/Feedback.js'
 import type { LocalJSXCommandOnDone } from '../types.js'
 import type { Message } from '../../types/message.js'

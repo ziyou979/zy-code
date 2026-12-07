@@ -6,17 +6,14 @@ import chalk from 'chalk'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { getOriginalCwd } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../services/analytics/index.js'
+import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import type { StatsStore } from '../../context/stats.js'
-import { launchResumeChooser } from '../../cli/DialogLaunchers.js'
+import { launchResumeChooser } from '../DialogLaunchers.js'
 import type { Root } from '../../ink/index.js'
-import { exitWithError } from '../../cli/InteractiveHelpers.js'
+import { exitWithError } from '../InteractiveHelpers.js'
 import type { AppState } from '../../state/AppStateStore.js'
-import type {
-  AgentDefinition,
-  AgentDefinitionsResult,
-} from '../../tools/AgentTool/loadAgentsDir.js'
+import type { AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
 import type { LogOption } from '../../types/logs.js'
 import { count } from '../../utils/array.js'
 import { loadConversationForResume } from '../../services/session-storage/conversationRecovery.js'
@@ -34,19 +31,13 @@ import {
   getSessionIdFromLog,
   loadTranscriptFromFile,
   searchSessionsByCustomTitle,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/logLoading.js'
 import type { ThinkingConfig } from '../../services/messages/thinking.js'
 import { validateUuid } from '../../utils/uuid.js'
 import { maybeActivateBrief } from '../activate/brief.js'
 import { maybeActivateProactive } from '../activate/proactive.js'
 import { launchResumedSessionRepl } from './resumedSession.js'
 import type { RenderAndRun, RootActionOptions, SessionConfig } from './types.js'
-// processResumedConversation 第三参数的上下文类型。
-// CoordinatorModeApi 在 sessionRestore.ts 中是私有类型，这里用结构兼容。
-type CoordinatorModeApi = {
-  matchSessionMode(mode?: string): string | undefined
-  isCoordinatorMode(): boolean
-}
 
 /** resume / teleport / remote 分派所需的全部参数。 */
 export interface ResumeDispatchParams {
@@ -58,14 +49,7 @@ export interface ResumeDispatchParams {
   options: RootActionOptions
   sessionConfig: SessionConfig
   /** processResumedConversation 需要的共享上下文 */
-  resumeContext: {
-    modeApi: CoordinatorModeApi | null
-    mainThreadAgentDefinition: AgentDefinition | undefined
-    agentDefinitions: AgentDefinitionsResult
-    currentCwd: string
-    cliAgents: AgentDefinition[]
-    initialState: AppState
-  }
+  resumeContext: Parameters<typeof processResumedConversation>[2]
   mainThreadAgentDefinition: AgentDefinition | undefined
   thinkingConfig: ThinkingConfig
 }
@@ -262,6 +246,8 @@ export async function dispatchResumeMode(params: ResumeDispatchParams): Promise<
         initialSearchQuery: searchTerm,
         forkSession: options.forkSession,
         filterByPr,
+        modelOverride: resumeContext.modelOverride,
+        effortOverride: resumeContext.effortOverride,
       },
     )
   }

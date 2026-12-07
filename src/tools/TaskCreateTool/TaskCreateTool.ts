@@ -1,6 +1,7 @@
 import { z } from 'zod/v4'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
-import { executeTaskCreatedHooks, getTaskCreatedHookMessage } from '../../services/hooks.js'
+import { buildTool, type ToolDef } from '../tool.js'
+import { executeTaskCreatedHooks } from '../../services/hooks/executors/teammate.js'
+import { getTaskCreatedHookMessage } from '../../services/hooks/messages.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import {
   createTask,

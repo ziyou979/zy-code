@@ -3,9 +3,9 @@
  * This module is imported at startup by main.tsx, so keep imports minimal.
  */
 import { feature } from 'bun:bundle'
-import { clearInvokedSkills } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setLastEmittedDate } from 'src/bootstrap/runtime/runtimeContext.js'
-import { clearCommandsCache } from '../../commands/index.js'
+import { clearInvokedSkills } from '../../bootstrap/runtime/runtimeContext.js'
+import { setLastEmittedDate } from '../../bootstrap/runtime/runtimeContext.js'
+import { clearCommandsCache } from '../index.js'
 import { getSessionStartDate } from '../../constants/common.js'
 import {
   getGitStatus,

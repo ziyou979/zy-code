@@ -17,21 +17,21 @@ import { getOriginalCwd, getSessionId } from '../../../bootstrap/runtime/runtime
 import { getOauthConfig } from '../../../constants/oauth.js'
 import { PRODUCT_URL } from '../../../constants/product.js'
 import { getZyAIOAuthTokens } from '../../auth/auth.js'
-import { registerCleanup } from '../../../services/cleanup/cleanupRegistry.js'
+import { registerCleanup } from '../../cleanup/cleanupRegistry.js'
 import {
   errorMessage,
   TelemetrySafeError_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
 } from '../../../utils/errors.js'
 import { getMCPUserAgent } from '../../http/http.js'
 import { maybeNotifyIDEConnected } from '../../ide/ide.js'
-import { logMCPDebug, logMCPError } from '../../../services/infra/log.js'
-import { WebSocketTransport } from '../../mcp/client/mcpWebSocketTransport.js'
-import { getWebSocketTLSOptions } from '../../../services/http/mtls.js'
+import { logMCPDebug, logMCPError } from '../../infra/log.js'
+import { WebSocketTransport } from './mcpWebSocketTransport.js'
+import { getWebSocketTLSOptions } from '../../http/mtls.js'
 import {
   getProxyFetchOptions,
   getWebSocketProxyAgent,
   getWebSocketProxyUrl,
-} from '../../../services/http/proxy.js'
+} from '../../http/proxy.js'
 import { subprocessEnv } from '../../environment/subprocessEnv.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -51,7 +51,7 @@ import type { MCPServerConnection, ScopedMcpServerConfig } from '../types.js'
 
 import { isClaudeInChromeMCPServer } from '../../claude-in-chrome/common.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { jsonStringify } from '../../../services/infra/slowOperations.js'
+import { jsonStringify } from '../../infra/slowOperations.js'
 import {
   MCP_REQUEST_TIMEOUT_MS,
   WsClientLike,

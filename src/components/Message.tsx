@@ -5,8 +5,8 @@ import type {
   TextBlock,
   ToolCallBlock,
   UserContentBlock,
-} from 'src/types/llm.js'
-import type { Attachment } from 'src/services/attachments/attachments.js'
+} from '../types/llm.js'
+import type { Attachment } from '../services/attachments/attachments.js'
 import type { Command } from '../commands/index.js'
 import { useTerminalSize } from '../hooks/useTerminalSize.js'
 import { Box } from '../ink/index.js'
@@ -23,7 +23,7 @@ import type {
 } from '../types/message.js'
 import { isFullscreenEnvEnabled } from '../services/terminal/fullscreen.js'
 import { logError } from '../services/infra/log.js'
-import { buildMessageLookups } from '../services/messages/./lookups.js'
+import { buildMessageLookups } from '../services/messages/lookups.js'
 import { CompactSummary } from './CompactSummary.js'
 import { AssistantRedactedThinkingMessage } from './messages/AssistantRedactedThinkingMessage.js'
 import { AssistantTextMessage } from './messages/AssistantTextMessage.js'

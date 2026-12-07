@@ -1,12 +1,12 @@
 import { memoize } from 'lodash-es'
-import type { Command } from 'src/commands/index.js'
+import type { Command } from '../../commands/index.js'
 import {
   getCommandName,
   getSkillToolCommands,
   getSlashCommandToolSkills,
-} from 'src/commands/index.js'
+} from '../../commands/index.js'
 import { COMMAND_NAME_TAG } from '../../constants/xml.js'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

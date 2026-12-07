@@ -4,18 +4,18 @@ import { chmod, copyFile, link, mkdir, readFile, stat, unlink } from 'node:fs/pr
 import { dirname, isAbsolute, join, relative } from 'node:path'
 import { inspect } from 'node:util'
 import { diffLines } from 'diff'
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { logEvent } from 'src/services/analytics/index.js'
-import { notifyVscodeFileUpdated } from 'src/services/mcp/vscodeMcp.js'
-import type { LogOption } from 'src/types/logs.js'
+import { getIsNonInteractiveSession } from '../../bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { logEvent } from '../analytics/index.js'
+import { notifyVscodeFileUpdated } from '../mcp/vscodeMcp.js'
+import type { LogOption } from '../../types/logs.js'
 import { getGlobalConfig } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getZyConfigHomeDir, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir, isEnvTruthy } from '../infra/envUtils.js'
 import { getErrnoCode, isENOENT } from '../../utils/errors.js'
-import { pathExists } from '../../services/infra/file.js'
-import { logError } from '../../services/infra/log.js'
-import { recordFileHistorySnapshot } from '../sessionStorage.js'
+import { pathExists } from '../infra/file.js'
+import { logError } from '../infra/log.js'
+import { recordFileHistorySnapshot } from '../session-storage/transcript.js'
 type BackupFileName = string | null // The null value means the file does not exist in this version
 
 export type FileHistoryBackup = {
@@ -846,15 +846,10 @@ export function fileHistoryRestoreStateFromLog(
   fileHistorySnapshots: FileHistorySnapshot[],
   onUpdateState: (newState: FileHistoryState) => void,
 ): void {
-  if (!fileHistoryEnabled()) {
-    return
-  }
-  // Make a copy of the snapshots as we migrate from absolute path to
-  // shortened relative tracking path.
+  // 恢复时重建快照及其相对路径。检查点关闭时使用空状态，清掉切换前的编辑记录。
   const snapshots: FileHistorySnapshot[] = []
-  // Rebuild the tracked files from the snapshots
   const trackedFiles = new Set<string>()
-  for (const snapshot of fileHistorySnapshots) {
+  for (const snapshot of fileHistoryEnabled() ? fileHistorySnapshots : []) {
     const trackedFileBackups: Record<string, FileHistoryBackup> = {}
     for (const [path, backup] of Object.entries(snapshot.trackedFileBackups)) {
       const trackingPath = maybeShortenFilePath(path)

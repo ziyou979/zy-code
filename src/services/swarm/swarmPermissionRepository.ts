@@ -1,10 +1,10 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { getErrnoCode } from '../../utils/errors.js'
 import * as lockfile from '../file-persistence/lockfile.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonParse, jsonStringify } from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonParse, jsonStringify } from '../infra/slowOperations.js'
 import { getTeamDir } from './teamHelpers.js'
 import {
   SwarmPermissionRequestSchema,

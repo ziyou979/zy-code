@@ -40,6 +40,7 @@ export function AgentProgressLine({
   color,
   isLast,
   isResolved,
+  isError,
   isAsync = false,
   lastToolInfo,
   steps,
@@ -47,6 +48,12 @@ export function AgentProgressLine({
 }: Props) {
   const treeChar = isLast ? '\u2514\u2500' : '\u251C\u2500'
   const isBackgrounded = isAsync && isResolved
+  const recentSteps = steps?.filter((step) => step.status === 'error' || step.status === 'running')
+  const visibleSteps = recentSteps?.length
+    ? recentSteps
+    : !isResolved
+      ? steps?.slice(-1)
+      : undefined
   const getStatusText = () => {
     if (!isResolved) {
       return lastToolInfo || tSync('agentProgress.initializing')
@@ -61,6 +68,7 @@ export function AgentProgressLine({
       {
         <Box paddingLeft={3}>
           {<Text dimColor={true}>{treeChar} </Text>}
+          {isError && <Text color="error">{'✗ '}</Text>}
           {
             <Text dimColor={!isResolved}>
               {hideType ? (
@@ -99,12 +107,16 @@ export function AgentProgressLine({
               )}
               {!isBackgrounded && (
                 <>
-                  {' \xB7 '}
-                  {toolUseCount}{' '}
-                  {tSync(
-                    toolUseCount === 1
-                      ? 'agentProgress.toolUse_one'
-                      : 'agentProgress.toolUse_other',
+                  {toolUseCount > 0 && (
+                    <>
+                      {' '}
+                      · {toolUseCount}{' '}
+                      {tSync(
+                        toolUseCount === 1
+                          ? 'agentProgress.toolUse_one'
+                          : 'agentProgress.toolUse_other',
+                      )}
+                    </>
                   )}
                   {tokens !== null && <> · {formatNumber(tokens)} tokens</>}
                 </>
@@ -114,12 +126,16 @@ export function AgentProgressLine({
         </Box>
       }
       {!isBackgrounded &&
-        (steps && steps.length > 0 ? (
-          steps.map((step) => (
+        (visibleSteps?.length ? (
+          visibleSteps.map((step) => (
             <Box key={step.id} paddingLeft={3} flexDirection="row" height={1} overflow="hidden">
               <Text dimColor={true}>{isLast ? '   \u23BF  ' : '\u2502  \u23BF  '}</Text>
-              <Text dimColor={true} wrap="truncate-end">
-                {step.text}
+              <Box flexShrink={1} minWidth={0}>
+                <Text dimColor wrap="truncate-end">
+                  {step.text}
+                </Text>
+              </Box>
+              <Box flexShrink={0}>
                 {step.status === 'success' ? (
                   <Text color="success">{' \u2713'}</Text>
                 ) : step.status === 'error' ? (
@@ -127,15 +143,15 @@ export function AgentProgressLine({
                 ) : (
                   <Text dimColor={true}>{' \u2026'}</Text>
                 )}
-              </Text>
+              </Box>
             </Box>
           ))
-        ) : (
+        ) : !isResolved ? (
           <Box paddingLeft={3} flexDirection="row">
             <Text dimColor={true}>{isLast ? '   \u23BF  ' : '\u2502  \u23BF  '}</Text>
             <Text dimColor={true}>{getStatusText()}</Text>
           </Box>
-        ))}
+        ) : null)}
     </Box>
   )
 }

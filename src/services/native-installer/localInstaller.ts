@@ -5,12 +5,12 @@
 import { access, chmod, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type ReleaseChannel, saveGlobalConfig } from '../config/config.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { getErrnoCode } from '../../utils/errors.js'
 import { execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 
 // Lazy getters: getZyConfigHomeDir() is memoized and reads process.env.
 // Evaluating at module scope would capture the value before entrypoints like

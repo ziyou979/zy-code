@@ -28,15 +28,11 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import {
-  getZyConfigHomeDir,
-  isEnvDefinedFalsy,
-  isEnvTruthy,
-} from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir, isEnvDefinedFalsy, isEnvTruthy } from '../infra/envUtils.js'
 import { errorMessage } from '../../utils/errors.js'
 import { djb2Hash } from '../../utils/hash.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { getAgentId, getAgentName, getParentSessionId } from '../swarm/teammate.js'
 
 /**

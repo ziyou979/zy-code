@@ -10,7 +10,7 @@ import {
 } from '../services/deep-link/desktopDeepLink.js'
 import { errorMessage } from '../utils/errors.js'
 import { gracefulShutdown } from '../bootstrap/lifecycle/gracefulShutdown.js'
-import { flushSessionStorage } from '../services/sessionStorage.js'
+import { flushSessionStorage } from '../services/session-storage/transcript.js'
 import { LoadingState } from './design-system/LoadingState.js'
 
 const DESKTOP_DOCS_URL = 'https://clau.de/desktop'

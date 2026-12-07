@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useDynamicConfig } from 'src/hooks/useDynamicConfig.js'
-import { isFeedbackSurveyDisabled } from 'src/services/analytics/config.js'
+import { useDynamicConfig } from '../../hooks/useDynamicConfig.js'
+import { isFeedbackSurveyDisabled } from '../../services/analytics/config.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../../services/analytics/index.js'
 import { getMainLoopModel } from '../../services/model/model.js'
 import { isPolicyAllowed } from '../../services/policy-limits/index.js'
 import { logOTelEvent } from '../../services/telemetry/events.js'
 import type { Message } from '../../types/message.js'
 import { getGlobalConfig, saveGlobalConfig } from '../../services/config/config.js'
 import { isEnvTruthy } from '../../services/infra/envUtils.js'
-import { getLastAssistantMessage } from '../../services/messages/./predicates.js'
+import { getLastAssistantMessage } from '../../services/messages/predicates.js'
 import { getInitialSettings } from '../../services/settings/settings.js'
 import { submitTranscriptShare, type TranscriptShareTrigger } from './submitTranscriptShare.js'
 import type { TranscriptShareResponse } from './TranscriptSharePrompt.js'

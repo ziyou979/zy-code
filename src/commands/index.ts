@@ -1,84 +1,84 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { tSync } from '../i18n/index.js'
-import { COMMAND_DESCRIPTION_I18N_KEYS } from '../commands/descriptionI18n.js'
+import { COMMAND_DESCRIPTION_I18N_KEYS } from './descriptionI18n.js'
 import { isBgSession } from '../services/session/concurrentSessions.js'
 import { isInternalBuild } from '../services/infra/envUtils.js'
-import addDir from '../commands/add-dir/index.js'
-import background from 'src/commands/background/index.js'
-import goal from '../commands/goal/index.js'
-import powerup from '../commands/powerup/index.js'
-import autofixPr from '../commands/autofix-pr/index.js'
-import backfillSessions from '../commands/backfill-sessions/index.js'
-import btw from '../commands/btw/index.js'
-import issue from '../commands/issue/index.js'
-import feedback from '../commands/feedback/index.js'
-import clear from '../commands/clear/index.js'
-import color from '../commands/color/index.js'
-import copy from '../commands/copy/index.js'
-import desktop from '../commands/desktop/index.js'
-import compact from '../commands/compact/index.js'
-import config from '../commands/config/index.js'
-import { context, contextNonInteractive } from '../commands/context/index.js'
+import addDir from './add-dir/index.js'
+import background from './background/index.js'
+import goal from './goal/index.js'
+import powerup from './powerup/index.js'
+import autofixPr from './autofix-pr/index.js'
+import backfillSessions from './backfill-sessions/index.js'
+import btw from './btw/index.js'
+import issue from './issue/index.js'
+import feedback from './feedback/index.js'
+import clear from './clear/index.js'
+import color from './color/index.js'
+import copy from './copy/index.js'
+import desktop from './desktop/index.js'
+import compact from './compact/index.js'
+import config from './config/index.js'
+import { context, contextNonInteractive } from './context/index.js'
 // /cost 已合并为 /usage 的别名，不再独立注册
-import diff from '../commands/diff/index.js'
-import ctx_viz from '../commands/ctx-viz/index.js'
-import doctor from '../commands/doctor/index.js'
-import memory from '../commands/memory/index.js'
-import help from '../commands/help/index.js'
-import ide from '../commands/ide/index.js'
-import init from '../commands/init.js'
-import initVerifiers from '../commands/initVerifiers.js'
-import keybindings from '../commands/keybindings/index.js'
-import login from '../commands/login/index.js'
-import logout from '../commands/logout/index.js'
-import installGitHubApp from '../commands/install-github-app/index.js'
-import installSlackApp from '../commands/install-slack-app/index.js'
-import breakCache from '../commands/break-cache/index.js'
-import mcp from '../commands/mcp/index.js'
-import mobile from '../commands/mobile/index.js'
-import onboarding from '../commands/onboarding/index.js'
-import pr_comments from '../commands/pr-comments/index.js'
-import releaseNotes from '../commands/release-notes/index.js'
-import rename, { renameLocal } from '../commands/rename/index.js'
-import resume from '../commands/resume/index.js'
-import share from '../commands/share/index.js'
-import skills from '../commands/skills/index.js'
-import status from '../commands/status/index.js'
-import tasks from '../commands/tasks/index.js'
-import tools from '../commands/tools/index.js'
-import bughunter from '../commands/bughunter/index.js'
-import terminalSetup from '../commands/terminal-setup/index.js'
-import tui from '../commands/tui/index.js'
-import usage from '../commands/usage/index.js'
-import theme from '../commands/theme/index.js'
-import vim from '../commands/vim/index.js'
+import diff from './diff/index.js'
+import ctx_viz from './ctx-viz/index.js'
+import doctor from './doctor/index.js'
+import memory from './memory/index.js'
+import help from './help/index.js'
+import ide from './ide/index.js'
+import init from './init.js'
+import initVerifiers from './initVerifiers.js'
+import keybindings from './keybindings/index.js'
+import login from './login/index.js'
+import logout from './logout/index.js'
+import installGitHubApp from './install-github-app/index.js'
+import installSlackApp from './install-slack-app/index.js'
+import breakCache from './break-cache/index.js'
+import mcp from './mcp/index.js'
+import mobile from './mobile/index.js'
+import onboarding from './onboarding/index.js'
+import pr_comments from './pr-comments/index.js'
+import releaseNotes from './release-notes/index.js'
+import rename, { renameLocal } from './rename/index.js'
+import resume from './resume/index.js'
+import share from './share/index.js'
+import skills from './skills/index.js'
+import status from './status/index.js'
+import tasks from './tasks/index.js'
+import tools from './tools/index.js'
+import bughunter from './bughunter/index.js'
+import terminalSetup from './terminal-setup/index.js'
+import tui from './tui/index.js'
+import usage from './usage/index.js'
+import theme from './theme/index.js'
+import vim from './vim/index.js'
 import { feature } from 'bun:bundle'
 /* eslint-enable @typescript-eslint/no-require-imports */
-import thinkback from '../commands/thinkback/index.js'
-import thinkbackPlay from '../commands/thinkback-play/index.js'
-import permissions from '../commands/permissions/index.js'
-import plan from '../commands/plan/index.js'
-import hooks from '../commands/hooks/index.js'
-import files from '../commands/files/index.js'
-import branch from '../commands/branch/index.js'
-import agents from '../commands/agents/index.js'
-import plugin from '../commands/plugin/index.js'
-import reloadPlugins from '../commands/reload-plugins/index.js'
-import reloadSkills from '../commands/reload-skills/index.js'
-import reloadTools from '../commands/reload-tools/index.js'
+import thinkback from './thinkback/index.js'
+import thinkbackPlay from './thinkback-play/index.js'
+import permissions from './permissions/index.js'
+import plan from './plan/index.js'
+import hooks from './hooks/index.js'
+import files from './files/index.js'
+import branch from './branch/index.js'
+import agents from './agents/index.js'
+import plugin from './plugin/index.js'
+import reloadPlugins from './reload-plugins/index.js'
+import reloadSkills from './reload-skills/index.js'
+import reloadTools from './reload-tools/index.js'
 import autoMode from './auto-mode/index.js'
-import rewind from '../commands/rewind/index.js'
-import heapDump from '../commands/heapdump/index.js'
-import mem from '../commands/mem/index.js'
-import mockLimits from '../commands/mock-limits/index.js'
-import version from '../commands/version.js'
-import summary from '../commands/summary/index.js'
-import { resetLimits, resetLimitsNonInteractive } from '../commands/reset-limits/index.js'
-import antTrace from '../commands/ant-trace/index.js'
-import perfIssue from '../commands/perf-issue/index.js'
-import sandboxToggle from '../commands/sandbox-toggle/index.js'
-import chrome from '../commands/chrome/index.js'
-import stickers from '../commands/stickers/index.js'
+import rewind from './rewind/index.js'
+import heapDump from './heapdump/index.js'
+import mem from './mem/index.js'
+import mockLimits from './mock-limits/index.js'
+import version from './version.js'
+import summary from './summary/index.js'
+import { resetLimits, resetLimitsNonInteractive } from './reset-limits/index.js'
+import antTrace from './ant-trace/index.js'
+import perfIssue from './perf-issue/index.js'
+import sandboxToggle from './sandbox-toggle/index.js'
+import chrome from './chrome/index.js'
+import stickers from './stickers/index.js'
 import { logError } from '../services/infra/log.js'
 import { toError } from '../utils/errors.js'
 import { logForDebugging } from '../services/infra/debug.js'
@@ -93,58 +93,48 @@ import {
 } from '../services/plugins/loadPluginCommands.js'
 import memoize from 'lodash-es/memoize.js'
 
-import env from '../commands/env/index.js'
-import exit from '../commands/exit/index.js'
-import exportCommand from '../commands/export/index.js'
-import model, { modelLocal } from '../commands/model/index.js'
-import tag from '../commands/tag/index.js'
-import outputStyle from '../commands/output-style/index.js'
-import upgrade from '../commands/upgrade/index.js'
-import rateLimitOptions from '../commands/rate-limit-options/index.js'
-import statusline from '../commands/statusline/index.js'
-import effort, { effortLocal } from '../commands/effort/index.js'
-import oauthRefresh from '../commands/oauth-refresh/index.js'
-import debugToolCall from '../commands/debug-tool-call/index.js'
+import env from './env/index.js'
+import exit from './exit/index.js'
+import exportCommand from './export/index.js'
+import model, { modelLocal } from './model/index.js'
+import tag from './tag/index.js'
+import outputStyle from './output-style/index.js'
+import upgrade from './upgrade/index.js'
+import rateLimitOptions from './rate-limit-options/index.js'
+import statusline from './statusline/index.js'
+import effort, { effortLocal } from './effort/index.js'
+import oauthRefresh from './oauth-refresh/index.js'
+import debugToolCall from './debug-tool-call/index.js'
 import { getSettingSourceName } from '../services/settings/constants.js'
-import { type Command, getCommandName, isCommandEnabled } from '../commands/types.js'
+import { type Command, getCommandName, isCommandEnabled } from './types.js'
 // 死代码消除：条件导入
 /* eslint-disable @typescript-eslint/no-require-imports */
 let proactive: Command | null = null
 if (feature('PROACTIVE')) {
-  proactive = require('../commands/proactive.js').default as Command
+  proactive = require('./proactive.js').default as Command
 } else if (feature('KAIROS')) {
-  proactive = require('../commands/proactive.js').default as Command
+  proactive = require('./proactive.js').default as Command
 }
 
 let briefCommand: Command | null = null
 if (feature('KAIROS')) {
-  briefCommand = require('../commands/brief.js').default as Command
+  briefCommand = require('./brief.js').default as Command
 } else if (feature('KAIROS_BRIEF')) {
-  briefCommand = require('../commands/brief.js').default as Command
+  briefCommand = require('./brief.js').default as Command
 }
 
-const assistantCommand = feature('KAIROS')
-  ? require('../commands/assistant/index.js').default
-  : null
-const voiceCommand = feature('VOICE_MODE') ? require('../commands/voice/index.js').default : null
+const assistantCommand = feature('KAIROS') ? require('./assistant/index.js').default : null
+const voiceCommand = feature('VOICE_MODE') ? require('./voice/index.js').default : null
 const workflowsCmd = feature('WORKFLOW_SCRIPTS')
-  ? (require('../commands/workflows/index.js') as typeof import('../commands/workflows/index.js'))
-      .default
+  ? (require('./workflows/index.js') as typeof import('./workflows/index.js')).default
   : null
 const clearSkillIndexCache = feature('EXPERIMENTAL_SKILL_SEARCH')
   ? (
       require('../services/skill-search/localSearch.js') as typeof import('../services/skill-search/localSearch.js')
     ).clearSkillIndexCache
   : null
-const subscribePr = feature('KAIROS_GITHUB_WEBHOOKS')
-  ? require('../commands/subscribe-pr.js').default
-  : null
-const torch = feature('TORCH') ? require('../commands/torch.js').default : null
-const peersCmd = feature('UDS_INBOX')
-  ? (require('../commands/peers/index.js') as typeof import('../commands/peers/index.js')).default
-  : null
 const forkCmd = feature('FORK_SUBAGENT')
-  ? (require('../commands/fork/index.js') as typeof import('../commands/fork/index.js')).default
+  ? (require('./fork/index.js') as typeof import('./fork/index.js')).default
   : null
 
 // /stats 已合并为 /usage 的别名（通过 invokedAs 跳转到 Stats tab）
@@ -157,7 +147,7 @@ const usageReport: Command = {
   progressMessage: 'analyzing your sessions',
   source: 'builtin',
   async getPromptForCommand(args, context) {
-    const real = (await import('../commands/insights.js')).default
+    const real = (await import('./insights/exportData.js')).default
     if (real.type !== 'prompt') {
       throw new Error('unreachable')
     }
@@ -174,8 +164,8 @@ export type {
   LocalJSXCommandContext,
   PromptCommand,
   ResumeEntrypoint,
-} from '../commands/types.js'
-export { getCommandName, isCommandEnabled } from '../commands/types.js'
+} from './types.js'
+export { getCommandName, isCommandEnabled } from './types.js'
 
 // 在外部构建中会被移除的命令
 export const INTERNAL_ONLY_COMMANDS = [
@@ -187,7 +177,6 @@ export const INTERNAL_ONLY_COMMANDS = [
   initVerifiers,
   mockLimits,
   version,
-  ...(subscribePr ? [subscribePr] : []),
   resetLimits,
   resetLimitsNonInteractive,
   onboarding,
@@ -282,10 +271,8 @@ const COMMANDS = memoize((): Command[] => [
   exportCommand,
   sandboxToggle,
   ...[logout, login()],
-  ...(peersCmd ? [peersCmd] : []),
   tasks,
   ...(workflowsCmd ? [workflowsCmd] : []),
-  ...(torch ? [torch] : []),
   ...(isInternalBuild() && !process.env.IS_DEMO ? INTERNAL_ONLY_COMMANDS : []),
 ])
 

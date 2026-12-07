@@ -11,13 +11,8 @@
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true,
     "noEmit": true,
-    "baseUrl": ".",
-    "paths": {
-      "src/*": ["./src/*"],
-      "color-diff-napi": ["./src/native-ts/color-diff/index.ts"]
-    },
     "types": ["bun-types", "node"]
   },
-  "include": ["src/**/*", "build.ts", "tests/**/*"],
+  "include": ["src/**/*", "build.ts", "scripts/**/*.ts", "tests/**/*"],
   "exclude": ["node_modules", "dist"]
 }

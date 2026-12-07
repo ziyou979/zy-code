@@ -16,45 +16,45 @@ import {
   ElicitRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { StructuredIO } from 'src/cli/structuredIO.js'
-import type { Command } from 'src/commands/index.js'
-import { getCommands } from 'src/commands/index.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import type { StructuredIO } from '../structuredIO.js'
+import type { Command } from '../../commands/index.js'
+import { getCommands } from '../../commands/index.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { isChannelAllowlisted, isChannelsEnabled } from 'src/services/mcp/channelAllowlist.js'
-import { setupSdkMcpClients } from 'src/services/mcp/client.js'
-import { getAllMcpConfigs } from 'src/services/mcp/configResolution.js'
+} from '../../services/analytics/index.js'
+import { isChannelAllowlisted, isChannelsEnabled } from '../../services/mcp/channelAllowlist.js'
+import { setupSdkMcpClients } from '../../services/mcp/client.js'
+import { getAllMcpConfigs } from '../../services/mcp/configResolution.js'
 import {
   runElicitationHooks,
   runElicitationResultHooks,
-} from 'src/services/mcp/elicitationHandler.js'
-import { getMcpPrefix } from 'src/services/mcp/mcpStringUtils.js'
+} from '../../services/mcp/elicitationHandler.js'
+import { getMcpPrefix } from '../../services/mcp/mcpStringUtils.js'
 import type {
   MCPServerConnection,
   McpStdioServerConfig,
   McpSdkServerConfig,
   ScopedMcpServerConfig,
-} from 'src/services/mcp/types.js'
-import { filterToolsByServer } from 'src/services/mcp/utils.js'
-import { setupVscodeSdkMcp } from 'src/services/mcp/vscodeMcp.js'
-import { waitForRemoteManagedSettingsToLoad } from 'src/services/remote-managed-settings/index.js'
-import { downloadUserSettings } from 'src/services/settings-sync/index.js'
-import type { AppState } from 'src/state/AppStateStore.js'
-import type { Tools } from 'src/tools/tool.js'
-import type { AgentDefinition } from 'src/tools/AgentTool/loadAgentsDir.js'
-import type { McpServerConfigForProcessTransport, McpServerStatus } from 'src/types/index.js'
-import type { WireControlMcpSetServersResponse } from 'src/types/wire/control.js'
-import { uniq } from 'src/utils/array.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { withDiagnosticsTiming } from 'src/services/telemetry/diagLogs.js'
-import { executeNotificationHooks } from 'src/services/hooks.js'
-import { logError, logMCPDebug } from 'src/services/infra/log.js'
-import { installPluginsForHeadless } from 'src/services/plugins/headlessPluginInstall.js'
-import { refreshActivePlugins } from 'src/services/plugins/refresh.js'
-import { jsonStringify } from 'src/services/infra/slowOperations.js'
+} from '../../services/mcp/types.js'
+import { filterToolsByServer } from '../../services/mcp/utils.js'
+import { setupVscodeSdkMcp } from '../../services/mcp/vscodeMcp.js'
+import { waitForRemoteManagedSettingsToLoad } from '../../services/remote-managed-settings/index.js'
+import { downloadUserSettings } from '../../services/settings-sync/index.js'
+import type { AppState } from '../../state/AppStateStore.js'
+import type { Tools } from '../../tools/tool.js'
+import type { AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
+import type { McpServerConfigForProcessTransport, McpServerStatus } from '../../types/index.js'
+import type { WireControlMcpSetServersResponse } from '../../types/wire/control.js'
+import { uniq } from '../../utils/array.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import { withDiagnosticsTiming } from '../../services/telemetry/diagLogs.js'
+import { executeNotificationHooks } from '../../services/hooks/executors/notification.js'
+import { logError, logMCPDebug } from '../../services/infra/log.js'
+import { installPluginsForHeadless } from '../../services/plugins/headlessPluginInstall.js'
+import { refreshActivePlugins } from '../../services/plugins/refresh.js'
+import { jsonStringify } from '../../services/infra/slowOperations.js'
 
 // ── 类型(从 print.ts 搬出,print.ts re-export 保持导出面不变) ──
 
@@ -65,7 +65,7 @@ export type DynamicMcpState = {
 }
 
 /** handleMcpSetServers 的类型 —— 纯类型引用 print.ts(运行时不产生循环依赖)。 */
-type HandleMcpSetServers = typeof import('src/cli/print.js')['handleMcpSetServers']
+type HandleMcpSetServers = typeof import('../print.js')['handleMcpSetServers']
 
 // ── 构造依赖 ──
 

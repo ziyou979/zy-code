@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import chalk from 'chalk'
 import mapValues from 'lodash-es/mapValues.js'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../../services/analytics/index.js'
 import {
   assistantModule,
   getAssistant,
@@ -35,11 +35,11 @@ import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js
 import { checkHasTrustDialogAccepted, getGlobalConfig } from '../../services/config/config.js'
 import { seedEarlyInput } from '../../ink/earlyInput.js'
 import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
-import { safeParseJSON } from '../../utils/json.js'
+import { safeParseJSON } from '../../services/infra/json.js'
 import { initialPermissionModeFromCLI } from '../../services/permissions/permissionBootstrap.js'
 import { isDefaultPermissionModeAuto } from '../../services/permissions/autoModePolicy.js'
 import { getPlatform } from '../../services/shell/platform.js'
-import { sessionIdExists } from '../../services/sessionStorage.js'
+import { sessionIdExists } from '../../services/session-storage/predicates.js'
 import type { ValidationError } from '../../services/settings/validation.js'
 import { profileCheckpoint } from '../../services/telemetry/startupProfiler.js'
 import { DEFAULT_TASKS_MODE_TASK_LIST_ID } from '../../services/tasks-service/tasks.js'
@@ -51,21 +51,21 @@ import type { RootActionOptions } from '../assembly/types.js'
 import {
   CLAUDE_IN_CHROME_MCP_SERVER_NAME,
   isClaudeInChromeMCPServer,
-} from 'src/services/claude-in-chrome/common.js'
-import { filterMcpServersByPolicy } from 'src/services/mcp/configResolution.js'
-import { parseMcpConfig } from 'src/services/mcp/configParsing.js'
-import { parseMcpConfigFromFilePath } from 'src/services/mcp/configRepository.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { errorMessage, getErrnoCode } from 'src/utils/errors.js'
-import { setAllHookEventsEnabled } from 'src/services/hooks/hookEvents.js'
-import { plural } from 'src/utils/stringUtils.js'
+} from '../../services/claude-in-chrome/common.js'
+import { filterMcpServersByPolicy } from '../../services/mcp/configResolution.js'
+import { parseMcpConfig } from '../../services/mcp/configParsing.js'
+import { parseMcpConfigFromFilePath } from '../../services/mcp/configRepository.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import { errorMessage, getErrnoCode } from '../../utils/errors.js'
+import { setAllHookEventsEnabled } from '../../services/hooks/hookEvents.js'
+import { plural } from '../../utils/stringUtils.js'
 import {
   getIsNonInteractiveSession,
   setKairosActive,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { setChromeFlagOverride } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setSessionBypassPermissionsMode } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { setChromeFlagOverride } from '../../bootstrap/runtime/runtimeContext.js'
+import { setSessionBypassPermissionsMode } from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getTmuxInstallInstructions,
   isTmuxAvailable,
@@ -503,7 +503,7 @@ export async function prepareRootAction(prompt: string | undefined, options: Roo
         reservedNameError = `Invalid MCP configuration: "${CLAUDE_IN_CHROME_MCP_SERVER_NAME}" is a reserved MCP name.`
       } else if (feature('CHICAGO_MCP')) {
         const { isComputerUseMCPServer, COMPUTER_USE_MCP_SERVER_NAME } = await import(
-          'src/services/computer-use/common.js'
+          '../../services/computer-use/common.js'
         )
         if (nonSdkConfigNames.some(isComputerUseMCPServer)) {
           reservedNameError = `Invalid MCP configuration: "${COMPUTER_USE_MCP_SERVER_NAME}" is a reserved MCP name.`

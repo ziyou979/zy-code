@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto'
 import { getOauthConfig, ZY_CODE_PROFILE_SCOPE } from '../../constants/oauth.js'
-import { getZyCodeUserAgent } from '../../services/http/userAgent.js'
+import { getZyCodeUserAgent } from '../http/userAgent.js'
 import {
   checkAndRefreshOAuthTokenIfNeeded,
   getZyAIOAuthTokens,

@@ -9,7 +9,7 @@ import { useTerminalSize } from '../../hooks/useTerminalSize.js'
 import { Box, Text } from '../../ink/index.js'
 import type { MCPServerConnection } from '../../services/mcp/types.js'
 import { useAppState } from '../../state/AppState.js'
-import type { ToolPermissionContext } from '../../tools/tool.js'
+import type { ToolPermissionContext, ToolUseContext } from '../../tools/tool.js'
 import type { Message } from '../../types/message.js'
 import type { PromptInputMode, VimMode } from '../../types/textInputTypes.js'
 import type { AutoUpdaterResult } from '../../services/updater/autoUpdater.js'
@@ -65,6 +65,11 @@ type Props = {
   setHistoryQuery: (query: string) => void
   historyFailedMatch: boolean
   onOpenTasksDialog?: (taskId?: string) => void
+  onOpenModelPicker?: () => void
+  onCycleMode?: () => void
+  getToolUseContext?: () => ToolUseContext
+  hasInput?: boolean
+  suppressStatusbarPopover?: boolean
 }
 function PromptInputFooter({
   apiKeyStatus,
@@ -102,6 +107,11 @@ function PromptInputFooter({
   setHistoryQuery,
   historyFailedMatch,
   onOpenTasksDialog,
+  onOpenModelPicker,
+  onCycleMode,
+  getToolUseContext,
+  hasInput = false,
+  suppressStatusbarPopover = false,
 }: Props): ReactNode {
   const settings = useSettings()
   const { columns } = useTerminalSize()
@@ -184,6 +194,10 @@ function PromptInputFooter({
                 messages={messages}
                 isLoading={isLoading}
                 mainLoopModel={mainLoopModel}
+                onOpenModelPicker={onOpenModelPicker}
+                getToolUseContext={getToolUseContext}
+                hasInput={hasInput}
+                suppressPopover={suppressStatusbarPopover}
               />
             )}
           <PromptInputFooterLeftSide
@@ -203,6 +217,7 @@ function PromptInputFooter({
             setHistoryQuery={setHistoryQuery}
             historyFailedMatch={historyFailedMatch}
             onOpenTasksDialog={onOpenTasksDialog}
+            onCycleMode={onCycleMode}
           />
         </Box>
         <Box flexShrink={1} gap={1}>

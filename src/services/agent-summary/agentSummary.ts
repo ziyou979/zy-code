@@ -12,11 +12,11 @@ import type { TaskContext } from '../../tasks/task.js'
 import { updateAgentSummary } from '../../tasks/local-agent-task/LocalAgentTask.js'
 import { filterIncompleteToolCalls } from '../../tools/AgentTool/runAgent.js'
 import type { AgentId } from '../../types/ids.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { type CacheSafeParams, runForkedAgent } from '../../services/agent/forkedAgent.js'
-import { logError } from '../../services/infra/log.js'
+import { logForDebugging } from '../infra/debug.js'
+import { type CacheSafeParams, runForkedAgent } from '../agent/forkedAgent.js'
+import { logError } from '../infra/log.js'
 import { createUserMessage } from '../messages/constructors.js'
-import { getAgentTranscript } from '../sessionStorage.js'
+import { getAgentTranscript } from '../session-storage/logLoading.js'
 
 const SUMMARY_INTERVAL_MS = 30_000
 

@@ -11,7 +11,7 @@
  */
 
 import { getGlobalConfig, saveGlobalConfig } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { hasShownHintThisSession, setPendingHint, type ZyCodeHint } from '../hints/zyCodeHints.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {

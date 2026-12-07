@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
-import { DEFAULT_HOOK_SHELL } from 'src/shell-eval/shared/shellProvider.js'
-import type { HookEvent } from 'src/types/index.js'
+import { DEFAULT_HOOK_SHELL } from '../../shell-eval/shared/shellProvider.js'
+import type { HookEvent } from '../../types/index.js'
 import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import type { EditableSettingSource } from '../settings/constants.js'

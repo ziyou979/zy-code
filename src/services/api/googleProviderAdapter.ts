@@ -19,8 +19,8 @@ import type {
   StreamResult,
   ToolDefinition,
 } from '../../types/llm.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { createDebugLog } from '../infra/debug.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { getGoogleClient } from './client.js'
 import {
   buildGoogleRequestParams,

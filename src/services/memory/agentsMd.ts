@@ -30,10 +30,10 @@ import ignore from 'ignore'
 import memoize from 'lodash-es/memoize.js'
 import { Lexer } from 'marked'
 import picomatch from 'picomatch'
-import { logEvent } from 'src/services/analytics/index.js'
-import type { MemoryType } from 'src/services/memory/types.js'
-import { getAdditionalDirectoriesForAgentsMd } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOriginalCwd } from 'src/bootstrap/runtime/runtimeContext.js'
+import { logEvent } from '../analytics/index.js'
+import type { MemoryType } from './types.js'
+import { getAdditionalDirectoriesForAgentsMd } from '../../bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { truncateEntrypointContent } from '../../memdir/memdir.js'
 import { getAutoMemEntrypoint, isAutoMemoryEnabled } from '../../memdir/paths.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
@@ -55,10 +55,9 @@ import { findCanonicalGitRoot, findGitRoot } from '../infra/git.js'
 import {
   executeInstructionsLoadedHooks,
   hasInstructionsLoadedHook,
-  type InstructionsLoadReason,
-  type InstructionsMemoryType,
-} from '../hooks.js'
-import { expandPath } from '../../utils/path.js'
+} from '../hooks/executors/config.js'
+import type { InstructionsLoadReason, InstructionsMemoryType } from '../hooks/types.js'
+import { expandPath } from '../environment/pathResolution.js'
 import { pathInWorkingPath } from '../permissions/internalPaths.js'
 import { isSettingSourceEnabled } from '../settings/constants.js'
 import { getInitialSettings } from '../settings/settings.js'

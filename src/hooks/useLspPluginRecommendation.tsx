@@ -12,12 +12,9 @@
 
 import { extname, join } from 'node:path'
 import * as React from 'react'
-import {
-  hasShownLspRecommendationThisSession,
-  setLspRecommendationShownThisSession,
-} from 'src/bootstrap/runtime/runtimeContext.js'
 import { useNotifications } from '../context/notifications.js'
-import { useAppState } from '../state/AppState.js'
+import { useAppState, useAppStateStore } from '../state/AppState.js'
+import type { AppState } from '../state/AppStateStore.js'
 import { saveGlobalConfig } from '../services/config/config.js'
 import { logForDebugging } from '../services/infra/debug.js'
 import { logError } from '../services/infra/log.js'
@@ -28,71 +25,82 @@ import {
 } from '../services/plugins/lspRecommendation.js'
 import { cacheAndRegisterPlugin } from '../services/plugins/pluginInstallationHelpers.js'
 import { getSettingsForSource, updateSettingsForSource } from '../services/settings/settings.js'
-import {
-  installPluginAndNotify,
-  usePluginRecommendationBase,
-} from './usePluginRecommendationBase.js'
+import { installPluginAndNotify } from './usePluginRecommendationBase.js'
 
 // 区分超时和用户主动关闭的阈值（毫秒）
 // 菜单会在 30 秒时自动关闭，因此超过 28 秒基本可视为超时
 const TIMEOUT_THRESHOLD_MS = 28_000
-export type LspRecommendationState = {
-  pluginId: string
-  pluginName: string
-  pluginDescription?: string
-  fileExtension: string
-  shownAt: number // Timestamp for timeout detection
-} | null
+type LspRecommendationState = AppState['lspRecommendation']
 type UseLspPluginRecommendationResult = {
-  recommendation: LspRecommendationState
+  recommendation: NonNullable<LspRecommendationState['current']> | null
   handleResponse: (response: 'yes' | 'no' | 'never' | 'disable') => void
 }
 export function useLspPluginRecommendation(): UseLspPluginRecommendationResult {
+  const store = useAppStateStore()
   const trackedFiles = useAppState((s) => s.fileHistory.trackedFiles)
+  const recommendationState = useAppState((s) => s.lspRecommendation)
+  const recommendation = recommendationState.current ?? null
   const { addNotification } = useNotifications()
-  const checkedFilesRef = React.useRef(new Set())
-  const { recommendation, clearRecommendation, tryResolve } =
-    usePluginRecommendationBase<NonNullable<LspRecommendationState>>()
+  const scanRef = React.useRef<{ state: LspRecommendationState; checked: Set<string> }>(undefined)
   React.useEffect(() => {
-    tryResolve(async () => {
-      if (hasShownLspRecommendationThisSession()) {
-        return null
-      }
-      const newFiles = []
+    if (recommendationState.current !== undefined) {
+      return
+    }
+    if (scanRef.current?.state !== recommendationState) {
+      scanRef.current = { state: recommendationState, checked: new Set() }
+    }
+    const { checked } = scanRef.current
+    let cancelled = false
+
+    async function scan() {
       for (const file of trackedFiles) {
-        if (!checkedFilesRef.current.has(file)) {
-          checkedFilesRef.current.add(file)
-          newFiles.push(file)
+        if (checked.has(file)) {
+          continue
         }
-      }
-      for (const filePath of newFiles) {
-        try {
-          const matches = await getMatchingLspPlugins(filePath)
-          const match = matches[0]
-          if (match) {
-            logForDebugging(
-              `[useLspPluginRecommendation] Found match: ${match.pluginName} for ${filePath}`,
-            )
-            setLspRecommendationShownThisSession(true)
-            return {
+        const [match] = await getMatchingLspPlugins(file).catch((error: unknown) => {
+          logError(error)
+          return []
+        })
+        const current = store.getState()
+        // 切换或清空会话会替换推荐状态，旧请求的结果必须丢弃。
+        if (
+          cancelled ||
+          current.lspRecommendation !== recommendationState ||
+          current.fileHistory.trackedFiles !== trackedFiles
+        ) {
+          return
+        }
+        checked.add(file)
+        if (!match) {
+          continue
+        }
+        logForDebugging(`[useLspPluginRecommendation] Found match: ${match.pluginName} for ${file}`)
+        store.setState((previous) => ({
+          ...previous,
+          lspRecommendation: {
+            current: {
               pluginId: match.pluginId,
               pluginName: match.pluginName,
               pluginDescription: match.description,
-              fileExtension: extname(filePath),
+              fileExtension: extname(file),
               shownAt: Date.now(),
-            }
-          }
-        } catch (error) {
-          logError(error)
-        }
+            },
+          },
+        }))
+        return
       }
-      return null
-    })
-  }, [trackedFiles, tryResolve])
+    }
+
+    void scan()
+    return () => {
+      cancelled = true
+    }
+  }, [recommendationState, store, trackedFiles])
   const handleResponse = (response: 'yes' | 'no' | 'never' | 'disable') => {
-    if (!recommendation) {
+    if (!recommendation || store.getState().lspRecommendation !== recommendationState) {
       return
     }
+    store.setState((previous) => ({ ...previous, lspRecommendation: { current: null } }))
     const { pluginId, pluginName, shownAt } = recommendation
     logForDebugging(`[useLspPluginRecommendation] User response: ${response} for ${pluginName}`)
     switch (response) {
@@ -153,7 +161,6 @@ export function useLspPluginRecommendation(): UseLspPluginRecommendationResult {
         })
       }
     }
-    clearRecommendation()
   }
   return {
     recommendation,

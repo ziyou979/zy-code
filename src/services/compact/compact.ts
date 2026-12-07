@@ -7,8 +7,11 @@ const sessionTranscriptModule = feature('KAIROS')
   ? (require('../session-transcript/sessionTranscript.js') as typeof import('../session-transcript/sessionTranscript.js'))
   : null
 
-import { markPostCompaction } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getInvokedSkillsForAgent } from '../../bootstrap/runtime/runtimeContext.js'
+import {
+  getInvokedSkillsForAgent,
+  getSessionId,
+  markPostCompaction,
+} from '../../bootstrap/runtime/runtimeContext.js'
 import type { QuerySource } from '../../constants/querySource.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
 import { MEMORY_TYPE_VALUES } from '../memory/types.js'
@@ -16,7 +19,8 @@ import { getTaskOutputPath } from '../task-runtime/diskOutput.js'
 import type { Tool, ToolUseContext } from '../../tools/tool.js'
 import type { LocalAgentTaskState } from '../../tasks/local-agent-task/LocalAgentTask.js'
 import { FileReadTool } from '../../tools/FileReadTool/FileReadTool.js'
-import { FILE_READ_TOOL_NAME, FILE_UNCHANGED_STUB } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
+import { FILE_UNCHANGED_STUB } from '../../tools/FileReadTool/prompt.js'
 import { ToolSearchTool } from '../../tools/ToolSearchTool/ToolSearchTool.js'
 import type { AgentId } from '../../types/ids.js'
 import { createAbortError } from '../../types/llm.js'
@@ -29,33 +33,33 @@ import type {
   SystemMessage,
   UserMessage,
 } from '../../types/message.js'
-import { COMPACT_MAX_OUTPUT_TOKENS } from '../../services/context/modelContext.js'
-import { analyzeContext, tokenStatsToStatsigMetrics } from '../compact/contextAnalysis.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { COMPACT_MAX_OUTPUT_TOKENS } from '../context/modelContext.js'
+import { analyzeContext, tokenStatsToStatsigMetrics } from './contextAnalysis.js'
+import { createDebugLog } from '../infra/debug.js'
 import { hasExactErrorMessage } from '../../utils/errors.js'
 import { cacheToObject } from '../file-persistence/fileStateCache.js'
-import { type CacheSafeParams, runForkedAgent } from '../../services/agent/forkedAgent.js'
-import { logError } from '../../services/infra/log.js'
+import { type CacheSafeParams, runForkedAgent } from '../agent/forkedAgent.js'
+import { logError } from '../infra/log.js'
 import { createCompactBoundaryMessage, createUserMessage } from '../messages/constructors.js'
 import { getAssistantMessageText, isCompactBoundaryMessage } from '../messages/predicates.js'
 import { getHotContextMessages } from '../messages/projections.js'
-import { normalizeMessagesForAPI } from '../messages/api.js'
-import { expandPath } from '../../utils/path.js'
+import { normalizeMessagesForAPI } from '../messages/apiNormalize.js'
+import { expandPath } from '../environment/pathResolution.js'
 import { getPlan, getPlanFilePath } from '../plans/plans.js'
 import {
   isSessionActivityTrackingActive,
   sendSessionActivitySignal,
-} from '../../services/session-storage/sessionActivity.js'
+} from '../session-storage/sessionActivity.js'
 import { processSessionStartHooks } from '../session-storage/sessionStart.js'
 import { sleep } from '../../utils/sleep.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
 import { asSystemPrompt } from '../api/systemPromptType.js'
 import {
   getTokenUsage,
   tokenCountFromLastAPIResponse,
   tokenCountWithEstimation,
-} from '../../services/api/tokens.js'
+} from '../api/tokens.js'
 import { extractDiscoveredToolNames, isToolSearchEnabled } from '../tool-runtime/toolSearch.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {
@@ -80,9 +84,13 @@ import {
   getMcpInstructionsDeltaAttachment,
 } from '../attachments/attachments.js'
 import { getMemoryPath } from '../config/config.js'
-import { executePostCompactHooks, executePreCompactHooks } from '../hooks.js'
+import { executePostCompactHooks, executePreCompactHooks } from '../hooks/executors/compact.js'
 import { logPermissionContextForAnts } from '../internalLogging.js'
-import { getTranscriptPath, reAppendSessionMetadata } from '../sessionStorage.js'
+import { cleanMessagesForLogging, getSessionMessages } from '../session-storage/logLoading.js'
+import { getTranscriptPath } from '../session-storage/paths.js'
+import { isChainParticipant } from '../session-storage/predicates.js'
+import { reAppendSessionMetadata } from '../session-storage/sessionMetadata.js'
+import { waitForPendingTranscriptOps } from '../session-storage/transcript.js'
 import {
   roughTokenCountEstimation,
   roughTokenCountEstimationForMessages,
@@ -354,6 +362,38 @@ export function stripStaleUsageFromMessages<T extends Message>(messages: readonl
 }
 
 /**
+ * 过滤出可落盘且真正存在于（或将存在于）transcript 链中的消息：
+ * 1. 先经由 cleanMessagesForLogging + isChainParticipant 剔除 progress、非 ant 用户的
+ *    attachment、仅包含 REPL 包装块的外部消息、hook_result/tool_use_summary/tombstone 等未落盘条目；
+ * 2. 若提供了已落盘 UUID 集合且当前会话切片确实已有落盘锚点，则仅保留已落盘消息，
+ *    避免 boundary.logicalParentUuid 或 preservedSegment 端点指向仅存于内存/已删 tombstone 的 UUID。
+ */
+export function filterPersistedChainMessages(
+  slice: readonly Message[],
+  allMessages: readonly Message[] = slice,
+  persistedUuids?: ReadonlySet<string>,
+): ReturnType<typeof cleanMessagesForLogging> {
+  const cleanChain = cleanMessagesForLogging(slice as Message[], allMessages).filter(
+    isChainParticipant,
+  )
+  if (
+    persistedUuids &&
+    persistedUuids.size > 0 &&
+    allMessages.some((m) => persistedUuids.has(m.uuid))
+  ) {
+    return cleanChain.filter((m) => persistedUuids.has(m.uuid))
+  }
+  return cleanChain
+}
+
+/** 等待 transcript 写入/删除队列完成后，读取当前会话已落盘的消息 UUID 集合。 */
+export async function loadPersistedSessionUuids(): Promise<Set<string> | undefined> {
+  await waitForPendingTranscriptOps()
+  const sessionId = getSessionId() as UUID | undefined
+  return sessionId ? getSessionMessages(sessionId) : undefined
+}
+
+/**
  * 为 messagesToKeep 用重连元数据标注压缩边界。
  * 保留的消息在磁盘上保留其原始 parentUuids（去重跳过的）；
  * 加载器用它来修补 head→anchor 和 anchor 的其他子节点→tail。
@@ -366,8 +406,14 @@ export function annotateBoundaryWithPreservedSegment(
   boundary: SystemCompactBoundaryMessage,
   anchorUuid: UUID,
   messagesToKeep: readonly Message[] | undefined,
+  allMessages?: readonly Message[],
+  persistedUuids?: ReadonlySet<string>,
 ): SystemCompactBoundaryMessage {
-  const keep = messagesToKeep ?? []
+  const keep = filterPersistedChainMessages(
+    messagesToKeep ?? [],
+    allMessages ?? messagesToKeep ?? [],
+    persistedUuids,
+  )
   if (keep.length === 0) {
     return boundary
   }
@@ -382,6 +428,48 @@ export function annotateBoundaryWithPreservedSegment(
       },
     },
   }
+}
+
+/**
+ * 计算局部压缩边界的 logicalParentUuid（两端均过滤未落盘及不入链消息）：
+ * - 'up_to'（摘要前缀、保留后缀）：被摘要前缀中的最后一条已落盘链参与者（无则返回 null）；
+ * - 'from'（保留前缀、摘要后缀）：优先取被摘要后缀中的最后一条已落盘链参与者，使恢复阶段
+ *   直接锚定实际被摘要的分支末端；若后缀全未落盘，则回退到保留段之前的已落盘冷父节点（无则返回 null），
+ *   绝不指向未落盘 UUID 或误回退到 tailUuid 拉回废弃分支。
+ */
+export function resolvePartialCompactLogicalParentUuid(
+  allMessages: readonly Message[],
+  pivotIndex: number,
+  direction: PartialCompactDirection,
+  messagesToKeep: readonly Message[],
+  persistedUuids?: ReadonlySet<string>,
+): UUID | null {
+  if (direction === 'up_to') {
+    return (
+      (filterPersistedChainMessages(
+        allMessages.slice(0, pivotIndex),
+        allMessages,
+        persistedUuids,
+      ).at(-1)?.uuid as UUID | undefined) ?? null
+    )
+  }
+  const summarizedTip = filterPersistedChainMessages(
+    allMessages.slice(pivotIndex),
+    allMessages,
+    persistedUuids,
+  ).at(-1)?.uuid as UUID | undefined
+  if (summarizedTip) {
+    return summarizedTip
+  }
+  const keepUuids = new Set(messagesToKeep.map((m) => m.uuid))
+  const preKeepColdTip = filterPersistedChainMessages(
+    allMessages.slice(0, pivotIndex),
+    allMessages,
+    persistedUuids,
+  )
+    .filter((m) => !keepUuids.has(m.uuid))
+    .at(-1)?.uuid as UUID | undefined
+  return preKeepColdTip ?? null
 }
 
 /**
@@ -633,10 +721,15 @@ export async function compactConversation(
 
     // 在事件之前创建压缩边界标记和摘要消息，
     // 这样我们可以计算真实的压缩后上下文大小。
+    const persistedUuids = await loadPersistedSessionUuids()
+    const lastPersistedUuid =
+      (filterPersistedChainMessages(messages, messages, persistedUuids).at(-1)?.uuid as
+        | UUID
+        | undefined) ?? null
     const boundaryMarker = createCompactBoundaryMessage(
       isAutoCompact ? 'auto' : 'manual',
       preCompactTokenCount ?? 0,
-      messages.at(-1)?.uuid as UUID | undefined,
+      lastPersistedUuid,
     )
     // 携带已加载工具的状态 — 摘要不保留 tool_reference 块，
     // 所以压缩后的 schema 过滤器需要这个信息来继续向 API
@@ -1058,12 +1151,15 @@ export async function partialCompactConversation(
       compactionCacheCreationTokens: compactionUsage?.cacheCreationInputTokens ?? 0,
     })
 
-    // progress 消息无法记录日志，所以 forkSessionImpl 会将
-    // 指向 progress 消息的 logicalParentUuid 置空。两个方向都跳过它们。
-    const lastPreCompactUuid =
-      direction === 'up_to'
-        ? allMessages.slice(0, pivotIndex).findLast((m) => m.type !== 'progress')?.uuid
-        : messagesToKeep.at(-1)?.uuid
+    // 未落盘或已删除的消息不能作为 logicalParentUuid，否则恢复时回溯中断会触发全表前置扫描拉回死分支
+    const persistedUuids = await loadPersistedSessionUuids()
+    const lastPreCompactUuid = resolvePartialCompactLogicalParentUuid(
+      allMessages,
+      pivotIndex,
+      direction,
+      messagesToKeep,
+      persistedUuids,
+    )
     const boundaryMarker = createCompactBoundaryMessage(
       'manual',
       preCompactTokenCount ?? 0,
@@ -1157,6 +1253,8 @@ export async function partialCompactConversation(
         boundaryMarker,
         anchorUuid as UUID,
         messagesToKeep,
+        allMessages,
+        persistedUuids,
       ),
       summaryMessages,
       messagesToKeep,

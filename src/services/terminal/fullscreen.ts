@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process'
-import { getIsInteractive } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsInteractive } from '../../bootstrap/runtime/runtimeContext.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import { getGlobalConfig } from '../config/config.js'
 import { isBgSession } from '../session/concurrentSessions.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvDefinedFalsy, isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvDefinedFalsy, isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { execFileNoThrow } from '../shell/execFileNoThrow.js'
 
 let loggedTmuxCcDisable = false

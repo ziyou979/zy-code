@@ -1,4 +1,4 @@
-import { getAgentColorMap } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getAgentColorMap } from '../../bootstrap/runtime/runtimeContext.js'
 import type { Theme } from '../../services/environment/theme.js'
 
 export type AgentColorName =

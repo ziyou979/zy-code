@@ -9,11 +9,11 @@ import {
 } from '../../constants/xml.js'
 import type { TextBlock } from '../../types/llm.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
-import { extractTag } from '../../services/messages/./predicates.js'
+import { extractTag } from '../../services/messages/predicates.js'
 import {
   INTERRUPT_MESSAGE,
   INTERRUPT_MESSAGE_FOR_TOOL_USE,
-} from '../../services/messages/./constants.js'
+} from '../../services/messages/constants.js'
 import { InterruptedByUser } from '../InterruptedByUser.js'
 import { MessageResponse } from '../MessageResponse.js'
 import { UserAgentNotificationMessage } from './UserAgentNotificationMessage.js'
@@ -71,13 +71,6 @@ export function UserTextMessage({
       </MessageResponse>
     )
   }
-  if (feature('KAIROS_GITHUB_WEBHOOKS')) {
-    if (param.text.startsWith('<github-webhook-activity>')) {
-      const githubWebhookModule = require('./UserGitHubWebhookMessage.js')
-      const { UserGitHubWebhookMessage } = githubWebhookModule
-      return <UserGitHubWebhookMessage addMargin={addMargin} param={param} />
-    }
-  }
   if (param.text.includes('<bash-input>')) {
     return <UserBashInputMessage addMargin={addMargin} param={param} />
   }
@@ -107,13 +100,6 @@ export function UserTextMessage({
       const forkBoilerplateModule = require('./UserForkBoilerplateMessage.js')
       const { UserForkBoilerplateMessage } = forkBoilerplateModule
       return <UserForkBoilerplateMessage addMargin={addMargin} param={param} />
-    }
-  }
-  if (feature('UDS_INBOX')) {
-    if (param.text.includes('<cross-session-message')) {
-      const crossSessionModule = require('./UserCrossSessionMessage.js')
-      const { UserCrossSessionMessage } = crossSessionModule
-      return <UserCrossSessionMessage addMargin={addMargin} param={param} />
     }
   }
   if (feature('KAIROS') || feature('KAIROS_CHANNELS')) {

@@ -1,6 +1,6 @@
 import type { UUID } from 'node:crypto'
 import { dirname, isAbsolute, sep } from 'node:path'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../../services/analytics/index.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
 import { diagnosticTracker } from '../../services/diagnosticTracking.js'
 import { clearDeliveredDiagnosticsForFile } from '../../services/lsp/lspDiagnosticRegistry.js'
@@ -12,8 +12,8 @@ import {
   addSkillDirectories,
   discoverSkillDirsForPaths,
 } from '../../skills/loadSkillsDir.js'
-import type { ToolUseContext } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { ToolUseContext } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { logForDebugging } from '../../services/infra/debug.js'
 import { countLinesChanged } from '../../services/git/diff.js'
@@ -38,12 +38,12 @@ import {
 import { formatFileSize } from '../../utils/format.js'
 import { getFsImplementation } from '../../services/infra/fsOperations.js'
 import { logError } from '../../services/infra/log.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
 import {
   checkWritePermissionForTool,
   matchingRuleForInput,
 } from '../../services/permissions/filesystem.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../../types/permissions.js'
 import { matchWildcardPattern } from '../../services/permissions/shellRuleMatching.js'
 import { validateInputForSettingsFileEdit } from '../../services/settings/validateEditTool.js'
 import { NOTEBOOK_EDIT_TOOL_NAME } from '../NotebookEditTool/constants.js'

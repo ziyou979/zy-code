@@ -155,3 +155,13 @@ export function dispatchHover(
     ;(current._eventHandlers as EventHandlerProps | undefined)?.onMouseMove?.()
   }
 }
+
+/** 清理全部当前悬停节点的 hover 状态并触发仍在树中的 onMouseLeave */
+export function clearHoveredNodes(hovered: Set<DOMElement>): void {
+  for (const old of hovered) {
+    hovered.delete(old)
+    if (old.parentNode) {
+      ;(old._eventHandlers as EventHandlerProps | undefined)?.onMouseLeave?.()
+    }
+  }
+}

@@ -104,7 +104,6 @@ export interface RootActionOptions {
   remoteControl?: string | true
   rc?: string | true
   teleport?: string | true
-  messagingSocketPath?: string
 
   // 工作区
   worktree?: boolean | string

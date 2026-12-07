@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import { Markdown } from '../Markdown.js'
 import { Box, Text } from '../../ink/index.js'
 import { jsonParse } from '../../services/infra/slowOperations.js'

@@ -16,7 +16,7 @@ import instances from '../ink/instances.js'
 import { AppStoreContext, useAppState } from '../state/AppState.js'
 
 // 非模态覆盖层不应禁用文本输入焦点。
-const NON_MODAL_OVERLAYS = new Set(['autocomplete'])
+const NON_MODAL_OVERLAYS = new Set(['autocomplete', 'statusbar-popover'])
 
 /**
  * 将组件注册为活跃 Overlay 的 Hook。
@@ -108,6 +108,17 @@ export function useIsModalOverlayActive() {
   return useAppState((s) => {
     for (const id of s.activeOverlays.values()) {
       if (!NON_MODAL_OVERLAYS.has(id)) {
+        return true
+      }
+    }
+    return false
+  })
+}
+
+export function useIsNamedOverlayActive(targetId: string): boolean {
+  return useAppState((s) => {
+    for (const id of s.activeOverlays.values()) {
+      if (id === targetId) {
         return true
       }
     }

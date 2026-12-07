@@ -61,4 +61,30 @@ describe('dev --feature 与 build.ts features 对齐', () => {
     expect(result.exitCode).toBe(0)
     expect(result.stdout.toString()).toBe('development')
   })
+
+  test('Coordinator 的工作代理可直接加载，关闭模式时使用常规内置代理', () => {
+    const result = Bun.spawnSync(
+      [
+        process.execPath,
+        '--feature=COORDINATOR_MODE',
+        '-e',
+        `
+import assert from 'node:assert/strict'
+import { getBuiltInAgents } from './src/tools/AgentTool/builtInAgents.ts'
+
+process.env.ZY_CODE_COORDINATOR_MODE = '1'
+assert.deepEqual(getBuiltInAgents().map(agent => agent.agentType), ['worker'])
+delete process.env.ZY_CODE_COORDINATOR_MODE
+assert.ok(getBuiltInAgents().some(agent => agent.agentType === 'General'))
+assert.ok(getBuiltInAgents().every(agent => agent.agentType !== 'worker'))
+`,
+      ],
+      {
+        cwd: repoRoot,
+        env: { ...process.env, CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: '0' },
+        timeout: 30000,
+      },
+    )
+    expect(result.exitCode, result.stderr.toString()).toBe(0)
+  }, 30000)
 })

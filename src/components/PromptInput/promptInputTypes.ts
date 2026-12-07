@@ -1,5 +1,5 @@
 import * as React from 'react'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { AppState } from '../../state/AppStateStore.js'
 import type { SelectionBounds } from '../../ink/selection.js'
 import { type Command } from '../../commands/index.js'
 import type { VerificationStatus } from '../../hooks/useApiKeyVerification.js'

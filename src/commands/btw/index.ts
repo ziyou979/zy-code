@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 
 const btw = {
   type: 'local-jsx',

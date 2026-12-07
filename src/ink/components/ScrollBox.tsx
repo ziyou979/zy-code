@@ -6,12 +6,11 @@ import React, {
   useState,
 } from 'react'
 import type { Except } from 'type-fest'
-import { markScrollActivity } from 'src/bootstrap/runtime/runtimeContext.js'
+import { markScrollActivity } from '../../bootstrap/runtime/runtimeContext.js'
 import type { DOMElement } from '../dom.js'
 import { markDirty, scheduleRenderFrom } from '../dom.js'
 import { markCommitStart } from '../reconciler.js'
 import type { Styles } from '../styles.js'
-import '../global.d.ts'
 import Box from './Box.js'
 export type ScrollBoxHandle = {
   scrollTo: (y: number) => void

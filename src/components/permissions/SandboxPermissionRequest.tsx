@@ -1,9 +1,9 @@
-import { tSync } from 'src/i18n/index.js'
-import { Box, Text } from 'src/ink/index.js'
+import { tSync } from '../../i18n/index.js'
+import { Box, Text } from '../../ink/index.js'
 import {
   type NetworkHostPattern,
   shouldAllowManagedSandboxDomainsOnly,
-} from 'src/services/sandbox/sandboxAdapter.js'
+} from '../../services/sandbox/sandboxAdapter.js'
 import { Select } from '../CustomSelect/select.js'
 import { PermissionDialog } from './PermissionDialog.js'
 export type SandboxPermissionRequestProps = {

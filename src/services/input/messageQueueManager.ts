@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import type { ContentBlock } from '../../types/llm.js'
 import type { QueueOperation, QueueOperationMessage } from '../../types/messageQueueTypes.js'
@@ -12,7 +12,7 @@ import type {
 import type { PastedContent } from '../config/config.js'
 import { extractTextContent } from '../messages/predicates.js'
 import { objectGroupBy } from '../../utils/objectGroupBy.js'
-import { recordQueueOperation } from '../sessionStorage.js'
+import { recordQueueOperation } from '../session-storage/transcript.js'
 import { createSignal } from '../../utils/signal.js'
 
 export type SetAppState = (f: (prev: AppState) => AppState) => void

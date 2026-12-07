@@ -9,7 +9,9 @@ import { getExtensionInventory } from '../../services/diagnostics/extensionInven
 import type { AppState } from '../../state/AppStateStore.js'
 import { useAppState } from '../../state/AppState.js'
 import { getCwd } from '../../services/environment/cwd.js'
-import { getCurrentSessionTitle } from '../../services/sessionStorage.js'
+import { getMainLoopModel } from '../../services/model/model.js'
+import { isModelAllowed } from '../../services/model/modelAllowlist.js'
+import { getCurrentSessionTitle } from '../../services/session-storage/sessionMetadata.js'
 import {
   buildAccountProperties,
   buildAPIProviderProperties,
@@ -107,7 +109,14 @@ function PropertyValue({ value }: { value: any }) {
   return value
 }
 export function Status({ context, diagnosticsPromise }: Props) {
-  const mainLoopModel = useAppState((s) => s.mainLoopModel)
+  const mainLoopModel = useAppState((s) => {
+    if (s.sessionModel) {
+      return isModelAllowed(s.sessionModel.model)
+        ? s.sessionModel.model
+        : (getMainLoopModel() ?? null)
+    }
+    return s.mainLoopModelForSession ?? s.mainLoopModel
+  })
   const mcp = useAppState((state) => state.mcp)
   const [theme] = useTheme()
   const primarySection = buildPrimarySection()

@@ -1,6 +1,6 @@
 import type { UUID } from 'node:crypto'
 import * as React from 'react'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { Select } from '../../components/CustomSelect/select.js'
 import { Dialog } from '../../components/design-system/Dialog.js'
 import { COMMON_HELP_ARGS, COMMON_INFO_ARGS } from '../../constants/xml.js'
@@ -9,7 +9,8 @@ import { Box, Text } from '../../ink/index.js'
 import { logEvent } from '../../services/analytics/index.js'
 import type { LocalJSXCommandOnDone } from '../types.js'
 import { recursivelySanitizeUnicode } from '../../services/permissions/sanitization.js'
-import { getCurrentSessionTag, getTranscriptPath, saveTag } from '../../services/sessionStorage.js'
+import { getCurrentSessionTag, saveTag } from '../../services/session-storage/sessionMetadata.js'
+import { getTranscriptPath } from '../../services/session-storage/paths.js'
 
 function ConfirmRemoveTag({
   tagName,

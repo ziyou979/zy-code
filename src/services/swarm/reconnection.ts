@@ -7,8 +7,8 @@
  */
 
 import type { AppState } from '../../state/AppStateStore.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { logError } from '../../services/infra/log.js'
+import { logForDebugging } from '../infra/debug.js'
+import { logError } from '../infra/log.js'
 import { getDynamicTeamContext } from './teammate.js'
 import { getTeamFilePath, readTeamFile } from './teamHelpers.js'
 

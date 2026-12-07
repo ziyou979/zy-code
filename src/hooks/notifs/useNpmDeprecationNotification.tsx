@@ -1,7 +1,7 @@
 import type { Notification } from '../../context/notifications.js'
-import { isInBundledMode } from 'src/services/environment/bundledMode.js'
-import { getCurrentInstallationType } from 'src/services/doctor/doctorDiagnostic.js'
-import { isEnvTruthy } from 'src/services/infra/envUtils.js'
+import { isInBundledMode } from '../../services/environment/bundledMode.js'
+import { getCurrentInstallationType } from '../../services/doctor/doctorDiagnostic.js'
+import { isEnvTruthy } from '../../services/infra/envUtils.js'
 import { tSync } from '../../i18n/index.js'
 import { useStartupNotification } from './useStartupNotification.js'
 export function useNpmDeprecationNotification() {

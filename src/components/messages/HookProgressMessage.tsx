@@ -1,5 +1,5 @@
-import type { HookEvent } from 'src/types/index.js'
-import type { buildMessageLookups } from 'src/services/messages/lookups.js'
+import type { HookEvent } from '../../types/index.js'
+import type { buildMessageLookups } from '../../services/messages/lookups.js'
 import { Box, Text } from '../../ink/index.js'
 import { MessageResponse } from '../MessageResponse.js'
 

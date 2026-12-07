@@ -1,16 +1,16 @@
 import { feature } from 'bun:bundle'
 import { writeFile } from 'node:fs/promises'
 import { z } from 'zod/v4'
-import { getAllowedChannels } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getAllowedChannels } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   hasExitedPlanModeInSession,
   setHasExitedPlanMode,
   setNeedsAutoModeExitAttachment,
   setNeedsPlanModeExitAttachment,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { logEvent } from '../../services/analytics/index.js'
 import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../../services/analytics/metadata.js'
-import { buildTool, type Tool, type ToolDef, toolMatchesName } from '../../tools/tool.js'
+import { buildTool, type Tool, type ToolDef, toolMatchesName } from '../tool.js'
 import { formatAgentId, generateRequestId } from '../../services/agent/agentId.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
 import { logForDebugging } from '../../services/infra/debug.js'

@@ -4,10 +4,13 @@ import type { ToolResultBlock, ToolCallBlock, AssistantContentBlock } from '../t
 import type { CanUseToolFn } from '../hooks/useCanUseTool.js'
 import { FallbackTriggeredError } from '../services/api/withRetry.js'
 import {
+  getAuthChainFailureCounts,
   noteAuthChainSuccess,
   tryAdvanceAuthChainOnError,
 } from '../services/model/modelChainFailover.js'
 import { confirmAuthFailover } from '../services/model/modelChainFailoverPrompt.js'
+import { createModelRouteTrace } from '../services/model/modelRouteDiagnostics.js'
+import { scopeModelRequest } from '../services/model/modelRouteScope.js'
 import { tSync } from '../i18n/index.js'
 import {
   calculateTokenWarningState,
@@ -27,7 +30,7 @@ const contextCollapse = feature('CONTEXT_COLLAPSE')
 import {
   logEvent,
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-} from 'src/services/analytics/index.js'
+} from '../services/analytics/index.js'
 import { ImageSizeError } from '../services/attachments/imageValidation.js'
 import { ImageResizeError } from '../services/attachments/imageResizer.js'
 import { findToolByName, type ToolUseContext } from '../tools/tool.js'
@@ -45,7 +48,7 @@ import type {
 import { logError } from '../services/infra/log.js'
 import { PROMPT_TOO_LONG_ERROR_MESSAGE, isPromptTooLongMessage } from '../services/api/errors.js'
 import { createDebugLog, logAntError } from '../services/infra/debug.js'
-import { normalizeMessagesForAPI } from '../services/messages/api.js'
+import { normalizeMessagesForAPI } from '../services/messages/apiNormalize.js'
 import {
   createAssistantAPIErrorMessage,
   createMicrocompactBoundaryMessage,
@@ -76,7 +79,13 @@ const _jobClassifier = feature('TEMPLATES')
 /* eslint-enable @typescript-eslint/no-require-imports */
 import { notifyCommandLifecycle } from '../services/hooks/commandLifecycle.js'
 import { headlessProfilerCheckpoint } from '../services/analytics/headlessProfiler.js'
-import { renderModelName } from '../services/model/model.js'
+import {
+  normalizeModelStringForAPI,
+  renderModelName,
+  resolveSessionModel,
+} from '../services/model/model.js'
+import { isModelAllowed } from '../services/model/modelAllowlist.js'
+import { applySessionModelFailover } from '../services/model/sessionModel.js'
 import {
   finalContextTokensFromLastResponse,
   tokenCountWithEstimation,
@@ -84,28 +93,29 @@ import {
 import { ESCALATED_MAX_TOKENS } from '../services/context/modelContext.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
 import { executePostSamplingHooks } from '../services/hooks/postSamplingHooks.js'
-import { executeStopFailureHooks } from '../services/hooks.js'
+import { executeStopFailureHooks } from '../services/hooks/executors/lifecycle.js'
 import type { QuerySource } from '../constants/querySource.js'
 import { createDumpPromptsFetch } from '../services/api/dumpPrompts.js'
 import { StreamingToolExecutor } from '../services/tool-runtime/streamingToolExecutor.js'
 import { queryCheckpoint } from '../services/query/queryProfiler.js'
 import { profileCheckpoint } from '../services/telemetry/startupProfiler.js'
-import { handleStopHooks } from '../query/stopHooks.js'
-import { buildQueryConfig } from '../query/config.js'
-import { preprocessMessages } from '../query/preprocess.js'
-import { runCompaction } from '../query/compaction.js'
-import { executeToolsAndBatch } from '../query/toolExecution.js'
-import { injectAttachments } from '../query/attachments.js'
-import { diagnoseRecovery } from '../query/recovery.js'
-import { productionDeps, type QueryDeps } from '../query/deps.js'
-import type { Terminal, Continue } from '../query/transitions.js'
+import { handleStopHooks } from './stopHooks.js'
+import { buildQueryConfig } from './config.js'
+import { preprocessMessages } from './preprocess.js'
+import { runCompaction } from './compaction.js'
+import { executeToolsAndBatch } from './toolExecution.js'
+import { injectAttachments } from './attachments.js'
+import { diagnoseRecovery } from './recovery.js'
+import { productionDeps, type QueryDeps } from './deps.js'
+import type { Terminal, Continue } from './transitions.js'
 import { feature } from 'bun:bundle'
 import {
   getCurrentTurnTokenBudget,
+  getSessionId,
   getTurnOutputTokens,
   incrementBudgetContinuationCount,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { createBudgetTracker, checkTokenBudget } from '../query/tokenBudget.js'
+} from '../bootstrap/runtime/runtimeContext.js'
+import { createBudgetTracker, checkTokenBudget } from './tokenBudget.js'
 
 const log = createDebugLog('query')
 
@@ -288,6 +298,15 @@ async function* queryLoop(
     skipCacheWrite,
   } = params
   const deps = params.deps ?? productionDeps()
+  const sessionOwned =
+    !params.toolUseContext.agentId &&
+    !params.toolUseContext.options.modelRoute &&
+    (querySource === 'sdk' || querySource.startsWith('repl_main_thread'))
+  const failoverCounts = getAuthChainFailureCounts(
+    getSessionId(),
+    sessionOwned ? undefined : params.toolUseContext.abortController,
+    params.toolUseContext.agentId,
+  )
 
   // 跨迭代可变状态。循环体在每次迭代开头解构此状态，
   // 以便读取时保持裸名（`messages`、`toolUseContext`）。
@@ -428,6 +447,13 @@ async function* queryLoop(
     const appState = toolUseContext.getAppState()
     const _permissionMode = appState.toolPermissionContext.mode
     let currentModel = toolUseContext.options.mainLoopModel
+    const boundRoute =
+      toolUseContext.options.modelRoute ?? (sessionOwned ? appState.sessionModel : undefined)
+    let currentRoute = isModelAllowed(currentModel)
+      ? boundRoute?.model === currentModel
+        ? boundRoute
+        : resolveSessionModel(currentModel)
+      : undefined
 
     queryCheckpoint('query_setup_end')
 
@@ -488,18 +514,31 @@ async function* queryLoop(
     }
 
     let attemptWithFallback = true
+    let attempt = 0
+    const traceRoute = createModelRouteTrace({
+      sessionId: getSessionId(),
+      chainId: queryTracking.chainId,
+      depth: queryTracking.depth,
+      turn: turnCount,
+      agentId: toolUseContext.agentId,
+      parentToolCallId: toolUseContext.parentToolCallId,
+    })
 
     queryCheckpoint('query_api_loop_start')
     try {
       while (attemptWithFallback) {
         attemptWithFallback = false
+        const recordRouteEvent = traceRoute(++attempt)
+        const signal = toolUseContext.abortController.signal
+        let requestId: string | undefined
         try {
+          recordRouteEvent({ event: 'attempt_started', model: currentModel })
           let streamingFallbackOccured = false
           queryCheckpoint('query_api_streaming_start')
           log(
             `model stream start turn=${turnCount} signalAborted=${toolUseContext.abortController.signal.aborted} abortReason=${String(toolUseContext.abortController.signal.reason ?? 'none')}`,
           )
-          for await (const message of deps.callModel({
+          const stream = deps.callModel({
             messages: prependUserContext(messagesForQuery, userContext),
             systemPrompt: fullSystemPrompt,
             thinkingConfig: toolUseContext.options.thinkingConfig,
@@ -528,6 +567,7 @@ async function* queryLoop(
               mcpTools: appState.mcp.tools,
               hasPendingMcpServers: appState.mcp.clients.some((c) => c.type === 'pending'),
               queryTracking,
+              recordRouteEvent,
               effortValue: appState.effortValue,
               skipCacheWrite,
               agentId: toolUseContext.agentId,
@@ -541,7 +581,12 @@ async function* queryLoop(
                 },
               }),
             },
-          })) {
+          })
+          for await (const message of scopeModelRequest(
+            currentRoute,
+            stream,
+            normalizeModelStringForAPI(currentModel),
+          )) {
             // 我们不会使用第一次尝试的 tool_calls
             // 我们可以.. 但那样我们必须合并不同 id 的助手消息
             // 并重复完整的 tool_results
@@ -646,6 +691,7 @@ async function* queryLoop(
               yield yieldMessage
             }
             if (message.type === 'assistant') {
+              requestId = message.requestId ?? requestId
               log(
                 `assistant received turn=${turnCount} request=${message.requestId ?? 'unknown'} blocks=${message.message.content.map((block) => (typeof block === 'string' ? 'string' : block.type)).join(',')} stop=${message.message.stopReason ?? 'unknown'} signalAborted=${toolUseContext.abortController.signal.aborted}`,
               )
@@ -686,11 +732,25 @@ async function* queryLoop(
             }
           }
           queryCheckpoint('query_api_streaming_end')
+          const outcome = signal.aborted
+            ? 'cancelled'
+            : !assistantMessages.length || assistantMessages.at(-1)?.isApiErrorMessage
+              ? 'failed'
+              : 'completed'
+          recordRouteEvent({
+            event: 'attempt_finished',
+            outcome,
+            requestId,
+          })
           log(
             `model stream end turn=${turnCount} assistantMessages=${assistantMessages.length} toolUses=${toolUseBlocks.length} needsFollowUp=${needsFollowUp} signalAborted=${toolUseContext.abortController.signal.aborted} abortReason=${String(toolUseContext.abortController.signal.reason ?? 'none')}`,
           )
           // 本轮 API 成功：清零该候选的连续失效计数
-          noteAuthChainSuccess(currentModel)
+          if (outcome === 'completed')
+            noteAuthChainSuccess(currentModel, undefined, sessionOwned, {
+              counts: failoverCounts,
+              route: currentRoute,
+            })
 
           // 使用实际 API 报告的 token 删除计数（而非客户端估算）
           // 产生延迟的 microcompact 边界消息。
@@ -719,9 +779,24 @@ async function* queryLoop(
             }
           }
         } catch (innerError) {
+          recordRouteEvent({
+            event: 'attempt_finished',
+            outcome: signal.aborted ? 'cancelled' : 'failed',
+            requestId,
+          })
+          if (signal.aborted) throw innerError
           if (innerError instanceof FallbackTriggeredError && fallbackModel) {
+            recordRouteEvent({
+              event: 'model_fallback',
+              from: currentModel,
+              to: fallbackModel,
+              reason: innerError.reason,
+            })
             // Fallback 被触发 — 切换模型并重试
             currentModel = fallbackModel
+            currentRoute = isModelAllowed(fallbackModel)
+              ? resolveSessionModel(fallbackModel)
+              : undefined
             attemptWithFallback = true
 
             // 清除助手消息，因为我们将重试整个请求
@@ -744,7 +819,11 @@ async function* queryLoop(
             }
 
             // 用新模型更新工具使用上下文
-            toolUseContext.options.mainLoopModel = fallbackModel
+            toolUseContext.options = {
+              ...toolUseContext.options,
+              mainLoopModel: fallbackModel,
+              modelRoute: currentRoute,
+            }
 
             // Thinking 签名与模型绑定：将受保护 thinking 块
             // （例如 capybara）重播到不受保护的 fallback（例如 opus）会 400。
@@ -776,7 +855,19 @@ async function* queryLoop(
 
           // 多 auth 候选链：同候选 withRetry 耗尽后，推进 sticky 并换通道
           const previousModel = currentModel
-          const authFailover = tryAdvanceAuthChainOnError(previousModel, innerError)
+          const authFailover = tryAdvanceAuthChainOnError(
+            previousModel,
+            innerError,
+            undefined,
+            sessionOwned,
+            { counts: failoverCounts, route: currentRoute },
+          )
+          const routeChange = authFailover && {
+            from: authFailover.from,
+            to: authFailover.next,
+            reason: authFailover.reason,
+          }
+          if (routeChange) recordRouteEvent({ event: 'auth_failover_proposed', ...routeChange })
           // 先提议后提交：notify 或用户确认后才写 sticky
           const accepted =
             authFailover?.mode === 'notify' ||
@@ -785,12 +876,37 @@ async function* queryLoop(
             authFailover && accepted && !toolUseContext.abortController.signal.aborted
               ? authFailover.commit()
               : null
-          if (authFailover && !committed) {
+          if (authFailover && !committed && !signal.aborted) {
             authFailover.decline()
           }
+          if (routeChange)
+            recordRouteEvent({
+              event: 'auth_failover_resolved',
+              ...routeChange,
+              to: committed ?? routeChange.to,
+              outcome: committed
+                ? 'committed'
+                : signal.aborted
+                  ? 'cancelled'
+                  : accepted
+                    ? 'unavailable'
+                    : 'declined',
+            })
           if (authFailover && committed) {
             const nextModel = committed.model
+            if (sessionOwned)
+              toolUseContext.setAppState((prev) =>
+                applySessionModelFailover(prev, authFailover.from, committed),
+              )
             currentModel = nextModel
+            currentRoute = committed.provider
+              ? {
+                  model: nextModel,
+                  provider: committed.provider,
+                  authProfile: committed.authProfile,
+                  tier: currentRoute?.tier,
+                }
+              : resolveSessionModel(nextModel)
             attemptWithFallback = true
 
             yield* yieldMissingToolResultBlocks(assistantMessages, 'Auth chain failover triggered')
@@ -808,7 +924,11 @@ async function* queryLoop(
               )
             }
 
-            toolUseContext.options.mainLoopModel = nextModel
+            toolUseContext.options = {
+              ...toolUseContext.options,
+              mainLoopModel: nextModel,
+              modelRoute: currentRoute,
+            }
             if (isInternalBuild()) {
               messagesForQuery = stripSignatureBlocks(messagesForQuery)
             }

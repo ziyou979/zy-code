@@ -22,7 +22,7 @@ import type {
   StreamResult,
   ToolDefinition,
 } from '../../types/llm.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { countTokensWithAdapter } from './shared/countTokens.js'
 import { getUserAgent } from '../http/http.js'

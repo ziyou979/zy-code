@@ -25,19 +25,19 @@ import type { AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
 import type { AgentId } from '../../types/ids.js'
 import type { Message } from '../../types/message.js'
 import { createChildAbortController } from '../../utils/abortController.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { cloneFileStateCache } from '../file-persistence/fileStateCache.js'
 import type { REPLHookContext } from '../hooks/postSamplingHooks.js'
 import { createUserMessage } from '../messages/constructors.js'
 import { extractTextContent, getLastAssistantMessage } from '../messages/predicates.js'
 import { createDenialTrackingState } from '../permissions/denialTracking.js'
 import { parseToolListFromCLI } from '../permissions/permissionCli.js'
-import { recordSidechainTranscript } from '../sessionStorage.js'
+import { recordSidechainTranscript } from '../session-storage/transcript.js'
 import type { SystemPrompt } from '../api/systemPromptType.js'
 import {
   type ContentReplacementState,
   cloneContentReplacementState,
-} from '../../services/mcp/toolResultStorage.js'
+} from '../mcp/toolResultStorage.js'
 import { createAgentId } from '../../utils/uuid.js'
 
 /**
@@ -374,6 +374,9 @@ export function createSubagentContext(
           }
         }
 
+  const options = overrides?.options ?? parentContext.options
+  const parentRoute = parentContext.options.modelRoute ?? parentContext.getAppState().sessionModel
+  const inheritedRoute = parentRoute?.model === options.mainLoopModel ? parentRoute : undefined
   return {
     // 可变状态 - 默认克隆以保持隔离
     // 如果提供了 overrides.readFileState 则克隆它，否则从父级克隆
@@ -436,11 +439,13 @@ export function createSubagentContext(
     openMessageSelector: undefined,
 
     // 可被覆盖或从父级复制的字段
-    options: overrides?.options ?? parentContext.options,
+    options:
+      options.modelRoute || !inheritedRoute ? options : { ...options, modelRoute: inheritedRoute },
     messages: overrides?.messages ?? parentContext.messages,
     // 为子代理生成新的 agentId（每个子代理应有自己的 ID）
     agentId: overrides?.agentId ?? createAgentId(),
     agentType: overrides?.agentType,
+    parentToolCallId: parentContext.toolUseId,
 
     // 为子代理创建新的查询跟踪链，深度递增
     queryTracking: {

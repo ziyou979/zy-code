@@ -1,7 +1,7 @@
 import type { ElicitResult } from '@modelcontextprotocol/sdk/types.js'
-import type { HookCallback, PermissionRequestResult } from 'src/types/hooks/index.js'
-import type { HookResultMessage, Message } from 'src/types/message.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import type { HookCallback, PermissionRequestResult } from '../../types/hooks/index.js'
+import type { HookResultMessage, Message } from '../../types/message.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import type { HookCommand } from '../settings/types.js'
 import type { FunctionHook } from './sessionHooks.js'
 

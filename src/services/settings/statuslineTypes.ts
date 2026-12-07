@@ -1,3 +1,7 @@
+/** 状态栏布局风格：compact（精简聚合胶囊，默认）或 classic（经典平铺）。 */
+export const STATUSLINE_STYLES = ['compact', 'classic'] as const
+export type StatuslineStyle = (typeof STATUSLINE_STYLES)[number]
+
 export const STATUSLINE_MODULE_IDS = [
   'directory',
   'model',

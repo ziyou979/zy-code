@@ -9,15 +9,15 @@ import {
 } from '../../constants/apiLimits.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import { getImageProcessor } from '../../tools/FileReadTool/imageProcessor.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import {
   detectImageFormatFromBase64,
   type ImageDimensions,
   maybeResizeAndDownsampleImageBuffer,
-} from '../attachments/imageResizer.js'
-import { logError } from '../../services/infra/log.js'
+} from './imageResizer.js'
+import { logError } from '../infra/log.js'
 
 // Native NSPasteboard reader. GrowthBook gate zy_collage_kaleidoscope is
 // a kill switch (default on). Falls through to osascript when off.

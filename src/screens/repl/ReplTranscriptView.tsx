@@ -35,7 +35,7 @@ import {
 } from '../../services/terminal/fullscreen.js'
 import type { PromptInputHelpers } from '../../services/input/handlePromptSubmit.js'
 import type { SetAppState } from '../../services/input/messageQueueManager.js'
-import { StreamingThinking, StreamingToolUse } from '../../services/messages/./streaming.js'
+import { StreamingThinking, StreamingToolUse } from '../../services/messages/streaming.js'
 import type { Screen } from '../REPL.js'
 import type { FocusedInputDialog } from './useReplOnCancel.js'
 import { ReplVoiceKeybindingHandler, type ReplVoiceState } from './useReplVoice.js'

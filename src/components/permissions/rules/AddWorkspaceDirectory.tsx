@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../../i18n/index.js'
 import { useDebounceCallback } from 'usehooks-ts'
 import {
   addDirHelpMessage,

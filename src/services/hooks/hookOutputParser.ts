@@ -3,16 +3,16 @@ import {
   isAsyncHookJSONOutput,
   type PromptRequest,
   promptRequestSchema,
-} from 'src/types/hooks/index.js'
+} from '../../types/hooks/index.js'
 import type {
   AsyncHookJSONOutput,
   HookEvent,
   HookJSONOutput,
   SyncHookJSONOutput,
-} from 'src/types/index.js'
-import type { HookResultMessage } from 'src/types/message.js'
+} from '../../types/index.js'
+import type { HookResultMessage } from '../../types/message.js'
 import { createAttachmentMessage } from '../attachments/attachments.js'
-import { jsonParse, jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonParse, jsonStringify } from '../infra/slowOperations.js'
 import { maybeSpillHookOutput } from './spillOutput.js'
 import type { ElicitationResponse, HookResult } from './types.js'
 

@@ -1,22 +1,23 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { tSync } from '../../i18n/index.js'
-import { isUltrathinkEnabled, modelSupportsThinking } from '../../services/messages/thinking.js'
+import { isUltrathinkEnabled, modelSupportsThinking } from '../messages/thinking.js'
 import { getInitialSettings } from '../settings/settings.js'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
-import { getEffectiveApiFormat, getProviderAttr } from 'src/services/model/providers.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
+import { getEffectiveApiFormat, getProviderAttr } from '../model/providers.js'
 import {
   getDefaultMainLoopModel,
   getMainLoopModel,
   getProviderForModel,
   parseUserSpecifiedModel,
-} from 'src/services/model/model.js'
+} from '../model/model.js'
 import {
   getLocalModelEffortLevels,
   getLocalModelEffortMap,
   getLocalModelPreserveThinking,
 } from '../settings/localModelCapabilities.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import {
+  normalizeEffortLevels,
   PERSISTABLE_EFFORT_LEVELS,
   type EffortLevel,
   type PersistableEffortLevel,
@@ -115,10 +116,10 @@ export function getModelEffortLevels(model: string): EffortLevel[] {
   // 1. 本地配置覆盖
   const local = getLocalModelEffortLevels(model, context)
   if (local && local.length > 0) {
-    const levels = [...local] as EffortLevel[]
+    const levels = normalizeEffortLevels(local)
 
     // preserve: "optional" 需要 ultra 来触发 preserve_thinking 回传
-    if (!levels.includes('ultra')) {
+    if (levels.some((l) => l !== 'off') && !levels.includes('ultra')) {
       const preserve = getLocalModelPreserveThinking(model, context)
       if (preserve === 'optional') {
         levels.push('ultra')
@@ -134,9 +135,9 @@ export function getModelEffortLevels(model: string): EffortLevel[] {
     return ['off', 'on']
   }
 
-  // 3. 环境变量强制开启
+  // 3. 环境变量强制开启（不把泛化开关 'on' 混入显式强度档位）
   if (isEnvTruthy(process.env.ZY_CODE_ALWAYS_ENABLE_EFFORT)) {
-    return [...EFFORT_LEVEL_ORDER]
+    return EFFORT_LEVEL_ORDER.filter((level) => level !== 'on')
   }
 
   // 5. 不支持 effort
@@ -225,15 +226,27 @@ export function resolveEffortForSupportedLevels(
   }
   const resolved = requested ?? defaultEffort
 
-  // 旧的 on 设置若映射到某个显式强度，沿用等价档位，避免隐藏 on 后回退到最低档。
-  const mappedOn = effortMap?.on
-  if (resolved === 'on' && !supportedLevels.includes('on') && mappedOn !== undefined) {
-    for (let i = EFFORT_LEVEL_ORDER.length - 1; i >= 0; i--) {
-      const level = EFFORT_LEVEL_ORDER[i]!
-      if (supportedLevels.includes(level) && effortMap?.[level] === mappedOn) {
-        return level
-      }
+  // 旧 on 表示开启思考。等价映射优先，其次沿用模型的默认开启档。
+  if (resolved === 'on' && !supportedLevels.includes('on')) {
+    const mappedOn = effortMap?.on
+    const matchingLevel =
+      mappedOn === undefined
+        ? undefined
+        : EFFORT_LEVEL_ORDER.findLast(
+            (level) =>
+              level !== 'off' && supportedLevels.includes(level) && effortMap?.[level] === mappedOn,
+          )
+    if (matchingLevel !== undefined) {
+      return matchingLevel
     }
+    if (
+      defaultEffort !== undefined &&
+      defaultEffort !== 'off' &&
+      supportedLevels.includes(defaultEffort)
+    ) {
+      return defaultEffort
+    }
+    return getDefaultThinkingEffortFromLevels(supportedLevels)
   }
 
   return resolved === undefined ? undefined : clampEffort(resolved, supportedLevels)

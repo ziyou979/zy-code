@@ -7,7 +7,7 @@ import {
   type ListToolsResult,
   type Tool,
 } from '@modelcontextprotocol/sdk/types.js'
-import { getDefaultAppState } from 'src/state/AppStateStore.js'
+import { getDefaultAppState } from '../state/AppStateStore.js'
 import type { Command } from '../commands/index.js'
 import { getMainLoopModel } from '../services/model/model.js'
 import { getBuiltinPluginSkillCommands } from '../services/plugins/builtinRegistry.js'
@@ -20,7 +20,7 @@ import { getTools } from '../tools/tools.js'
 import { createAbortController } from '../utils/abortController.js'
 import { createFileStateCacheWithSizeLimit } from '../services/file-persistence/fileStateCache.js'
 import { logError } from '../services/infra/log.js'
-import { createAssistantMessage } from '../services/messages/./constructors.js'
+import { createAssistantMessage } from '../services/messages/constructors.js'
 import { hasPermissionsToUseTool } from '../services/permissions/permissions.js'
 import { setCwd } from '../services/shell/shell.js'
 import { jsonStringify } from '../services/infra/slowOperations.js'

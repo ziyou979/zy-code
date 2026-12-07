@@ -1,7 +1,7 @@
 // configuration 领域的运行时状态访问器。
 
-import type { SettingSource } from 'src/services/settings/constants.js'
-import { resetSettingsCache } from 'src/services/settings/settingsCache.js'
+import type { SettingSource } from '../../services/settings/constants.js'
+import { resetSettingsCache } from '../../services/settings/settingsCache.js'
 import { getIsNonInteractiveSession } from './client.js'
 import { STATE } from './core.js'
 

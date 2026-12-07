@@ -32,9 +32,9 @@ import type { ApiFormat } from '../model/apiFormat.js'
 import { API_FORMATS } from '../model/apiFormat.js'
 import { CURRENCIES } from '../../types/currency.js'
 import type { EffortLevel } from '../effort/effortTypes.js'
-import { PERSISTABLE_EFFORT_LEVELS } from '../effort/effortTypes.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
-import { safeParseJSONC } from '../../utils/json.js'
+import { normalizeEffortLevels, PERSISTABLE_EFFORT_LEVELS } from '../effort/effortTypes.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
+import { safeParseJSONC } from '../infra/json.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import { getDiscoveredModelCapability } from './discoveredModelCapabilities.js'
 import { MODEL_CAPABILITY_STATE_FILES } from './modelCapabilityStorage.js'
@@ -474,10 +474,59 @@ type ModelCapabilityOverride = z.infer<ReturnType<typeof ModelCapabilityOverride
 
 export type ModelCapabilitiesFile = z.infer<ReturnType<typeof ModelCapabilitiesFileSchema>>
 
+/** 规范化单条 effort 配置：含具体思考档位时剔除 levels 中的 'on'，保留 map.on 兼容旧设置升级。 */
+function normalizeThinkingEffortConfig<T extends NonNullable<ThinkingCapabilityConfig['effort']>>(
+  effort: T,
+): T {
+  if (Array.isArray(effort)) {
+    return normalizeEffortLevels(effort) as T
+  }
+  return {
+    ...effort,
+    levels: normalizeEffortLevels(effort.levels),
+  } as T
+}
+
+function normalizeThinkingObject<
+  T extends { thinking?: { effort?: NonNullable<ThinkingCapabilityConfig['effort']> } },
+>(capabilities: T): T {
+  const effort = capabilities.thinking?.effort
+  if (!effort || !capabilities.thinking) {
+    return capabilities
+  }
+  return {
+    ...capabilities,
+    thinking: {
+      ...capabilities.thinking,
+      effort: normalizeThinkingEffortConfig(effort),
+    },
+  }
+}
+
+function normalizeEntryThinkingEffort(entry: ModelCapabilityEntry): ModelCapabilityEntry {
+  const capabilities = normalizeThinkingObject(entry.capabilities)
+  if (!entry.providerOverrides) {
+    return capabilities === entry.capabilities ? entry : { ...entry, capabilities }
+  }
+  const providerOverrides = Object.fromEntries(
+    Object.entries(entry.providerOverrides).map(([provider, override]) => [
+      provider,
+      override.capabilities
+        ? { ...override, capabilities: normalizeThinkingObject(override.capabilities) }
+        : override,
+    ]),
+  )
+  return {
+    ...entry,
+    capabilities,
+    providerOverrides,
+  }
+}
+
 /** 目录持久化与读取复用同一能力 schema，不能维护另一份宽松类型。 */
 export function parseModelCapabilityEntry(value: unknown): ModelCapabilityEntry | undefined {
   const result = ModelCapabilityEntrySchema().safeParse(value)
-  return result.success ? result.data : undefined
+  return result.success ? normalizeEntryThinkingEffort(result.data) : undefined
 }
 
 // ---------------------------------------------------------------------------
@@ -600,8 +649,10 @@ function migrateCapabilitiesFormat(parsed: unknown): void {
 
     if (typeof caps.thinking === 'object' && caps.thinking !== null) {
       thinkingObj = { ...(caps.thinking as Record<string, unknown>) }
-    } else if (caps.thinking === true || caps.thinking === false) {
-      thinkingObj = { effort: caps.thinking ? ['on'] : ['off'] }
+    } else if (caps.thinking === true && caps.effort === undefined) {
+      thinkingObj = { effort: ['on'] }
+    } else if (caps.thinking === false) {
+      thinkingObj = { effort: ['off'] }
     }
 
     // 合并散落字段
@@ -681,7 +732,7 @@ export function loadLocalModelCapabilities(): ModelCapabilitiesFile | null {
       if (!result.success) {
         continue
       }
-      allModels.push(...result.data.models)
+      allModels.push(...result.data.models.map(normalizeEntryThinkingEffort))
       anyLoaded = true
     } catch {
       // 单个文件读取失败不影响其他文件
@@ -1030,9 +1081,9 @@ export function getLocalModelEffortLevels(
     return undefined
   }
   if (Array.isArray(effort)) {
-    return effort
+    return normalizeEffortLevels(effort)
   }
-  return effort.levels
+  return normalizeEffortLevels(effort.levels)
 }
 
 /**

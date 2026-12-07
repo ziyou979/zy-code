@@ -3,8 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import isPlainObject from 'lodash-es/isPlainObject.js'
 import mapValues from 'lodash-es/mapValues.js'
-import { addToTotalSessionCost } from 'src/services/cost/costTracker.js'
-import { calculateCost, getModelCurrency } from 'src/services/model/modelCost.js'
+import { addToTotalSessionCost } from './cost/costTracker.js'
+import { calculateCost, getModelCurrency } from './model/modelCost.js'
 import type { AssistantContentBlock } from '../types/llm.js'
 import type {
   AssistantMessage,
@@ -13,12 +13,12 @@ import type {
   SystemAPIErrorMessage,
   UserMessage,
 } from '../types/message.js'
-import { getCwd } from '../services/environment/cwd.js'
-import { env } from '../services/environment/env.js'
-import { getZyConfigHomeDir, isEnvTruthy, isInternalBuild } from '../services/infra/envUtils.js'
+import { getCwd } from './environment/cwd.js'
+import { env } from './environment/env.js'
+import { getZyConfigHomeDir, isEnvTruthy, isInternalBuild } from './infra/envUtils.js'
 import { getErrnoCode } from '../utils/errors.js'
-import { normalizeMessagesForAPI } from './messages/api.js'
-import { jsonParse, jsonStringify } from '../services/infra/slowOperations.js'
+import { normalizeMessagesForAPI } from './messages/apiNormalize.js'
+import { jsonParse, jsonStringify } from './infra/slowOperations.js'
 
 function shouldUseVCR(): boolean {
   if (process.env.NODE_ENV === 'test') {
@@ -239,7 +239,7 @@ function mapAssistantMessage(
   return {
     // 使用提供的 UUID（若给定，hydrate 路径用 randomUUID 生成全局唯一 ID），
     // 否则回退到基于索引的确定性 UUID（dehydrate/固定装置路径）。
-    // sessionStorage.ts 按 UUID 去重消息，所以若 VCR 调用间 UUID 不唯一，
+    // 会话写入按 UUID 去重消息，所以若 VCR 调用间 UUID 不唯一，
     // 恢复的会话会将不同响应视为重复。
     uuid: uuid ?? (`UUID-${index}` as unknown as UUID),
     requestId: 'REQUEST_ID',

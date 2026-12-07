@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 import { env } from '../../services/environment/env.js'
 
 // 原生支持 CSI u / Kitty keyboard protocol 的终端

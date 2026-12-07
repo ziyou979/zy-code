@@ -12,24 +12,25 @@
 
 import { feature } from 'bun:bundle'
 import chalk from 'chalk'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { setMainLoopModelOverride } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setMainThreadAgentType } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../services/analytics/index.js'
+import {
+  setMainLoopModelOverride,
+  setStartupModelDefaults,
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { parseEffortValue } from '../../services/effort/effort.js'
+import { setMainThreadAgentType } from '../../bootstrap/runtime/runtimeContext.js'
 import { maybeActivateBrief } from '../activate/brief.js'
 import { logManagedSettings } from '../bootstrap/managedSettings.js'
 import { logTenguInit } from '../bootstrap/telemetry.js'
 import { assistantModule, coordinatorModeModule } from '../lazyModules.js'
 import type { StatsStore } from '../../context/stats.js'
-import {
-  launchInvalidSettingsDialog,
-  launchSnapshotUpdateDialog,
-} from '../../cli/DialogLaunchers.js'
+import { launchInvalidSettingsDialog, launchSnapshotUpdateDialog } from '../DialogLaunchers.js'
 import type { Root } from '../../ink/index.js'
-import { exitWithError, getRenderContext, showSetupScreens } from '../../cli/InteractiveHelpers.js'
+import { exitWithError, getRenderContext, showSetupScreens } from '../InteractiveHelpers.js'
 import { refreshGrowthBookAfterAuthChange } from '../../services/analytics/growthbook.js'
 import { fetchBootstrapData } from '../../services/api/bootstrap.js'
 import {
@@ -56,29 +57,29 @@ import { cleanupOrphanedPluginVersionsInBackground } from '../../services/plugin
 import { initializeVersionedPlugins } from '../../services/plugins/installedPluginsManager.js'
 import { getGlobExclusionsForPluginCache } from '../../services/plugins/orphanedPluginFilter.js'
 import { processSessionStartHooks } from '../../services/session-storage/sessionStart.js'
-import { saveAgentSetting } from '../../services/sessionStorage.js'
+import { saveAgentSetting } from '../../services/session-storage/sessionMetadata.js'
 import { getInitialSettings, getSettingsWithErrors } from '../../services/settings/settings.js'
 import { resetSettingsCache } from '../../services/settings/settingsCache.js'
 import { profileCheckpoint } from '../../services/telemetry/startupProfiler.js'
-import { logPermissionContextForAnts } from 'src/services/internalLogging.js'
-import { logContextMetrics } from 'src/services/api/api.js'
-import { registerCleanup } from 'src/services/cleanup/cleanupRegistry.js'
+import { logPermissionContextForAnts } from '../../services/internalLogging.js'
+import { logContextMetrics } from '../../services/api/api.js'
+import { registerCleanup } from '../../services/cleanup/cleanupRegistry.js'
 import {
   countConcurrentSessions,
   registerSession,
   updateSessionName,
-} from 'src/services/session/concurrentSessions.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { gracefulShutdownSync } from 'src/bootstrap/lifecycle/gracefulShutdown.js'
+} from '../../services/session/concurrentSessions.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import { gracefulShutdownSync } from '../../bootstrap/lifecycle/gracefulShutdown.js'
 import {
   getInitialMainLoopModel,
   setInitialMainLoopModel,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getIsNonInteractiveSession,
   getUserMsgOptIn,
   setUserMsgOptIn,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 // teleportWithProgress 在调用处动态导入
 import { initializeLspServerManager } from '../../services/lsp/manager.js'
 import { isInBundledMode } from '../../services/environment/bundledMode.js'
@@ -161,7 +162,6 @@ export async function loadRootResources(
     jsonSchema,
     setupStart,
     setup,
-    messagingSocketPath,
     preSetupCwd,
     setupPromise,
     commandsPromise,
@@ -254,10 +254,11 @@ export async function loadRootResources(
     mainThreadAgentDefinition?.model &&
     mainThreadAgentDefinition.model !== 'inherit'
   ) {
-    effectiveModel = parseUserSpecifiedModel(mainThreadAgentDefinition.model)
+    effectiveModel = mainThreadAgentDefinition.model
   }
 
   setMainLoopModelOverride(effectiveModel)
+  setStartupModelDefaults({ model: effectiveModel, effort: parseEffortValue(options.effort) })
 
   // 为钩子计算解析的模型（使用启动时用户指定的模型）
   setInitialMainLoopModel(getUserSpecifiedModelSetting() || null)

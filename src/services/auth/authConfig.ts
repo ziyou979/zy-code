@@ -19,14 +19,10 @@ import { chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { z } from 'zod/v4'
 import { tSync } from '../../i18n/index.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { getErrnoCode } from '../../utils/errors.js'
-import { safeParseJSON } from '../../utils/json.js'
-import {
-  jsonParse,
-  jsonStringify,
-  writeFileSync_DEPRECATED,
-} from '../../services/infra/slowOperations.js'
+import { safeParseJSON } from '../infra/json.js'
+import { jsonParse, jsonStringify, writeFileSync_DEPRECATED } from '../infra/slowOperations.js'
 
 /** 旧版全局 OAuth 存储键；仅用于读取迁移，新数据不再写入。 */
 export const AUTH_OAUTH_KEY = 'oauth' as const

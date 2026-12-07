@@ -2,7 +2,7 @@
  * 翻译引擎 — 根据当前语言环境解析键。
  *
  * 用法：
- *   import { t } from 'src/i18n/index.js'
+ *   import { t } from '../i18n/index.js'
  *   t('tip.newUserWarmup')                         → 当前语言的字符串
  *   t('tip.planModeForComplexTasks', { shortcut }) → 带插值
  */

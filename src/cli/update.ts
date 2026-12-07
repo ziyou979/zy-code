@@ -1,32 +1,28 @@
 import chalk from 'chalk'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../services/analytics/index.js'
 import {
   installLatest as installLatestNative,
   removeInstalledSymlink,
-} from 'src/services/native-installer/index.js'
-import { getPackageManager } from 'src/services/native-installer/packageManagers.js'
+} from '../services/native-installer/index.js'
+import { getPackageManager } from '../services/native-installer/packageManagers.js'
 import {
   getLatestVersion,
   type InstallStatus,
   installGlobalPackage,
-} from 'src/services/updater/autoUpdater.js'
-import { regenerateCompletionCache } from 'src/services/cache/completionCache.js'
-import {
-  getGlobalConfig,
-  type InstallMethod,
-  saveGlobalConfig,
-} from 'src/services/config/config.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { getDoctorDiagnostic } from 'src/services/doctor/doctorDiagnostic.js'
-import { isInternalBuild } from 'src/services/infra/envUtils.js'
-import { gracefulShutdown } from 'src/bootstrap/lifecycle/gracefulShutdown.js'
+} from '../services/updater/autoUpdater.js'
+import { regenerateCompletionCache } from '../services/cache/completionCache.js'
+import { getGlobalConfig, type InstallMethod, saveGlobalConfig } from '../services/config/config.js'
+import { logForDebugging } from '../services/infra/debug.js'
+import { getDoctorDiagnostic } from '../services/doctor/doctorDiagnostic.js'
+import { isInternalBuild } from '../services/infra/envUtils.js'
+import { gracefulShutdown } from '../bootstrap/lifecycle/gracefulShutdown.js'
 import {
   installOrUpdateZyPackage,
   localInstallationExists,
-} from 'src/services/native-installer/localInstaller.js'
-import { writeToStdout } from 'src/services/shell/process.js'
-import { gte } from 'src/utils/semver.js'
-import { getInitialSettings } from 'src/services/settings/settings.js'
+} from '../services/native-installer/localInstaller.js'
+import { writeToStdout } from '../services/shell/process.js'
+import { gte } from '../utils/semver.js'
+import { getInitialSettings } from '../services/settings/settings.js'
 
 export async function update() {
   logEvent('zy_update_check', {})

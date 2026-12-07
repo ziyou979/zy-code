@@ -1,4 +1,4 @@
-import { resolveModel } from 'src/services/model/resolvedModel.js'
+import { resolveModel } from '../../model/resolvedModel.js'
 import { getCLISyspromptPrefix } from '../../../constants/system.js'
 import { type Tools, toolMatchesName } from '../../../tools/tool.js'
 import { type ConnectorTextBlock } from '../../../types/connectorText.js'
@@ -12,9 +12,10 @@ import type { AssistantMessage, Message } from '../../../types/message.js'
 import { logAPIPrefix, toolToAPISchema } from '../api.js'
 import { getMergedBetas } from '../../feature-flags/betas.js'
 import { resolveAppliedEffort } from '../../effort/effort.js'
-import { isEnvTruthy } from '../../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../../infra/envUtils.js'
 import { createUserMessage } from '../../messages/constructors.js'
-import { ensureToolResultPairing, normalizeMessagesForAPI } from '../../messages/api.js'
+import { ensureToolResultPairing } from '../../messages/attachment-api/toolResultPairing.js'
+import { normalizeMessagesForAPI } from '../../messages/apiNormalize.js'
 import {
   stripCallerFieldFromAssistantMessage,
   stripToolReferenceBlocksFromUserMessage,
@@ -31,25 +32,25 @@ import {
   setAfkModeHeaderLatched,
   setCacheEditingHeaderLatched,
   setThinkingClearLatched,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { AFK_MODE_BETA_HEADER, CONTEXT_MANAGEMENT_BETA_HEADER } from 'src/constants/betas.js'
-import { CLAUDE_IN_CHROME_MCP_SERVER_NAME } from 'src/services/claude-in-chrome/common.js'
-import { CHROME_TOOL_SEARCH_INSTRUCTIONS } from 'src/services/claude-in-chrome/prompt.js'
+} from '../../../bootstrap/runtime/runtimeContext.js'
+import { AFK_MODE_BETA_HEADER, CONTEXT_MANAGEMENT_BETA_HEADER } from '../../../constants/betas.js'
+import { CLAUDE_IN_CHROME_MCP_SERVER_NAME } from '../../claude-in-chrome/common.js'
+import { CHROME_TOOL_SEARCH_INSTRUCTIONS } from '../../claude-in-chrome/prompt.js'
 import {
   getToolSearchBetaHeader,
   shouldIncludeExperimentalBetas,
-} from 'src/services/feature-flags/betas.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { type EffortLevel } from 'src/services/effort/effort.js'
-import { isMcpInstructionsDeltaEnabled } from 'src/services/mcp/mcpInstructionsDelta.js'
-import { queryCheckpoint } from 'src/services/query/queryProfiler.js'
-import { type ThinkingConfig } from 'src/services/messages/thinking.js'
-import { assertModelAcceptsMessageInput } from 'src/services/model/modelInputCapabilities.js'
+} from '../../feature-flags/betas.js'
+import { logForDebugging } from '../../infra/debug.js'
+import { type EffortLevel } from '../../effort/effort.js'
+import { isMcpInstructionsDeltaEnabled } from '../../mcp/mcpInstructionsDelta.js'
+import { queryCheckpoint } from '../../query/queryProfiler.js'
+import { type ThinkingConfig } from '../../messages/thinking.js'
+import { assertModelAcceptsMessageInput } from '../../model/modelInputCapabilities.js'
 import {
   extractDiscoveredToolNames,
   isDeferredToolsDeltaEnabled,
   isToolSearchEnabled,
-} from 'src/services/tool-runtime/toolSearch.js'
+} from '../../tool-runtime/toolSearch.js'
 import { API_MAX_MEDIA_PER_REQUEST } from '../../../constants/apiLimits.js'
 import {
   isBetaTracingEnabled,
@@ -62,7 +63,7 @@ import {
   TOOL_SEARCH_TOOL_NAME,
 } from '../../../tools/ToolSearchTool/prompt.js'
 import { count } from '../../../utils/array.js'
-import { jsonStringify } from '../../../services/infra/slowOperations.js'
+import { jsonStringify } from '../../infra/slowOperations.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
 import { logEvent } from '../../analytics/index.js'
 import { consumePendingCacheEdits, getPinnedCacheEdits } from '../../compact/microCompact.js'
@@ -100,6 +101,10 @@ export async function prepareStreamingQuery(
   const previousRequestId = getPreviousRequestIdFromMessages(messages)
 
   const resolved = resolveModel(options.model)
+  options.recordRouteEvent?.({
+    event: 'route_resolved',
+    route: { model: resolved.id, provider: resolved.provider, authProfile: resolved.authProfile },
+  })
 
   const resolvedModel = options.model
 
@@ -195,7 +200,10 @@ export async function prepareStreamingQuery(
     const cachedMicrocompact = (await import(
       '../../compact/cachedMicrocompact.js'
     )) as unknown as Record<string, unknown>
-    const betas = (await import('src/constants/betas.js')) as unknown as Record<string, unknown>
+    const betas = (await import('../../../constants/betas.js')) as unknown as Record<
+      string,
+      unknown
+    >
     const isCachedMicrocompactEnabled =
       cachedMicrocompact.isCachedMicrocompactEnabled as unknown as () => boolean
     const isModelSupportedForCacheEditing =

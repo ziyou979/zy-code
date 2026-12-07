@@ -1,4 +1,4 @@
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { Text, useTheme } from '../../ink/index.js'
 import { getGraphemeSegmenter } from '../../utils/intl.js'
 import { getTheme, type Theme } from '../../services/environment/theme.js'

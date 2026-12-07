@@ -1,20 +1,20 @@
 import chalk from 'chalk'
 import { useEffect, useRef, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
-import { useAppState, useSetAppState } from 'src/state/AppState.js'
+import { tSync } from '../../../i18n/index.js'
+import { useAppState, useSetAppState } from '../../../state/AppState.js'
 import {
   applyPermissionUpdate,
   persistPermissionUpdate,
-} from 'src/services/permissions/permissionUpdate.js'
+} from '../../../services/permissions/permissionUpdate.js'
 import type { CommandResultDisplay } from '../../../commands/index.js'
-import { Select } from '../../CustomSelect/select.js'
+import { type OptionWithDescription, Select } from '../../CustomSelect/select.js'
 import { WARNING } from '../../../constants/figures.js'
 import { useExitOnCtrlCDWithKeybindings } from '../../../hooks/useExitOnCtrlCDWithKeybindings.js'
 import { useSearchInput } from '../../../hooks/useSearchInput.js'
 import { Box, Text, useTerminalFocus } from '../../../ink/index.js'
 import { useKeybinding } from '../../../keybindings/useKeybinding.js'
 import { getAutoModeDenials } from '../../../services/hooks/autoModeDenials.js'
-import type { PermissionBehavior, PermissionRule } from 'src/types/permissions.js'
+import type { PermissionBehavior, PermissionRule } from '../../../types/permissions.js'
 import { permissionRuleValueToString } from '../../../services/permissions/permissionRuleParser.js'
 import { deletePermissionRule } from '../../../services/permissions/permissionRuleRepository.js'
 import {
@@ -27,8 +27,6 @@ import { jsonStringify } from '../../../services/infra/slowOperations.js'
 import { Pane } from '../../design-system/Pane.js'
 import { Tab, Tabs, useTabHeaderFocus, useTabsWidth } from '../../design-system/Tabs.js'
 import { SearchBox } from '../../SearchBox.js'
-// @ts-expect-error
-import type { Option } from '../../ui/option.js'
 import { AddPermissionRules } from './AddPermissionRules.js'
 import { AddWorkspaceDirectory } from './AddWorkspaceDirectory.js'
 import { PermissionRuleDescription } from './PermissionRuleDescription.js'
@@ -158,7 +156,7 @@ function RuleDetails({ rule, onDelete, onCancel }: RuleSourceTextProps) {
   )
 }
 type RulesTabContentProps = {
-  options: Option[]
+  options: OptionWithDescription[]
   searchQuery: string
   isSearchMode: boolean
   isFocused: boolean
@@ -172,7 +170,7 @@ type RulesTabContentProps = {
   getRulesOptions?: (
     tab: TabType,
     query?: string,
-  ) => { options: Option[]; rulesByKey: Map<string, PermissionRule> }
+  ) => { options: OptionWithDescription[]; rulesByKey: Map<string, PermissionRule> }
   // biome-ignore lint/suspicious/noExplicitAny: 权限系统动态类型处理
   handleToolSelect?: (value: string, tab: TabType) => void
 }

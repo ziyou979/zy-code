@@ -1,8 +1,8 @@
 import type { UUID } from 'node:crypto'
 import chalk from 'chalk'
 import * as React from 'react'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { CommandResultDisplay, ResumeEntrypoint } from '../../commands/index.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import type { CommandResultDisplay, ResumeEntrypoint } from '../index.js'
 import { LogSelector } from '../../components/LogSelector.js'
 import { MessageResponse } from '../../components/MessageResponse.js'
 import { Spinner } from '../../components/Spinner.js'
@@ -21,13 +21,13 @@ import { logError } from '../../services/infra/log.js'
 import {
   getLastSessionLog,
   getSessionIdFromLog,
-  isCustomTitleEnabled,
   isLiteLog,
   loadAllProjectsMessageLogs,
   loadFullLog,
   loadSameRepoMessageLogs,
   searchSessionsByCustomTitle,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/logLoading.js'
+import { isCustomTitleEnabled } from '../../services/session-storage/env.js'
 import { validateUuid } from '../../utils/uuid.js'
 
 type ResumeResult =

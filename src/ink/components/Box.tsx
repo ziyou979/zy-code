@@ -1,4 +1,3 @@
-import '../global.d.ts'
 import React, { type Ref } from 'react'
 
 import type { Except } from 'type-fest'

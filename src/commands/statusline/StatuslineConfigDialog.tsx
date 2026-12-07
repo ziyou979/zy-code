@@ -3,9 +3,8 @@ import { useCallback, useMemo, useState } from 'react'
 import { Select } from '../../components/CustomSelect/select.js'
 import { Pane } from '../../components/design-system/Pane.js'
 import {
-  layoutStatusbarRows,
-  renderStatusbarSegments,
-  type Segment,
+  renderCompactStatusbarRows,
+  renderStatusbarRows,
   type StatusbarContext,
 } from '../../components/statusbar/renderSegments.js'
 import {
@@ -24,13 +23,14 @@ import {
 import {
   STATUSLINE_PATH_MODES,
   type StatuslinePathMode,
+  type StatuslineStyle,
 } from '../../services/settings/statuslineTypes.js'
 import { BALLOT_BOX, CHECKBOX_CHECKED } from '../../constants/figures.js'
 import { useMainLoopModel } from '../../hooks/useMainLoopModel.js'
 import { useSettings } from '../../hooks/useSettings.js'
 import { useTerminalSize } from '../../hooks/useTerminalSize.js'
 import { tSync } from '../../i18n/index.js'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { padVisual } from '../../utils/truncate.js'
 import { Box, Text, useInput } from '../../ink/index.js'
 import { useAppState } from '../../state/AppState.js'
@@ -44,7 +44,8 @@ type Mode = 'main' | 'icon' | 'color' | 'path' | 'ttft'
 
 type Props = {
   initial: readonly ModuleConfig[]
-  onSave: (modules: ModuleConfig[]) => void
+  initialStyle: StatuslineStyle
+  onSave: (result: { style: StatuslineStyle; modules: ModuleConfig[] }) => void
   onCancel: () => void
 }
 
@@ -56,8 +57,14 @@ type Props = {
  * have its icon or color overridden, and be reordered. Changes are staged
  * locally — only persisted when the user presses Enter.
  */
-export function StatuslineConfigDialog({ initial, onSave, onCancel }: Props): React.ReactNode {
+export function StatuslineConfigDialog({
+  initial,
+  initialStyle,
+  onSave,
+  onCancel,
+}: Props): React.ReactNode {
   const [modules, setModules] = useState<ModuleConfig[]>(() => initial.map((m) => ({ ...m })))
+  const [style, setStyle] = useState<StatuslineStyle>(initialStyle)
   const [focusedId, setFocusedId] = useState<ModuleId>(initial[0]?.id ?? 'directory')
   const [mode, setMode] = useState<Mode>('main')
 
@@ -157,7 +164,11 @@ export function StatuslineConfigDialog({ initial, onSave, onCancel }: Props): Re
         return
       }
       if (key.return) {
-        onSave(modules)
+        onSave({ style, modules })
+        return
+      }
+      if (input === 's') {
+        setStyle((prev) => (prev === 'compact' ? 'classic' : 'compact'))
         return
       }
       if (key.escape) {
@@ -217,7 +228,13 @@ export function StatuslineConfigDialog({ initial, onSave, onCancel }: Props): Re
           {tSync('statusline.dialog.title')}
         </Text>
 
-        <StatusbarPreview modules={modules} />
+        <Text dimColor>
+          {tSync('statusline.dialog.styleLine', {
+            style: tSync(`statusline.style.${style}` as never),
+          })}
+        </Text>
+
+        <StatusbarPreview modules={modules} style={style} />
 
         {mode === 'main' && (
           <MainView
@@ -262,7 +279,13 @@ export function StatuslineConfigDialog({ initial, onSave, onCancel }: Props): Re
 
 // ─── Sub-components ────────────────────────────────────────────────────────
 
-function StatusbarPreview({ modules }: { modules: readonly ModuleConfig[] }): React.ReactNode {
+function StatusbarPreview({
+  modules,
+  style,
+}: {
+  modules: readonly ModuleConfig[]
+  style: StatuslineStyle
+}): React.ReactNode {
   const mainLoopModel = useMainLoopModel()
   const effortValue = useAppState((s) => s.effortValue)
   const thinkingEnabled = useAppState((s) => s.thinkingEnabled)
@@ -283,18 +306,16 @@ function StatusbarPreview({ modules }: { modules: readonly ModuleConfig[] }): Re
     tokensPerSecond: 42,
     avgTTFTMs: 850,
   }
-  const segments: Segment[] = renderStatusbarSegments(modules, ctx)
-  // 与 BuiltInStatusBar 共用分行布局：预览里用户在窄终端看到的换行
-  // 行为与实际渲染一致。Pane 有左右 paddingX=2，再留 2 列余量。
-  const rows = useMemo(
-    () => layoutStatusbarRows(segments, Math.max(10, columns - 6)),
-    [segments, columns],
-  )
+  const availableColumns = Math.max(10, columns - 6)
+  const rows =
+    style === 'compact'
+      ? renderCompactStatusbarRows(modules, ctx, availableColumns)
+      : renderStatusbarRows(modules, ctx, availableColumns)
 
   return (
     <Box flexDirection="column">
       <Text dimColor>{tSync('statusline.dialog.previewLabel')}</Text>
-      {segments.length === 0 ? (
+      {rows.length === 0 ? (
         <Text dimColor>{tSync('statusline.dialog.previewEmpty')}</Text>
       ) : (
         rows.map((row, rowIndex) => (
@@ -569,7 +590,7 @@ function TtftSymbolPickerView({
 
 export function createStatuslineDialog(
   onDone: LocalJSXCommandOnDone,
-  saveAndApply: (next: ModuleConfig[]) => void,
+  saveAndApply: (result: { style: StatuslineStyle; modules: ModuleConfig[] }) => void,
 ): React.ReactNode {
   // Wrapper to read current settings at mount time. Hooks must run inside
   // the component, so we expose a small wrapper here.
@@ -579,11 +600,13 @@ export function createStatuslineDialog(
       () => mergeWithDefaults(settings?.builtInStatusBar?.modules),
       [settings?.builtInStatusBar?.modules],
     )
+    const initialStyle: StatuslineStyle = settings?.builtInStatusBar?.style ?? 'compact'
     return (
       <StatuslineConfigDialog
         initial={initial}
-        onSave={(next) => {
-          saveAndApply(next)
+        initialStyle={initialStyle}
+        onSave={(result) => {
+          saveAndApply(result)
           onDone(tSync('statusline.saved'), { display: 'system' })
         }}
         onCancel={() => onDone(undefined, { display: 'skip' })}

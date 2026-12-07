@@ -1,13 +1,13 @@
 import { feature } from 'bun:bundle'
 import type { UUID } from 'node:crypto'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
-import { tSync } from 'src/i18n/index.js'
+import { useNotifications } from '../../../context/notifications.js'
+import { tSync } from '../../../i18n/index.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { useAppState, useAppStateStore, useSetAppState } from 'src/state/AppState.js'
+} from '../../../services/analytics/index.js'
+import { useAppState, useAppStateStore, useSetAppState } from '../../../state/AppState.js'
 import {
   getSessionId,
   isSessionPersistenceDisabled,
@@ -34,7 +34,7 @@ import { getExternalEditor } from '../../../terminal-ui/editor.js'
 import { getDisplayPath } from '../../../services/infra/file.js'
 import { toIDEDisplayName } from '../../../services/ide/ideCatalog.js'
 import { logError } from '../../../services/infra/log.js'
-import { createUserMessage } from '../../../services/messages/./constructors.js'
+import { createUserMessage } from '../../../services/messages/constructors.js'
 import {
   createPromptRuleContent,
   isClassifierPermissionsEnabled,
@@ -44,7 +44,7 @@ import {
   type PermissionMode,
   toExternalPermissionMode,
 } from '../../../services/permissions/permissionMode.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionUpdate } from '../../../types/permissions.js'
 import { isAutoModeGateEnabled } from '../../../services/permissions/autoModePolicy.js'
 import {
   restoreDangerousPermissions,
@@ -58,10 +58,10 @@ import { getPlan, getPlanFilePath } from '../../../services/plans/plans.js'
 import { editFileInEditor, editPromptInEditor } from '../../../terminal-ui/promptEditor.js'
 import {
   getCurrentSessionTitle,
-  getTranscriptPath,
   saveAgentName,
   saveCustomTitle,
-} from '../../../services/sessionStorage.js'
+} from '../../../services/session-storage/sessionMetadata.js'
+import { getTranscriptPath } from '../../../services/session-storage/paths.js'
 import { getInitialSettings } from '../../../services/settings/settings.js'
 import { type OptionWithDescription, Select } from '../../CustomSelect/index.js'
 import { Markdown } from '../../Markdown.js'

@@ -2,25 +2,21 @@ import { randomUUID } from 'node:crypto'
 import Anthropic, { type ClientOptions } from '@anthropic-ai/sdk'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import OpenAI from 'openai'
-import { resolveModelRequestContext } from 'src/services/model/modelRequestContext.js'
-import { isCustomEndpointProvider, isEnvEndpointProvider } from 'src/services/model/providers.js'
-import {
-  getApiKey,
-  getApiKeyFromApiKeyHelper,
-  getApiKeyWithSource,
-} from 'src/services/auth/auth.js'
-import { getUserAgent } from 'src/services/http/http.js'
-import { buildProxiedFetch, getProxyFetchOptions } from 'src/services/http/proxy.js'
+import { resolveModelRequestContext } from '../model/modelRequestContext.js'
+import { isCustomEndpointProvider, isEnvEndpointProvider } from '../model/providers.js'
+import { getApiKey, getApiKeyFromApiKeyHelper, getApiKeyWithSource } from '../auth/auth.js'
+import { getUserAgent } from '../http/http.js'
+import { buildProxiedFetch, getProxyFetchOptions } from '../http/proxy.js'
 import {
   getOAuthProviderIdForConnection,
   isOAuthTokenExpiredForConnection,
   refreshOAuthTokenForConnection,
-} from 'src/services/oauth/oauthStorage.js'
+} from '../oauth/oauthStorage.js'
 import { getIsNonInteractiveSession, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { getOauthConfig } from '../../constants/oauth.js'
 import type { LLMAdapter } from '../../types/llm.js'
-import { isDebugToStdErr, logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy, isInternalBuild, parseEnvNumber } from '../../services/infra/envUtils.js'
+import { isDebugToStdErr, logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy, isInternalBuild, parseEnvNumber } from '../infra/envUtils.js'
 import { anthropicProviderAdapter } from './anthropicProviderAdapter.js'
 import { googleProviderAdapter } from './googleProviderAdapter.js'
 import { VertexGoogleProviderAdapter } from './vertexGoogleProviderAdapter.js'

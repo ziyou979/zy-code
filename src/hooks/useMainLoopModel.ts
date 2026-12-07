@@ -2,9 +2,11 @@ import { useEffect, useReducer } from 'react'
 import { onGrowthBookRefresh } from '../services/analytics/growthbook.js'
 import {
   getDefaultMainLoopModelSetting,
+  getMainLoopModel,
   type ModelName,
   parseUserSpecifiedModel,
 } from '../services/model/model.js'
+import { isModelAllowed } from '../services/model/modelAllowlist.js'
 import { useAppState } from '../state/AppState.js'
 import { tSync } from '../i18n/index.js'
 
@@ -14,6 +16,10 @@ import { tSync } from '../i18n/index.js'
 export function useMainLoopModel(): ModelName {
   const mainLoopModel = useAppState((s) => s.mainLoopModel)
   const mainLoopModelForSession = useAppState((s) => s.mainLoopModelForSession)
+  const sessionModel = useAppState((s) => s.sessionModel)
+  const allowedSessionModel = useAppState((s) =>
+    s.sessionModel && isModelAllowed(s.sessionModel.model) ? s.sessionModel.model : undefined,
+  )
 
   // parseUserSpecifiedModel reads zy_ant_model_override via
   // _CACHED_MAY_BE_STALE (in resolveAntModel). Until GB init completes,
@@ -26,10 +32,11 @@ export function useMainLoopModel(): ModelName {
   const [, forceRerender] = useReducer((x) => x + 1, 0)
   useEffect(() => onGrowthBookRefresh(forceRerender), [])
 
-  const resolvedModel = mainLoopModelForSession ?? mainLoopModel ?? getDefaultMainLoopModelSetting()
+  const resolvedModel = sessionModel
+    ? (allowedSessionModel ?? getMainLoopModel())
+    : (mainLoopModelForSession ?? mainLoopModel ?? getDefaultMainLoopModelSetting())
   if (!resolvedModel) {
     throw new Error(tSync('settings.noDefaultModel'))
   }
-  const model = parseUserSpecifiedModel(resolvedModel)
-  return model
+  return sessionModel ? resolvedModel : parseUserSpecifiedModel(resolvedModel)
 }

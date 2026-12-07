@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { isQueuedCommandEditable } from 'src/services/input/messageQueueManager.js'
+} from '../../services/analytics/index.js'
+import { isQueuedCommandEditable } from '../../services/input/messageQueueManager.js'
 import { getNativeCSIuTerminalDisplayName } from '../../commands/terminal-setup/TerminalSetup.js'
+import { useIsNamedOverlayActive } from '../../context/OverlayContext.js'
 import { useSetPromptOverlayDialog } from '../../context/PromptOverlayContext.js'
 import { Box, type ClickEvent, Text, useInput } from '../../ink/index.js'
 import { getImeSafeTextColumns } from '../../ink/nativeCursor.js'
@@ -13,7 +14,8 @@ import { nodeCache } from '../../ink/nodeCache.js'
 import type { DOMElement } from '../../ink/dom.js'
 import type { SelectionBounds } from '../../ink/selection.js'
 import { useKeybindings } from '../../keybindings/useKeybinding.js'
-import { modelDisplayString } from '../../services/model/model.js'
+import { modelDisplayString, type SessionModelSelection } from '../../services/model/model.js'
+import { selectSessionModel } from '../../services/model/sessionModel.js'
 import { abortSpeculation } from '../../services/prompt-suggestion/speculation.js'
 import {
   enterTeammateView,
@@ -580,15 +582,10 @@ export function usePromptInputViewModel(context: ReturnType<typeof usePromptInpu
   // state (like notifications) changes. This prevents the inline model picker
   // from visually "jumping" when notifications arrive.
   const handleModelSelect = useCallback(
-    (model: string | null, effort: EffortLevel | undefined) => {
-      setAppState((prev) => ({
-        ...prev,
-        mainLoopModel: model,
-        mainLoopModelForSession: null,
-        effortValue: effort,
-      }))
+    (model: string | null, effort: EffortLevel | undefined, reference?: SessionModelSelection) => {
+      setAppState((prev) => selectSessionModel(prev, model, effort, reference))
       setShowModelPicker(false)
-      const message = `Model set to ${modelDisplayString(model)}`
+      const message = tSync('modelCommand.set', { model: modelDisplayString(model) })
       addNotification({
         key: 'model-switched',
         jsx: <Text>{message}</Text>,
@@ -615,8 +612,9 @@ export function usePromptInputViewModel(context: ReturnType<typeof usePromptInpu
     return (
       <Box flexDirection="column" marginTop={1}>
         <ModelPicker
-          initial={mainLoopModel_}
-          sessionModel={mainLoopModelForSession}
+          initial={mainLoopModelForSession ?? mainLoopModel_}
+          sessionScoped
+          headerText={tSync('modelCommand.sessionPickerHint')}
           onSelect={handleModelSelect}
           onCancel={handleModelCancel}
           isStandaloneCommand
@@ -710,6 +708,12 @@ export function usePromptInputViewModel(context: ReturnType<typeof usePromptInpu
 
   useSetPromptOverlayDialog(isFullscreenEnvEnabled() ? autoModeOptInDialog : null)
 
+  const hasStatusbarPopover = useIsNamedOverlayActive('statusbar-popover')
+  const getStatusbarToolUseContext = useCallback(
+    () => getToolUseContext(messages, [], new AbortController(), mainLoopModel),
+    [getToolUseContext, messages, mainLoopModel],
+  )
+
   if (showBashesDialog) {
     return (
       <BackgroundTasksDialog
@@ -787,6 +791,8 @@ export function usePromptInputViewModel(context: ReturnType<typeof usePromptInpu
     handleThinkingCancel,
     thinkingToggleElement,
     autoModeOptInDialog,
+    hasStatusbarPopover,
+    getStatusbarToolUseContext,
   }
 }
 import { tSync } from '../../i18n/index.js'

@@ -1,5 +1,5 @@
 import { randomBytes, type UUID } from 'node:crypto'
-import type { AgentId, SessionId } from 'src/types/ids.js'
+import type { AgentId, SessionId } from '../types/ids.js'
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

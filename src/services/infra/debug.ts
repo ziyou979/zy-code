@@ -3,7 +3,7 @@ import { appendFile, mkdir, symlink, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { format } from 'node:util'
 import memoize from 'lodash-es/memoize.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 
 import { type BufferedWriter, createBufferedWriter } from '../file-persistence/bufferedWriter.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
@@ -275,7 +275,7 @@ export async function flushDebugLogs(): Promise<void> {
 
 export function logForDebugging(
   message: string,
-  { level }: { level: DebugLogLevel } = {
+  { level, data }: { level: DebugLogLevel; data?: object } = {
     level: 'debug',
   },
 ): void {
@@ -300,6 +300,7 @@ export function logForDebugging(
   let output: string
   if (getDebugOutputFormat() === 'json') {
     const entry: Record<string, unknown> = { t: timestamp, l: level, m: message.trim() }
+    if (data) entry.data = data
     const ctx = debugContextStorage.getStore()
     let agentLabel: string | undefined
     try {
@@ -327,7 +328,7 @@ export function logForDebugging(
     }
     output = jsonStringify(entry) + '\n'
   } else {
-    output = `${timestamp} [${level.toUpperCase()}] ${ctxPrefix}${message.trim()}\n`
+    output = `${timestamp} [${level.toUpperCase()}] ${ctxPrefix}${message.trim()}${data ? ` ${jsonStringify(data)}` : ''}\n`
   }
 
   if (isDebugToStdErr()) {

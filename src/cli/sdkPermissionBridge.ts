@@ -1,11 +1,11 @@
-import type { ToolUseContext } from 'src/tools/tool.js'
-import type { PermissionUpdate } from 'src/types/index.js'
-import { executePermissionRequestHooks } from '../services/hooks.js'
+import type { ToolUseContext } from '../tools/tool.js'
+import type { PermissionUpdate } from '../types/index.js'
+import { executePermissionRequestHooks } from '../services/hooks/executors/tool.js'
 import {
   applyPermissionUpdates,
   persistPermissionUpdates,
 } from '../services/permissions/permissionUpdate.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../types/permissions.js'
 
 /**
  * 执行 PermissionRequest hook；若有 hook 作出决定则返回，否则返回 undefined。

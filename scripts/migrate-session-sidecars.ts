@@ -17,19 +17,10 @@
  *   bun scripts/migrate-session-sidecars.ts --project-dir <名称子串> --verbose
  */
 
-import {
-  copyFileSync,
-  existsSync,
-  linkSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-} from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import { writeFileSyncAndFlush_DEPRECATED } from '../src/utils/file.js'
-import { parseJSONL } from '../src/utils/json.js'
-import { getProjectsDir } from '../src/utils/session-storagePortable.js'
+import { writeFileSyncAndFlush_DEPRECATED } from '../src/services/infra/file.js'
+import { getProjectsDir } from '../src/services/session-storage/sessionStoragePortable.js'
 
 const SIDECAR_VERSION = 1 as const
 const MAX_SIZE = 50 * 1024 * 1024 // 50MB,与 MAX_TRANSCRIPT_READ_BYTES 一致
@@ -121,12 +112,8 @@ function readExistingSidecar(sidecarPath: string): Record<string, unknown> | nul
 function backup(jsonlPath: string, projectName: string): void {
   const destDir = join(BACKUP_ROOT, projectName)
   mkdirSync(destDir, { recursive: true })
-  const dest = join(destDir, basename(jsonlPath))
-  try {
-    linkSync(jsonlPath, dest) // 同盘硬链:零额外空间
-  } catch {
-    copyFileSync(jsonlPath, dest) // 跨盘回退
-  }
+  // 原子替换失败时写入器会原地写，硬链会使备份随源文件一起被覆盖。
+  copyFileSync(jsonlPath, join(destDir, basename(jsonlPath)))
 }
 
 type FileStats = {
@@ -147,7 +134,15 @@ function migrateFile(jsonlPath: string, projectName: string): FileStats | null {
 
   let entries: Entry[]
   try {
-    entries = parseJSONL<Entry>(readFileSync(jsonlPath))
+    const { values, error, done } = Bun.JSONL.parseChunk(readFileSync(jsonlPath))
+    // 运行时读取可以跳过坏行，迁移会重写原文件，必须完整解析才能继续。
+    if (error) {
+      throw error
+    }
+    if (!done) {
+      throw new SyntaxError('JSONL 最后一行不完整')
+    }
+    entries = values as Entry[]
   } catch (e) {
     console.error(`  ! 解析失败,跳过: ${basename(jsonlPath)}: ${String(e)}`)
     return null

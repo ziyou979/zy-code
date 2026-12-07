@@ -1,9 +1,12 @@
 import * as path from 'node:path'
 import { useCallback, useEffect, useState } from 'react'
-import { type IDEAtMentioned, useIdeAtMentioned } from 'src/hooks/useIdeAtMentioned.js'
-import { logEvent } from 'src/services/analytics/index.js'
-import { getCwd } from 'src/services/environment/cwd.js'
-import { isQueuedCommandEditable, popAllEditable } from 'src/services/input/messageQueueManager.js'
+import { type IDEAtMentioned, useIdeAtMentioned } from '../../hooks/useIdeAtMentioned.js'
+import { logEvent } from '../../services/analytics/index.js'
+import { getCwd } from '../../services/environment/cwd.js'
+import {
+  isQueuedCommandEditable,
+  popAllEditable,
+} from '../../services/input/messageQueueManager.js'
 import stripAnsi from 'strip-ansi'
 import {
   formatImageRef,

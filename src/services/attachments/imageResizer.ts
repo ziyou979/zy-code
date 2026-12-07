@@ -24,10 +24,10 @@ import { getImageProcessor, type SharpFunction } from '../../tools/FileReadTool/
 import type { ImageDimensions } from '../../types/inputContent.js'
 export type { ImageDimensions } from '../../types/inputContent.js'
 import type { ImageBlock, ImageSource } from '../../types/llm.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
 import { formatFileSize } from '../../utils/format.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 
 // Error type constants for analytics (numeric to comply with logEvent restrictions)
 const ERROR_TYPE_MODULE_LOAD = 1

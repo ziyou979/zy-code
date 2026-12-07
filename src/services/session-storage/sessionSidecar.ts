@@ -11,9 +11,9 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
 import { isSessionPersistenceDisabled } from '../../bootstrap/runtime/runtimeContext.js'
 import type { PersistedWorktreeSession } from '../../types/logs.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { isFsInaccessible } from '../../utils/errors.js'
-import { writeFileSyncAndFlush_DEPRECATED } from '../../services/infra/file.js'
+import { writeFileSyncAndFlush_DEPRECATED } from '../infra/file.js'
 import { getSessionMetadataPathFromTranscriptPath } from './paths.js'
 
 const SIDECAR_VERSION = 1 as const
@@ -44,6 +44,7 @@ export type SessionSidecarMetadata = {
   prLink?: SessionSidecarPrLink
   mode?: 'coordinator' | 'normal'
   permissionMode?: string
+  sessionModel?: import('../model/model.js').SessionModelSelection
   sessionCosts?: {
     totalCost: number
     totalAPIDuration: number
@@ -64,6 +65,8 @@ export type SessionSidecarMetadata = {
       }
     >
     totalCostByCurrency?: Record<string, number>
+    totalUncachedInputTokens?: number
+    totalSteps?: number
   }
   // undefined = 从未进入 worktree;null = 已显式退出(保留三态语义)
   worktreeState?: PersistedWorktreeSession | null

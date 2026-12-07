@@ -1,6 +1,6 @@
 import React from 'react'
-import { tSync } from 'src/i18n/index.js'
-import { logEvent } from 'src/services/analytics/index.js'
+import { tSync } from '../i18n/index.js'
+import { logEvent } from '../services/analytics/index.js'
 import { Box, Link, Text } from '../ink/index.js'
 import type { ExternalAgentsMdInclude } from '../services/memory/agentsMd.js'
 import { saveCurrentProjectConfig } from '../services/config/config.js'

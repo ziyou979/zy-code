@@ -1,6 +1,6 @@
 import { basename } from 'node:path'
 import React from 'react'
-import { logError } from 'src/services/infra/log.js'
+import { logError } from '../services/infra/log.js'
 import { useDebounceCallback } from 'usehooks-ts'
 import type { InputEvent, Key } from '../ink/index.js'
 import {

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { Box, Text } from '../../ink/index.js'
 import { truncate } from '../../utils/truncate.js'
 export type FeedLine = {

@@ -1,9 +1,9 @@
 import axios from 'axios'
-import type { HookEvent } from 'src/types/index.js'
+import type { HookEvent } from '../../types/index.js'
 import { createCombinedAbortSignal } from '../../utils/abortController.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
-import { getProxyUrl, shouldBypassProxy } from '../../services/http/proxy.js'
+import { getProxyUrl, shouldBypassProxy } from '../http/proxy.js'
 // Import as namespace so spyOn works in tests (direct imports bypass spies)
 import * as settingsModule from '../settings/settings.js'
 import type { HttpHook } from '../settings/types.js'
@@ -23,7 +23,7 @@ const DEFAULT_HTTP_HOOK_TIMEOUT_MS = 10 * 60 * 1000 // 10 minutes (matches TOOL_
 async function getSandboxProxyConfig(): Promise<
   { host: string; port: number; protocol: string } | undefined
 > {
-  const { SandboxManager } = await import('src/services/sandbox/sandboxAdapter.js')
+  const { SandboxManager } = await import('../sandbox/sandboxAdapter.js')
 
   if (!SandboxManager.isSandboxingEnabled()) {
     return undefined

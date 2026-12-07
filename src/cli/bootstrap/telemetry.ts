@@ -1,5 +1,5 @@
 import { relative } from 'node:path'
-import { getInitialMainLoopModel } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getInitialMainLoopModel } from '../../bootstrap/runtime/runtimeContext.js'
 import { isAnalyticsDisabled } from '../../services/analytics/config.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,

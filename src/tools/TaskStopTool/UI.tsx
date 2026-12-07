@@ -1,7 +1,7 @@
 import React from 'react'
 import { MessageResponse } from '../../components/MessageResponse.js'
 import { tSync } from '../../i18n/index.js'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { Text } from '../../ink/index.js'
 import { isInternalBuild } from '../../services/infra/envUtils.js'
 import { truncateToWidthNoEllipsis } from '../../utils/truncate.js'

@@ -26,6 +26,28 @@ export function getTotalWebSearchRequests(): number {
   return sumBy(Object.values(STATE.modelUsage), 'webSearchRequests')
 }
 
+export function addToTotalUncachedInputTokens(tokens: number): void {
+  if (!Number.isFinite(tokens) || tokens <= 0) {
+    return
+  }
+  STATE.totalUncachedInputTokens = (STATE.totalUncachedInputTokens ?? 0) + tokens
+}
+
+export function getTotalUncachedInputTokens(): number | null {
+  return STATE.totalUncachedInputTokens
+}
+
+export function incrementTotalSteps(count = 1): void {
+  if (!Number.isFinite(count) || count <= 0) {
+    return
+  }
+  STATE.totalSteps += count
+}
+
+export function getTotalSteps(): number {
+  return STATE.totalSteps
+}
+
 export function getTurnOutputTokens(): number {
   return getTotalOutputTokens() - STATE.outputTokensAtTurnStart
 }

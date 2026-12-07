@@ -6,8 +6,8 @@
  * affect the teammate mode for the current session.
  */
 
-import { logForDebugging } from '../../../services/infra/debug.js'
-import { logError } from '../../../services/infra/log.js'
+import { logForDebugging } from '../../infra/debug.js'
+import { logError } from '../../infra/log.js'
 import { getGlobalConfig } from '../../config/config.js'
 
 export type TeammateMode = 'auto' | 'tmux' | 'in-process'

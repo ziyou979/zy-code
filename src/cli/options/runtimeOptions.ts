@@ -12,7 +12,7 @@ import { isInternalBuild } from '../../services/infra/envUtils.js'
  * 包含的选项分布：
  * - worktree：--worktree、--tmux
  * - INNER-ONLY：--delegate-permissions、--dangerously-skip-permissions-with-classifiers、--afk、--tasks、--agent-teams
- * - feature gate 系：--enable-auto-mode、--proactive、--messaging-socket-path、--brief、--assistant、--channels、--dangerously-load-development-channels
+ * - feature gate 系：--enable-auto-mode、--proactive、--brief、--assistant、--channels、--dangerously-load-development-channels
  * - 队友身份（hidden）：--agent-id、--agent-name、--team-name、--agent-color、--plan-mode-required、--parent-session-id、--teammate-mode、--agent-type
  * - HARD_FAIL：--hard-fail
  */
@@ -70,14 +70,6 @@ export function applyRuntimeOptions(program: Command<any, any, any>): void {
   program.addOption(new Option('--enable-auto-mode', 'Opt in to auto mode').hideHelp())
   if (feature('PROACTIVE') || feature('KAIROS')) {
     program.addOption(new Option('--proactive', 'Start in proactive autonomous mode'))
-  }
-  if (feature('UDS_INBOX')) {
-    program.addOption(
-      new Option(
-        '--messaging-socket-path <path>',
-        'Unix domain socket path for the UDS messaging server (defaults to a tmp path)',
-      ),
-    )
   }
   if (feature('KAIROS') || feature('KAIROS_BRIEF')) {
     program.addOption(

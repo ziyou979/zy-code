@@ -2,21 +2,21 @@
 import {
   logEvent,
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-} from 'src/services/analytics/index.js'
+} from '../../analytics/index.js'
 import { type ToolUseContext } from '../../../tools/tool.js'
 import type { IDESelection } from '../../../hooks/useIdeSelection.js'
 import { isTodoV2Enabled } from '../../tasks-service/tasks.js'
 import { getPlanFilePath, getPlan } from '../../plans/plans.js'
-import { logError } from '../../../services/infra/log.js'
-import { logAntError } from '../../../services/infra/debug.js'
-import type { Message } from 'src/types/message.js'
+import { logError } from '../../infra/log.js'
+import { logAntError } from '../../infra/debug.js'
+import type { Message } from '../../../types/message.js'
 import {
   type QueuedCommand,
   getImagePasteIds,
   isValidImagePaste,
-} from 'src/types/textInputTypes.js'
+} from '../../../types/textInputTypes.js'
 import type { ContentBlock, ImageBlock, ImageSource } from '../../../types/llm.js'
-import { maybeResizeAndDownsampleImageBlock } from '../../../services/attachments/imageResizer.js'
+import { maybeResizeAndDownsampleImageBlock } from '../imageResizer.js'
 import type { PastedContent } from '../../config/config.js'
 import { createAbortController } from '../../../utils/abortController.js'
 import { drainPendingMessages } from '../../../tasks/local-agent-task/LocalAgentTask.js'
@@ -33,13 +33,13 @@ import {
 } from '../../../bootstrap/runtime/runtimeContext.js'
 import type { QuerySource } from '../../../constants/querySource.js'
 import { extractTextContent } from '../../messages/predicates.js'
-import { isEnvTruthy } from '../../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../../infra/envUtils.js'
 import { feature } from 'bun:bundle'
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { hasUltrathinkKeyword, isUltrathinkEnabled } from '../../../services/messages/thinking.js'
+import { hasUltrathinkKeyword, isUltrathinkEnabled } from '../../messages/thinking.js'
 import { hasWorkflowKeyword } from '../../workflow/keyword.js'
 import { isOrchestrateEffort } from '../../effort/effort.js'
-import { jsonStringify } from '../../../services/infra/slowOperations.js'
+import { jsonStringify } from '../../infra/slowOperations.js'
 import { getLocalISODate } from '../../../constants/common.js'
 import { isAgentSwarmsEnabled } from '../../swarm/agentSwarmsEnabled.js'
 import {

@@ -55,9 +55,6 @@ export const TEAMMATE_MESSAGE_TAG = 'teammate-message'
 export const CHANNEL_MESSAGE_TAG = 'channel-message'
 export const CHANNEL_TAG = 'channel'
 
-// 跨会话 UDS 消息（另一个 ZY 会话的收件箱）使用的 XML tag 名称。
-export const CROSS_SESSION_MESSAGE_TAG = 'cross-session-message'
-
 // 包裹 fork 子会话首条消息中规则/格式模板的 XML tag。
 // transcript 渲染器据此折叠模板，只展示指令。
 export const FORK_BOILERPLATE_TAG = 'fork-boilerplate'

@@ -6,14 +6,14 @@ import type { UUID } from 'node:crypto'
 import { getMainLoopModel } from '../model/model.js'
 import type { AgentId } from '../../types/ids.js'
 import type { Message } from '../../types/message.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { errorMessage } from '../../utils/errors.js'
 import { createCompactBoundaryMessage, createUserMessage } from '../messages/constructors.js'
 import { isCompactBoundaryMessage } from '../messages/predicates.js'
 import { getSessionMemoryPath } from '../permissions/scratchpadStorage.js'
 import { processSessionStartHooks } from '../session-storage/sessionStart.js'
-import { tokenCountFromLastAPIResponse } from '../../services/api/tokens.js'
+import { tokenCountFromLastAPIResponse } from '../api/tokens.js'
 import { extractDiscoveredToolNames } from '../tool-runtime/toolSearch.js'
 import {
   getDynamicConfig_BLOCKS_ON_INIT,
@@ -26,12 +26,14 @@ import {
   getSessionMemoryContent,
   waitForSessionMemoryExtraction,
 } from '../session-memory/sessionMemoryUtils.js'
-import { getTranscriptPath } from '../sessionStorage.js'
+import { getTranscriptPath } from '../session-storage/paths.js'
 import {
   annotateBoundaryWithPreservedSegment,
   buildPostCompactMessages,
   type CompactionResult,
   createPlanAttachmentIfNeeded,
+  filterPersistedChainMessages,
+  loadPersistedSessionUuids,
 } from './compact.js'
 import { estimateMessageTokens } from './microCompact.js'
 import { getCompactUserSummaryMessage } from './prompt.js'
@@ -406,13 +408,18 @@ function createCompactionResultFromSessionMemory(
   hookResults: Message[],
   transcriptPath: string,
   agentId?: AgentId,
+  persistedUuids?: ReadonlySet<string>,
 ): CompactionResult {
   const preCompactTokenCount = tokenCountFromLastAPIResponse(messages)
 
+  const lastMessageUuid =
+    (filterPersistedChainMessages(messages, messages, persistedUuids).at(-1)?.uuid as
+      | UUID
+      | undefined) ?? null
   const boundaryMarker = createCompactBoundaryMessage(
     'auto',
     preCompactTokenCount ?? 0,
-    messages[messages.length - 1]?.uuid as UUID | undefined,
+    lastMessageUuid,
   )
   const preCompactDiscovered = extractDiscoveredToolNames(messages)
   if (preCompactDiscovered.size > 0) {
@@ -455,6 +462,8 @@ function createCompactionResultFromSessionMemory(
       boundaryMarker,
       summaryMessages[summaryMessages.length - 1]!.uuid as UUID,
       messagesToKeep,
+      messages,
+      persistedUuids,
     ),
     summaryMessages,
     attachments,
@@ -538,8 +547,9 @@ export async function trySessionMemoryCompaction(
       model: getMainLoopModel(),
     })
 
-    // 获取摘要消息对应的 transcript 路径。
+    // 获取摘要消息对应的 transcript 路径与已落盘消息集合。
     const transcriptPath = getTranscriptPath()
+    const persistedUuids = await loadPersistedSessionUuids()
 
     const compactionResult = createCompactionResultFromSessionMemory(
       messages,
@@ -548,6 +558,7 @@ export async function trySessionMemoryCompaction(
       hookResults,
       transcriptPath,
       agentId,
+      persistedUuids,
     )
 
     const postCompactMessages = buildPostCompactMessages(compactionResult)

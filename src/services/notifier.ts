@@ -1,12 +1,12 @@
-import { env } from '../services/environment/env.js'
+import { env } from './environment/env.js'
 import { execFileNoThrow } from './shell/execFileNoThrow.js'
-import { logError } from '../services/infra/log.js'
+import { logError } from './infra/log.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
 } from './analytics/index.js'
 import { getGlobalConfig } from './config/config.js'
-import { executeNotificationHooks } from './hooks.js'
+import { executeNotificationHooks } from './hooks/executors/notification.js'
 
 export type NotificationOptions = {
   message: string

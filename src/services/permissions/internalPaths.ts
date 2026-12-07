@@ -1,5 +1,5 @@
 import { posix, sep } from 'node:path'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../environment/pathResolution.js'
 import { containsPathTraversal } from '../../utils/path.js'
 import { getPlatform } from '../shell/platform.js'
 import { windowsPathToPosixPath } from '../shell/windowsPaths.js'

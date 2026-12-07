@@ -3,11 +3,9 @@ import { useEffect, useRef } from 'react'
 import { useAppState } from '../state/AppState.js'
 import type { Message } from '../types/message.js'
 import { isAgentSwarmsEnabled } from '../services/swarm/agentSwarmsEnabled.js'
-import {
-  cleanMessagesForLogging,
-  isChainParticipant,
-  recordTranscript,
-} from '../services/sessionStorage.js'
+import { cleanMessagesForLogging } from '../services/session-storage/logLoading.js'
+import { isChainParticipant } from '../services/session-storage/predicates.js'
+import { recordTranscript } from '../services/session-storage/transcript.js'
 
 /**
  * 将当前会话消息增量持久化到 transcript JSONL 文件。

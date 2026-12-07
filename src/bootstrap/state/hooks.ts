@@ -1,6 +1,6 @@
 // hooks 领域的运行时状态访问器。
 
-import type { HookEvent } from 'src/types/index.js'
+import type { HookEvent } from '../../types/index.js'
 import { type RegisteredHookMatcher, STATE } from './core.js'
 
 export function setInitJsonSchema(schema: Record<string, unknown>): void {

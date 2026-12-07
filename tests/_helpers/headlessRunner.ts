@@ -1,83 +1,93 @@
-// Headless 冒烟测试 harness:spawn dev 模式 CLI 跑 stream-json,归一化易变字段比对 golden。
-//
-// 确定性来源:不走 VCR(dist DCE 消除了 VCR、dev 模式的 VCR fixture 格式与运行时不兼容),
-// 每次打真实 API,靠归一化抹平 LLM 响应内容(text/thinking/token 计数等),只比对结构骨架
-// (消息类型序列、字段集、工具列表、slash commands 等)——这些是拆分不应改变的。
-//
-// 录制/更新 golden(需真实 API 凭证):
-//   ZY_SMOKE_SETTINGS=~/.zy/settings.json UPDATE_GOLDEN=1 bun test tests/cli/headlessSmoke.test.ts
-//
-// 回放(需凭证,打真实 API):
-//   ZY_SMOKE_SETTINGS=~/.zy/settings.json bun test tests/cli/headlessSmoke.test.ts
-
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
-/** 项目根目录;spawn 时显式设 cwd 以保证 node_modules 解析正确。 */
-export const PROJECT_ROOT = resolve(import.meta.dir, '../..')
+const PROJECT_ROOT = resolve(import.meta.dir, '../..')
 
-/** dev-preload 路径——dist 的 build-time DCE 消除了 VCR/NODE_ENV 路径,故改用 dev 模式。 */
 const DEV_PRELOAD = join(PROJECT_ROOT, 'src/entrypoints/devPreload.ts')
 const DEV_ENTRY = join(PROJECT_ROOT, 'src/entrypoints/cli.tsx')
 
-/** VCR fixtures 落点,随仓库提交。 */
-export const FIXTURES_ROOT = join(PROJECT_ROOT, 'tests/cli')
-
-export type HeadlessScenario = {
-  /** golden 文件名 + test 名,需唯一、kebab-case。 */
-  name: string
-  /** 喂给 -p 的 prompt。 */
+type HeadlessScenario = {
   prompt: string
-  /** 追加 CLI 参数(如触发工具调用的场景)。 */
-  extraArgs?: string[]
+  auth: unknown
+  settings?: string
+  model?: string
+  fixtureUrl?: string
+  onDebugLog?: (log: string) => void
+  streamInput?: { agent: string; events: readonly unknown[] }
 }
 
-/** spawn dev 模式 CLI 跑一条 headless stream-json,返回原始 stdout。 */
 export async function runHeadlessStreamJson(scenario: HeadlessScenario): Promise<string> {
-  const settings = process.env.ZY_SMOKE_SETTINGS
-  // 隔离会话存储:用临时 ZY_CONFIG_DIR,避免测试把会话(jsonl/meta)、history、debug
-  // 日志写进真实 ~/.zy/projects,污染 /resume 列表。getZyConfigHomeDir 据此 env
-  // 解析配置根目录;凭证仍经 --settings 显式注入,不受影响。用完即删。
   const tmpConfigDir = mkdtempSync(join(tmpdir(), 'zy-headless-smoke-'))
   try {
+    const workspace = join(tmpConfigDir, 'workspace')
+    const debugFile = join(tmpConfigDir, 'debug.jsonl')
+    mkdirSync(workspace)
+    writeFileSync(join(tmpConfigDir, 'auth.json'), JSON.stringify(scenario.auth), { mode: 0o600 })
+    // 只保留启动需要的系统环境，避免开发机配置改写模型、工具或采集端点。
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) =>
+        /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|HOME|USERPROFILE|LANG|ZY_CODE_GIT_BASH_PATH)$/i.test(
+          key,
+        ),
+      ),
+    )
     const proc = Bun.spawn(
       [
-        'bun',
+        process.execPath,
         '--preload',
         DEV_PRELOAD,
         DEV_ENTRY,
         '-p',
-        scenario.prompt,
+        ...(scenario.streamInput
+          ? ['--input-format', 'stream-json', '--agent', scenario.streamInput.agent]
+          : [scenario.prompt]),
         '--output-format',
         'stream-json',
         '--verbose',
         '--bare',
-        ...(settings ? ['--settings', settings] : []),
-        ...(scenario.extraArgs ?? []),
+        // 真实服务只处理一条固定文本请求，工具列表由本地场景覆盖。
+        ...(scenario.fixtureUrl ? [] : ['--tools', '']),
+        ...(scenario.settings ? ['--settings', scenario.settings] : []),
+        ...(scenario.model ? ['--model', scenario.model] : []),
+        ...(scenario.onDebugLog ? ['--debug-file', debugFile, '--debug-format', 'json'] : []),
       ],
       {
         env: {
-          ...process.env,
+          ...env,
           NODE_ENV: 'production',
           ZY_CONFIG_DIR: tmpConfigDir,
+          DISABLE_TELEMETRY: '1',
+          ZY_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+          DISABLE_ERROR_REPORTING: '1',
+          ZY_CODE_MAX_RETRIES: '0',
+          API_TIMEOUT_MS: '20000',
+          ...(scenario.fixtureUrl ? { ANTHROPIC_BASE_URL: scenario.fixtureUrl } : {}),
         },
-        cwd: PROJECT_ROOT,
+        cwd: workspace,
+        ...(scenario.streamInput && {
+          stdin: new Blob(scenario.streamInput.events.map((event) => `${JSON.stringify(event)}\n`)),
+        }),
         stdout: 'pipe',
         stderr: 'pipe',
+        timeout: 45_000,
       },
     )
     const [stdout, stderr] = await Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
     ])
-    await proc.exited
-    if (proc.exitCode !== 0) {
+    const exitCode = await proc.exited
+    if (exitCode !== 0) {
+      // 真实服务可能在错误中回显凭证，只有本地固定数据可直接用于诊断。
+      const details = scenario.fixtureUrl ? `\n${stderr}\n${stdout}` : ''
       throw new Error(
-        `headless 进程非 0 退出(code=${proc.exitCode})\n--- stderr ---\n${stderr}\n--- stdout ---\n${stdout}`,
+        `headless 进程异常退出（code=${exitCode}, signal=${proc.signalCode}）${details}`,
       )
     }
-    return stdout
+    if (scenario.onDebugLog) scenario.onDebugLog(readFileSync(debugFile, 'utf8'))
+    const serializedDirectory = JSON.stringify(workspace).slice(1, -1)
+    return stdout.replaceAll(serializedDirectory, '[CWD]')
   } finally {
     rmSync(tmpConfigDir, { recursive: true, force: true })
   }

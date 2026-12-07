@@ -3,9 +3,9 @@ import { registerMCPToolOverrides } from '../components/mcp/registerToolOverride
 import '../services/config/config.js'
 import type { Attributes, MetricOptions } from '@opentelemetry/api'
 import memoize from 'lodash-es/memoize.js'
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { AttributedCounter } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionCounter, setMeter } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsNonInteractiveSession } from '../bootstrap/runtime/runtimeContext.js'
+import type { AttributedCounter } from '../bootstrap/runtime/runtimeContext.js'
+import { getSessionCounter, setMeter } from '../bootstrap/runtime/runtimeContext.js'
 import { shutdownLspServerManager } from '../services/lsp/manager.js'
 import {
   initializePolicyLimitsLoadingPromise,

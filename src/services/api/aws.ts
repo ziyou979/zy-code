@@ -1,4 +1,4 @@
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 
 /** AWS 短期凭证格式。 */
 export type AwsCredentials = {

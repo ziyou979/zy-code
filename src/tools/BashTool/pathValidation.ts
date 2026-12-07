@@ -8,12 +8,12 @@ import {
   splitCommand_DEPRECATED,
 } from '../../shell-eval/bash/commands.js'
 import { tryParseShellCommand } from '../../shell-eval/bash/shellQuote.js'
-import type { ToolPermissionContext } from '../../tools/tool.js'
-import { getDirectoryForPath } from '../../utils/path.js'
+import type { ToolPermissionContext } from '../tool.js'
+import { getDirectoryForPath } from '../../services/environment/pathResolution.js'
 import { allWorkingDirectories } from '../../services/permissions/filesystem.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import { createReadRuleSuggestion } from '../../services/permissions/permissionUpdate.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionUpdate } from '../../types/permissions.js'
 import {
   expandTilde,
   type FileOperationType,

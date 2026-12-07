@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { getAllowedChannels } from 'src/bootstrap/runtime/runtimeContext.js'
+import { logForDebugging } from '../../../services/infra/debug.js'
+import { getAllowedChannels } from '../../../bootstrap/runtime/runtimeContext.js'
 import { getTerminalFocused } from '../../../ink/terminalFocusState.js'
 import {
   CHANNEL_PERMISSION_REQUEST_METHOD,
@@ -23,8 +23,8 @@ import {
   setYoloClassifierApproval,
 } from '../../../services/permissions/classifierApprovals.js'
 import { errorMessage } from '../../../utils/errors.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../../../types/permissions.js'
+import type { PermissionUpdate } from '../../../types/permissions.js'
 import { hasPermissionsToUseTool } from '../../../services/permissions/permissions.js'
 import type { PermissionContext } from '../permissionContext.js'
 import { createResolveOnce } from '../permissionContext.js'

@@ -212,7 +212,6 @@ function isSilentNonCollapsibleToolUse(msg: RenderableMessage, tools: Tools): bo
 | CtxInspect | null | 检查上下文 |
 | Monitor | null | 监控文件变化 |
 | Sleep | null | 等待 |
-| SubscribePR | null | 订阅 PR |
 | SuggestBackgroundPR | null | 建议 PR |
 | SendUserFile | null | 发送文件 |
 | ExitPlanMode | null | 退出计划模式 |

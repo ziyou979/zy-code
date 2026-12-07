@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, mock, test, spyOn } from 'bun:
 import * as realAnalytics from '../../../src/services/analytics/index.js'
 import * as realMcpUtils from '../../../src/services/mcp/utils.js'
 import * as realDebug from '../../../src/services/infra/debug.js'
-import * as realHooks from '../../../src/services/hooks.js'
+import * as realToolHooks from '../../../src/services/hooks/executors/tool.js'
+import * as realHookMessages from '../../../src/services/hooks/messages.js'
 import * as realLog from '../../../src/services/infra/log.js'
 import * as realPermissionResult from '../../../src/services/permissions/permissionResult.js'
 import * as realToolErrors from '../../../src/services/tool-runtime/toolErrors.js'
@@ -27,10 +28,10 @@ async function setupMocks() {
   })
   spyOn(realAnalytics, 'logEvent').mockImplementation(() => {})
   spyOn(realDebug, 'logForDebugging').mockImplementation(() => {})
-  spyOn(realHooks, 'executePostToolHooks').mockImplementation(async function* () {})
-  spyOn(realHooks, 'executePostToolUseFailureHooks').mockImplementation(async function* () {})
-  spyOn(realHooks, 'executePreToolHooks').mockImplementation(async function* () {})
-  spyOn(realHooks, 'getPreToolHookBlockingMessage').mockReturnValue('')
+  spyOn(realToolHooks, 'executePostToolHooks').mockImplementation(async function* () {})
+  spyOn(realToolHooks, 'executePostToolUseFailureHooks').mockImplementation(async function* () {})
+  spyOn(realToolHooks, 'executePreToolHooks').mockImplementation(async function* () {})
+  spyOn(realHookMessages, 'getPreToolHookBlockingMessage').mockReturnValue('')
   spyOn(realLog, 'logError').mockImplementation(() => {})
   spyOn(realPermissionResult, 'getRuleBehaviorDescription').mockReturnValue('')
   spyOn(realToolErrors, 'formatError').mockImplementation((error) => String(error))

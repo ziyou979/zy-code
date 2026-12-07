@@ -2,8 +2,8 @@ import { feature } from 'bun:bundle'
 import type { UUID } from 'node:crypto'
 import { randomUUID } from 'node:crypto'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { getProjectRoot, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import { getProjectRoot, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { getCommand, getSkillToolCommands, hasCommand } from '../../commands/index.js'
 import { DEFAULT_AGENT_PROMPT, enhanceSystemPromptWithEnvDetails } from '../../constants/prompts.js'
 import type { QuerySource } from '../../constants/querySource.js'
@@ -16,14 +16,14 @@ import { cleanupAgentTracking } from '../../services/api/promptCacheBreakDetecti
 import { connectToServer, fetchToolsForClient } from '../../services/mcp/client.js'
 import { getMcpConfigByName } from '../../services/mcp/configLookup.js'
 import type { MCPServerConnection, ScopedMcpServerConfig } from '../../services/mcp/types.js'
-import { getAgentModel } from '../../services/model/agent.js'
+import { getAgentModel, resolveAgentModelRoute } from '../../services/model/agent.js'
 import type { ModelAlias } from '../../services/model/aliases.js'
 import {
   isPerfettoTracingEnabled,
   registerAgent as registerPerfettoAgent,
   unregisterAgent as unregisterPerfettoAgent,
 } from '../../services/telemetry/perfettoTracing.js'
-import type { Tool, Tools, ToolUseContext } from '../../tools/tool.js'
+import type { Tool, Tools, ToolUseContext } from '../tool.js'
 import { killShellTasksForAgent } from '../../tasks/local-shell-task/killShellTasks.js'
 import type { Command } from '../../commands/types.js'
 import type { AgentId } from '../../types/ids.js'
@@ -51,14 +51,14 @@ import {
 import { type CacheSafeParams, createSubagentContext } from '../../services/agent/forkedAgent.js'
 import { registerFrontmatterHooks } from '../../services/hooks/registerFrontmatterHooks.js'
 import { clearSessionHooks } from '../../services/hooks/sessionHooks.js'
-import { executeSubagentStartHooks } from '../../services/hooks.js'
-import { createUserMessage } from '../../services/messages/./constructors.js'
+import { executeSubagentStartHooks } from '../../services/hooks/executors/teammate.js'
+import { createUserMessage } from '../../services/messages/constructors.js'
 import {
   clearAgentTranscriptSubdir,
-  recordSidechainTranscript,
   setAgentTranscriptSubdir,
-  writeAgentMetadata,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/paths.js'
+import { recordSidechainTranscript } from '../../services/session-storage/transcript.js'
+import { writeAgentMetadata } from '../../services/session-storage/agentMetadata.js'
 import {
   isRestrictedToPluginOnly,
   isSourceAdminTrusted,
@@ -327,6 +327,12 @@ export async function* runAgent({
     toolUseContext.options.mainLoopModel,
     model,
     permissionMode,
+  )
+  const modelRoute = resolveAgentModelRoute(
+    agentDefinition.model,
+    toolUseContext.options.mainLoopModel,
+    model,
+    toolUseContext.options.modelRoute ?? appState.sessionModel,
   )
 
   const agentId = override?.agentId ? override.agentId : createAgentId()
@@ -632,6 +638,7 @@ export async function* runAgent({
     debug: toolUseContext.options.debug,
     verbose: toolUseContext.options.verbose,
     mainLoopModel: resolvedAgentModel,
+    modelRoute,
     // For fork children (useExactTools), inherit thinking config to match the
     // parent's API request prefix for prompt cache hits. For regular
     // sub-agents, disable thinking to control output token costs.

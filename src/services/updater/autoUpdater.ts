@@ -3,20 +3,20 @@ import { access, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import axios from 'axios'
-import { getDynamicConfig_BLOCKS_ON_INIT } from 'src/services/analytics/growthbook.js'
+import { getDynamicConfig_BLOCKS_ON_INIT } from '../analytics/growthbook.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../analytics/index.js'
 import { type ReleaseChannel, saveGlobalConfig } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { env } from '../environment/env.js'
-import { getZyConfigHomeDir, isInternalBuild } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir, isInternalBuild } from '../infra/envUtils.js'
 import { getErrnoCode, isENOENT, ZyError } from '../../utils/errors.js'
 import { execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { gracefulShutdownSync } from '../../bootstrap/lifecycle/gracefulShutdown.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { gte, lt } from '../../utils/semver.js'
 import { getInitialSettings } from '../settings/settings.js'
 import {
@@ -25,7 +25,7 @@ import {
   readFileLines,
   writeFileLines,
 } from '../shell/shellConfig.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { jsonParse } from '../infra/slowOperations.js'
 
 const GCS_BUCKET_URL =
   'https://storage.googleapis.com/zy-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/zy-code-releases'

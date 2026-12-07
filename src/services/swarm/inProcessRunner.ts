@@ -70,11 +70,11 @@ import type { ContentBlock } from '../../types/llm.js'
 import type { Message } from '../../types/message.js'
 import type { PermissionDecision } from '../../types/permissions.js'
 import { createAbortController } from '../../utils/abortController.js'
-import { type AgentContext, runWithAgentContext } from '../../services/agent/agentContext.js'
+import { type AgentContext, runWithAgentContext } from '../agent/agentContext.js'
 import { count } from '../../utils/array.js'
 import { emitTaskTerminatedSdkEvent } from '../task-runtime/sdkEventQueue.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { cloneFileStateCache } from '../file-persistence/fileStateCache.js'
 import { createAssistantAPIErrorMessage, createUserMessage } from '../messages/constructors.js'
 import {
@@ -85,36 +85,30 @@ import {
   applyPermissionUpdates,
   persistPermissionUpdates,
 } from '../permissions/permissionUpdate.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionUpdate } from '../../types/permissions.js'
 import { hasPermissionsToUseTool } from '../permissions/permissions.js'
 import { sleep } from '../../utils/sleep.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { asSystemPrompt } from '../api/systemPromptType.js'
-import {
-  claimTask,
-  getTask,
-  listTasks,
-  type Task,
-  updateTask,
-} from '../../services/tasks-service/tasks.js'
+import { claimTask, getTask, listTasks, type Task, updateTask } from '../tasks-service/tasks.js'
 import type { TeammateContext } from './teammateContext.js'
 import { runWithTeammateContext } from './teammateContext.js'
 import {
   createIdleNotification,
   isPermissionResponse,
   isShutdownRequest,
-} from '../../services/swarm/teammateMailboxMessages.js'
+} from './teammateMailboxMessages.js'
 import {
   getLastPeerDmSummary,
   markMessageAsReadByIndex,
   readMailbox,
   writeToMailbox,
-} from '../../services/swarm/teammateMailbox.js'
-import { tokenCountWithEstimation } from '../../services/api/tokens.js'
+} from './teammateMailbox.js'
+import { tokenCountWithEstimation } from '../api/tokens.js'
 import {
   applyContentReplacementRecords,
   createContentReplacementState,
-} from '../../services/mcp/toolResultStorage.js'
+} from '../mcp/toolResultStorage.js'
 import { TEAM_LEAD_NAME } from './constants.js'
 import { deleteHibernateSnapshot, saveHibernateSnapshot } from './hibernateSnapshot.js'
 import {

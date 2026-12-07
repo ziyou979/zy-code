@@ -2,12 +2,12 @@ import { writeSync } from 'node:fs'
 import chalk from 'chalk'
 import memoize from 'lodash-es/memoize.js'
 import { onExit } from 'signal-exit'
-import type { ExitReason } from 'src/types/index.js'
-import { getIsInteractive } from 'src/bootstrap/runtime/runtimeContext.js'
-import { isSessionPersistenceDisabled } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getIsScrollDraining } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getLastMainRequestId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import type { ExitReason } from '../../types/index.js'
+import { getIsInteractive } from '../runtime/runtimeContext.js'
+import { isSessionPersistenceDisabled } from '../runtime/runtimeContext.js'
+import { getIsScrollDraining } from '../runtime/runtimeContext.js'
+import { getLastMainRequestId } from '../runtime/runtimeContext.js'
+import { getSessionId } from '../runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
 import instances from '../../ink/instances.js'
 import { DISABLE_KITTY_KEYBOARD, DISABLE_MODIFY_OTHER_KEYS } from '../../ink/termio/csi.js'
@@ -36,7 +36,8 @@ import { runCleanupFunctions } from '../../services/cleanup/cleanupRegistry.js'
 import { logForDebugging } from '../../services/infra/debug.js'
 import { logForDiagnosticsNoPII } from '../../services/telemetry/diagLogs.js'
 import { isEnvTruthy } from '../../services/infra/envUtils.js'
-import { getCurrentSessionTitle, sessionIdExists } from '../../services/sessionStorage.js'
+import { getCurrentSessionTitle } from '../../services/session-storage/sessionMetadata.js'
+import { sessionIdExists } from '../../services/session-storage/predicates.js'
 import { sleep } from '../../utils/sleep.js'
 import { profileReport } from '../../services/telemetry/startupProfiler.js'
 
@@ -395,9 +396,10 @@ export async function gracefulShutdown(
 
   // 在 failsafe 武装前解析 SessionEnd hook 预算，以便 failsafe 能随之缩放。
   // 否则，用户配置的 10s hook 预算会被 5s failsafe 静默截断（gh-32712 后续）。
-  const { executeSessionEndHooks, getSessionEndHookTimeoutMs } = await import(
-    '../../services/hooks.js'
-  )
+  const [{ executeSessionEndHooks }, { getSessionEndHookTimeoutMs }] = await Promise.all([
+    import('../../services/hooks/executors/lifecycle.js'),
+    import('../../services/hooks/config.js'),
+  ])
   const sessionEndTimeoutMs = getSessionEndHookTimeoutMs()
 
   // Failsafe：保证进程即使在清理挂起时也能退出（如 MCP 连接）。

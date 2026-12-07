@@ -4,7 +4,7 @@
 
 import { readFile } from 'node:fs/promises'
 import memoize from 'lodash-es/memoize.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { execFileNoThrow } from '../shell/execFileNoThrow.js'
 import { getPlatform } from '../shell/platform.js'
 

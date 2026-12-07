@@ -1,7 +1,7 @@
 import * as React from 'react'
-import { resetCostState } from 'src/bootstrap/runtime/runtimeContext.js'
+import { resetCostState } from '../../bootstrap/runtime/runtimeContext.js'
 import { clearTrustedDeviceToken, enrollTrustedDevice } from '../../bridge/trustedDevice.js'
-import type { LocalJSXCommandContext } from '../../commands/index.js'
+import type { LocalJSXCommandContext } from '../index.js'
 import { ConfigurableShortcutHint } from '../../components/ConfigurableShortcutHint.js'
 import { ConsoleOAuthFlow } from '../../components/ConsoleOAuthFlow.js'
 import { Dialog } from '../../components/design-system/Dialog.js'
@@ -12,7 +12,7 @@ import { refreshGrowthBookAfterAuthChange } from '../../services/analytics/growt
 import { refreshPolicyLimits } from '../../services/policy-limits/index.js'
 import { refreshRemoteManagedSettings } from '../../services/remote-managed-settings/index.js'
 import type { LocalJSXCommandOnDone } from '../types.js'
-import { stripSignatureBlocks } from '../../services/messages/./prune.js'
+import { stripSignatureBlocks } from '../../services/messages/prune.js'
 import {
   checkAndDisableAutoModeIfNeeded,
   checkAndDisableBypassPermissionsIfNeeded,

@@ -1,8 +1,8 @@
-import { normalizeModelStringForAPI } from 'src/services/model/model.js'
+import { normalizeModelStringForAPI } from '../model/model.js'
 import {
   getLastApiCompletionTimestamp,
   setLastApiCompletionTimestamp,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import type { QuerySource } from '../../constants/querySource.js'
 import { getCLISyspromptPrefix } from '../../constants/system.js'
 import { logEvent } from '../analytics/index.js'
@@ -132,7 +132,7 @@ export async function sideQuery(opts: SideQueryOptions): Promise<LLMResponse> {
   const start = Date.now()
 
   // 统一通过 adapter 分派（OpenAI / Anthropic 等 provider 由 adapter 自行处理）
-  const adapter = getLLMAdapter()
+  const adapter = getLLMAdapter({ model })
 
   // 把 systemBlocks 拼成 system role 消息放在 messages 前面
   const allMessages: LLMMessage[] = []

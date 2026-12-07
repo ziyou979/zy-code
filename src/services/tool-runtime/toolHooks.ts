@@ -1,9 +1,9 @@
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { sanitizeToolNameForAnalytics } from 'src/services/analytics/metadata.js'
-import type { HookProgress } from 'src/types/hooks/index.js'
+} from '../analytics/index.js'
+import { sanitizeToolNameForAnalytics } from '../analytics/metadata.js'
+import type { HookProgress } from '../../types/hooks/index.js'
 import type z from 'zod/v4'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
 import type { AnyObject, Tool, ToolUseContext } from '../../tools/tool.js'
@@ -13,18 +13,18 @@ import type {
   PermissionDecisionReason,
   PermissionResult,
 } from '../../types/permissions.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { logError } from '../../services/infra/log.js'
+import { logForDebugging } from '../infra/debug.js'
+import { logError } from '../infra/log.js'
 import { getRuleBehaviorDescription } from '../permissions/permissionResult.js'
 import { checkRuleBasedPermissions } from '../permissions/permissions.js'
-import { formatError } from '../tool-runtime/toolErrors.js'
+import { formatError } from './toolErrors.js'
 import { createAttachmentMessage } from '../attachments/attachments.js'
 import {
   executePostToolHooks,
   executePostToolUseFailureHooks,
   executePreToolHooks,
-  getPreToolHookBlockingMessage,
-} from '../hooks.js'
+} from '../hooks/executors/tool.js'
+import { getPreToolHookBlockingMessage } from '../hooks/messages.js'
 import { isMcpTool } from '../mcp/utils.js'
 import type { MessageUpdateLazy } from './toolExecutionLifecycle.js'
 import type { McpServerType } from './toolExecution.js'

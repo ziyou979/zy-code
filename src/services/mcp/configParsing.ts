@@ -1,5 +1,5 @@
 import mapValues from 'lodash-es/mapValues.js'
-import { getPlatform } from 'src/services/shell/platform.js'
+import { getPlatform } from '../shell/platform.js'
 import type {
   ConfigScope,
   McpHTTPServerConfig,
@@ -13,7 +13,7 @@ import type {
 import { McpJsonConfigSchema } from './types.js'
 import type { ValidationError } from '../settings/validation.js'
 import { expandEnvVarsInString } from './envExpansion.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const mcpLog = createDebugLog('mcp')
 

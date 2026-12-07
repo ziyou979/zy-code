@@ -84,6 +84,43 @@ describe('resolveModelCapabilities', () => {
     expect(result.effective.tokens?.contextWindow).toBe(32000)
     expect(result.effective.tokens?.maxOutputTokens).toBe(8000)
   })
+  test('平台目录仅返回泛化 thinking=on 时，不覆盖公共目录的具体思考强度档位', async () => {
+    globalThis.fetch = mock(
+      async () =>
+        new Response(
+          JSON.stringify({
+            openai: {
+              models: {
+                'reasoning-model': {
+                  id: 'reasoning-model',
+                  reasoning: true,
+                  reasoning_options: [
+                    { type: 'effort', values: ['none', 'low', 'medium', 'high'] },
+                  ],
+                  modalities: { input: ['text'] },
+                  limit: { context: 128000, output: 16000 },
+                  structured_output: true,
+                },
+              },
+            },
+          }),
+        ),
+    ) as unknown as typeof fetch
+    const result = await resolveModelCapabilities(
+      {
+        id: 'reasoning-model',
+        capability: {
+          capabilities: { input: ['text'], thinking: { effort: ['on'] } },
+          tokens: { contextWindow: 128000 },
+        },
+      },
+      options,
+    )
+    expect(result.effective.capabilities.thinking?.effort).toEqual({
+      levels: ['off', 'light', 'balanced', 'thorough'],
+      map: { light: 'low', balanced: 'medium', thorough: 'high' },
+    })
+  })
   test('优先按完整端点区分订阅计划，未知端点回退到相同模型 ID', () => {
     const data = {
       volcengine: {

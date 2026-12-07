@@ -3,9 +3,9 @@ import type { ToolPermissionContext } from '../../tools/tool.js'
 import { getFileReadIgnorePatterns } from '../permissions/filesystem.js'
 import { normalizePatternsToPath } from '../permissions/internalPaths.js'
 import { getGlobExclusionsForPluginCache } from '../plugins/orphanedPluginFilter.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { getPlatform } from '../shell/platform.js'
-import { ripGrep } from '../file-search/ripgrep.js'
+import { ripGrep } from './ripgrep.js'
 
 /**
  * Extracts the static base directory from a glob pattern.

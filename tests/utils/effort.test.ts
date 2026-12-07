@@ -17,15 +17,18 @@ import {
   type EffortLevel,
   getDefaultThinkingEffortFromLevels,
   getEffortLevelDescription,
+  getModelEffortLevels,
   isEffortLevel,
   isOrchestrateEffort,
   type PersistableEffortLevel,
   parseEffortValue,
+  resolveAppliedEffort,
   resolveEffortForSupportedLevels,
   resolveInitialEffortSetting,
   resolvePickerEffortPersistence,
   toPersistableEffort,
 } from '../../src/services/effort/effort.js'
+import { normalizeEffortLevels } from '../../src/services/effort/effortTypes.js'
 
 describe('effort', () => {
   describe('isEffortLevel', () => {
@@ -213,6 +216,18 @@ describe('effort', () => {
       )
     })
 
+    test('旧 on 缺少等价映射时保持思考开启，优先使用模型的有效默认档', () => {
+      const levels = normalizeEffortLevels(['off', 'on', 'light', 'balanced', 'thorough'])
+      expect(resolveEffortForSupportedLevels(levels, 'on', 'balanced', { light: 'low' })).toBe(
+        'balanced',
+      )
+      expect(resolveEffortForSupportedLevels(levels, 'on', 'off', { on: 'unknown' })).toBe(
+        'balanced',
+      )
+      expect(resolveEffortForSupportedLevels(['off', 'on'], 'on', 'off')).toBe('on')
+      expect(resolveEffortForSupportedLevels(['off'], 'on', 'off')).toBe('off')
+    })
+
     test('没有显式档位时使用当前模型默认档位', () => {
       expect(resolveEffortForSupportedLevels(['off', 'balanced'], undefined, 'balanced')).toBe(
         'balanced',
@@ -230,6 +245,50 @@ describe('effort', () => {
         const desc = getEffortLevelDescription(level)
         expect(typeof desc).toBe('string')
         expect(desc.length).toBeGreaterThan(0)
+      }
+    })
+  })
+
+  describe('normalizeEffortLevels & ZY_CODE_ALWAYS_ENABLE_EFFORT', () => {
+    test('有具体思考档位时剔除泛化开关 on，仅纯开关模式保留 on', () => {
+      expect(normalizeEffortLevels(['on', 'light', 'balanced', 'thorough'])).toEqual([
+        'light',
+        'balanced',
+        'thorough',
+      ])
+      expect(normalizeEffortLevels(['off', 'on', 'balanced', 'on'])).toEqual(['off', 'balanced'])
+      expect(normalizeEffortLevels(['off', 'on', 'on'])).toEqual(['off', 'on'])
+    })
+
+    test('ZY_CODE_ALWAYS_ENABLE_EFFORT 开启时不混入 on', () => {
+      const prev = process.env.ZY_CODE_ALWAYS_ENABLE_EFFORT
+      const prevEffort = process.env.ZY_CODE_EFFORT_LEVEL
+      process.env.ZY_CODE_ALWAYS_ENABLE_EFFORT = '1'
+      try {
+        const levels = getModelEffortLevels('unknown-always-effort-model')
+        expect(levels).toEqual([
+          'off',
+          'quick',
+          'light',
+          'balanced',
+          'thorough',
+          'extreme',
+          'ultra',
+        ])
+        expect(levels).not.toContain('on')
+        process.env.ZY_CODE_EFFORT_LEVEL = 'on'
+        expect(resolveAppliedEffort('unknown-always-effort-model', 'off')).toBe('balanced')
+      } finally {
+        if (prevEffort === undefined) {
+          delete process.env.ZY_CODE_EFFORT_LEVEL
+        } else {
+          process.env.ZY_CODE_EFFORT_LEVEL = prevEffort
+        }
+        if (prev === undefined) {
+          delete process.env.ZY_CODE_ALWAYS_ENABLE_EFFORT
+        } else {
+          process.env.ZY_CODE_ALWAYS_ENABLE_EFFORT = prev
+        }
       }
     })
   })

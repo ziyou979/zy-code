@@ -1,5 +1,5 @@
 import { z } from 'zod/v4'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { logEvent } from '../../services/analytics/index.js'
 import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../../services/analytics/metadata.js'
 import { getDefaultMainLoopModel, parseUserSpecifiedModel } from '../../services/model/model.js'
@@ -14,8 +14,8 @@ import {
   writeTeamFileAsync,
 } from '../../services/swarm/teamHelpers.js'
 import { assignTeammateColor } from '../../services/swarm/teammateLayoutManager.js'
-import type { Tool } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { Tool } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { formatAgentId } from '../../services/agent/agentId.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
 import { getCwd } from '../../services/environment/cwd.js'

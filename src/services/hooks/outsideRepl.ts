@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { isAsyncHookJSONOutput, isSyncHookJSONOutput } from 'src/types/hooks/index.js'
-import type { HookInput } from 'src/types/index.js'
+import { isAsyncHookJSONOutput, isSyncHookJSONOutput } from '../../types/hooks/index.js'
+import type { HookInput } from '../../types/index.js'
 import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -8,10 +8,10 @@ import {
 } from '../analytics/index.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import { createCombinedAbortSignal } from '../../utils/abortController.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { createDebugLog } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { execCommandHook } from './commandRunner.js'
 import { shouldSkipHookDueToTrust, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from './config.js'
 import { execHttpHook } from './execHttpHook.js'

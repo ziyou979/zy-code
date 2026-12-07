@@ -14,12 +14,12 @@
 import type { ClientRequest, IncomingMessage } from 'node:http'
 import WebSocket from 'ws'
 import { getOauthConfig } from '../constants/oauth.js'
-import { logForDebugging } from '../services/infra/debug.js'
-import { getUserAgent } from '../services/http/http.js'
-import { logError } from '../services/infra/log.js'
-import { getWebSocketTLSOptions } from '../services/http/mtls.js'
-import { getWebSocketProxyAgent, getWebSocketProxyUrl } from '../services/http/proxy.js'
-import { jsonParse, jsonStringify } from '../services/infra/slowOperations.js'
+import { logForDebugging } from './infra/debug.js'
+import { getUserAgent } from './http/http.js'
+import { logError } from './infra/log.js'
+import { getWebSocketTLSOptions } from './http/mtls.js'
+import { getWebSocketProxyAgent, getWebSocketProxyUrl } from './http/proxy.js'
+import { jsonParse, jsonStringify } from './infra/slowOperations.js'
 import {
   checkAndRefreshOAuthTokenIfNeeded,
   getZyAIOAuthTokens,

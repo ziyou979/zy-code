@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
-import { Text } from 'src/ink/index.js'
-import { logEvent } from 'src/services/analytics/index.js'
+import { useNotifications } from '../context/notifications.js'
+import { Text } from '../ink/index.js'
+import { logEvent } from '../services/analytics/index.js'
 import { useDebounceCallback } from 'usehooks-ts'
 import { type Command, getCommandName } from '../commands/index.js'
 import { getModeFromInput, getValueFromInput } from '../components/PromptInput/inputModes.js'
@@ -51,8 +51,11 @@ import type { InlineGhostText, PromptInputMode } from '../types/textInputTypes.j
 import { isAgentSwarmsEnabled } from '../services/swarm/agentSwarmsEnabled.js'
 import { generateProgressiveArgumentHint, parseArguments } from '../utils/argumentParser.js'
 import { isTestEnv } from '../services/infra/envUtils.js'
-import { formatLogMetadata } from '../utils/format.js'
-import { getSessionIdFromLog, searchSessionsByCustomTitle } from '../services/sessionStorage.js'
+import { formatLogMetadata } from '../i18n/format.js'
+import {
+  getSessionIdFromLog,
+  searchSessionsByCustomTitle,
+} from '../services/session-storage/logLoading.js'
 import {
   applyFileSuggestion,
   findLongestCommonPrefix,

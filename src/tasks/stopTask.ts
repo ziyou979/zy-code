@@ -2,7 +2,7 @@
 // 控制请求使用。
 
 import type { AppState } from '../state/AppStateStore.js'
-import type { TaskStateBase } from '../tasks/task.js'
+import type { TaskStateBase } from './task.js'
 import { getTaskByType } from './index.js'
 import { emitTaskTerminatedSdkEvent } from '../services/task-runtime/sdkEventQueue.js'
 import { isLocalShellTask } from './local-shell-task/guards.js'

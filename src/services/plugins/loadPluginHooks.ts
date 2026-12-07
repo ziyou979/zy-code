@@ -1,16 +1,16 @@
 import memoize from 'lodash-es/memoize.js'
-import type { HookEvent } from 'src/types/index.js'
+import type { HookEvent } from '../../types/index.js'
 import {
   clearRegisteredPluginHooks,
   getRegisteredHooks,
   registerHookCallbacks,
 } from '../../bootstrap/runtime/runtimeContext.js'
 import type { LoadedPlugin } from './types.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { settingsChangeDetector } from '../settings/changeDetector.js'
 import { getInitialSettings, getSettingsForSource } from '../settings/settings.js'
 import type { PluginHookMatcher } from '../settings/types.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { clearPluginCache, loadAllPluginsCacheOnly } from './pluginLoader.js'
 
 // Track if hot reload subscription is set up

@@ -125,14 +125,14 @@ export const zhOnboarding: TranslationResource = {
     'Auto mode 是 ZYCode 的审批策略。选好模型后，可通过 /auto-mode 评测实际审批模型的使用资格。',
   'modelCapability.effortJson': '强度 JSON',
   'modelCapability.effortHint':
-    '只映射平台确认支持的档位：quick/light/balanced/thorough 通常对应 minimal/low/medium/high；extreme 对应已声明的最强档（xhigh 或 max），ultra 复用 extreme。on 使用平台默认强度，off 走思考开关。',
+    '只映射平台确认支持的档位：quick/light/balanced/thorough 通常对应 minimal/low/medium/high；extreme 对应已声明的最强档（xhigh 或 max），ultra 复用 extreme。on 仅用于纯开关或平台默认强度模型，不可与具体强度档位混用；off 走思考开关。',
   'modelCapability.effortExample':
     '示例：{"levels":["off","light","balanced"],"map":{"light":"low","balanced":"medium"}}',
   'modelCapability.invalidMapping':
-    '请输入合法的强度 JSON。具体强度必须有非空映射，映射键必须在 levels 中；off/on 可使用开关或默认强度。',
+    '请输入合法的强度 JSON。具体强度必须有非空映射，映射键必须在 levels 中，且不可将 on 与具体强度档位混用；off/on 可使用开关或默认强度。',
   'modelCapability.source': '能力来源：{source}',
   'modelCapability.source.catalog': '平台元数据',
-  'modelCapability.source.registry': '公共能力目录（models.dev）',
+  'modelCapability.source.registry': '模型能力目录',
   'modelCapability.source.local': '已保存的配置',
   'modelCapability.source.unknown': '尚未获取',
   'modelCapability.hint': '可为当前连接检查或修改能力，未确认的字段保持未知。',

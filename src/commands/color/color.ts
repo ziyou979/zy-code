@@ -1,9 +1,10 @@
 import type { UUID } from 'node:crypto'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import type { ToolUseContext } from '../../tools/tool.js'
 import { AGENT_COLORS, type AgentColorName } from '../../tools/AgentTool/agentColorManager.js'
 import type { LocalJSXCommandContext, LocalJSXCommandOnDone } from '../types.js'
-import { getTranscriptPath, saveAgentColor } from '../../services/sessionStorage.js'
+import { getTranscriptPath } from '../../services/session-storage/paths.js'
+import { saveAgentColor } from '../../services/session-storage/sessionMetadata.js'
 import { isTeammate } from '../../services/swarm/teammate.js'
 
 const RESET_ALIASES = ['default', 'reset', 'none', 'gray', 'grey'] as const
@@ -38,7 +39,7 @@ export async function call(
     const fullPath = getTranscriptPath()
 
     // Use "default" sentinel (not empty string) so truthiness guards
-    // in sessionStorage.ts persist the reset across session restarts
+    // in session-storage/sessionMetadata.ts persist the reset across session restarts
     await saveAgentColor(sessionId, 'default', fullPath)
 
     context.setAppState((prev) => ({

@@ -10,10 +10,10 @@
 import { describe, expect, test } from 'bun:test'
 import {
   addItemToJSONCArray,
-  parseJSONL,
   safeParseJSON,
   safeParseJSONC,
-} from '../../src/utils/json.js'
+} from '../../src/services/infra/json.js'
+import { parseJSONL } from '../../src/utils/json.js'
 
 describe('json', () => {
   describe('safeParseJSON', () => {

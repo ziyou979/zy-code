@@ -1,5 +1,5 @@
 import capitalize from 'lodash-es/capitalize.js'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import {
   type Command,
   type CommandBase,

@@ -11,15 +11,17 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod/v4'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
-import { safeParseJSON } from '../../utils/json.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
+import { safeParseJSON } from '../infra/json.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import {
   STATUSLINE_MODULE_IDS,
   STATUSLINE_PATH_MODES,
+  STATUSLINE_STYLES,
   type StatuslineModuleConfig,
+  type StatuslineStyle,
 } from './statuslineTypes.js'
 
 // ─── Schema ────────────────────────────────────────────────────────
@@ -41,6 +43,7 @@ const StatuslineModuleSchema = lazySchema(() =>
 const StatuslineConfigSchema = lazySchema(() =>
   z.object({
     enabled: z.boolean().optional().default(true),
+    style: z.enum(STATUSLINE_STYLES).optional().default('compact'),
     modules: z.array(StatuslineModuleSchema()).optional(),
   }),
 )
@@ -90,6 +93,7 @@ export function saveStatuslineConfig(config: StatuslineFileConfig): void {
  */
 export function getEffectiveStatuslineConfig(settingsBuiltInStatusBar?: {
   enabled?: boolean
+  style?: StatuslineStyle
   modules?: StatuslineModuleConfig[]
 }): StatuslineFileConfig {
   // 1. 优先读取 statusline.json
@@ -102,6 +106,7 @@ export function getEffectiveStatuslineConfig(settingsBuiltInStatusBar?: {
   if (settingsBuiltInStatusBar) {
     const migrated: StatuslineFileConfig = {
       enabled: settingsBuiltInStatusBar.enabled ?? true,
+      style: settingsBuiltInStatusBar.style ?? 'compact',
       modules: settingsBuiltInStatusBar.modules,
     }
     try {
@@ -113,5 +118,5 @@ export function getEffectiveStatuslineConfig(settingsBuiltInStatusBar?: {
   }
 
   // 3. 使用默认值
-  return { enabled: true }
+  return { enabled: true, style: 'compact' }
 }

@@ -8,8 +8,8 @@
 
 import * as React from 'react'
 import { useEffect, useMemo } from 'react'
-import { getLastInteractionTime } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getTotalInputTokens } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getLastInteractionTime } from '../../bootstrap/runtime/runtimeContext.js'
+import { getTotalInputTokens } from '../../bootstrap/runtime/runtimeContext.js'
 import type { Notification } from '../../context/notifications.js'
 import type { TerminalNotification } from '../../ink/useTerminalNotification.js'
 import { Text } from '../../ink/index.js'

@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
 import { randomUUID } from 'node:crypto'
-import { setPromptId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { setPromptId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   builtInCommandNames,
   type Command,
@@ -10,16 +10,16 @@ import {
   getCommandName,
   hasCommand,
   type PromptCommand,
-} from 'src/commands/index.js'
-import { getNoContentMessage } from 'src/constants/messages.js'
-import type { SetToolJSXFn, ToolUseContext } from 'src/tools/tool.js'
+} from '../../commands/index.js'
+import { getNoContentMessage } from '../../constants/messages.js'
+import type { SetToolJSXFn, ToolUseContext } from '../../tools/tool.js'
 import type {
   AssistantMessage,
   AttachmentMessage,
   Message,
   ProgressMessage,
   UserMessage,
-} from 'src/types/message.js'
+} from '../../types/message.js'
 import { addInvokedSkill, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { COMMAND_MESSAGE_TAG, COMMAND_NAME_TAG } from '../../constants/xml.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
@@ -38,18 +38,18 @@ import { renderToolUseProgressMessage } from '../../tools/AgentTool/UI.js'
 import type { CommandResultDisplay } from '../../commands/types.js'
 import type { TextBlock, UserContentBlock } from '../../types/llm.js'
 import { createAbortController } from '../../utils/abortController.js'
-import { getAgentContext } from '../../services/agent/agentContext.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { getAgentContext } from '../agent/agentContext.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { AbortError, MalformedCommandError } from '../../utils/errors.js'
-import { getDisplayPath } from '../../services/infra/file.js'
-import { extractResultText, prepareForkedCommandContext } from '../../services/agent/forkedAgent.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getDisplayPath } from '../infra/file.js'
+import { extractResultText, prepareForkedCommandContext } from '../agent/forkedAgent.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { isFullscreenEnvEnabled } from '../terminal/fullscreen.js'
 import { toArray } from '../../utils/generators.js'
 import { registerSkillHooks } from '../hooks/registerSkillHooks.js'
-import { logError } from '../../services/infra/log.js'
-import { enqueuePendingNotification } from '../../services/input/messageQueueManager.js'
+import { logError } from '../infra/log.js'
+import { enqueuePendingNotification } from '../input/messageQueueManager.js'
 import {
   createCommandInputMessage,
   createSyntheticUserCaveatMessage,
@@ -72,7 +72,7 @@ import { isRestrictedToPluginOnly, isSourceAdminTrusted } from '../settings/plug
 import { parseSlashCommand } from '../commands/slashCommandParsing.js'
 import { formatCommandLoadingMetadata, looksLikeCommand } from './commandMetadataFormatters.js'
 import { sleep } from '../../utils/sleep.js'
-import { getAssistantMessageContentLength } from '../../services/api/tokens.js'
+import { getAssistantMessageContentLength } from '../api/tokens.js'
 import { createAgentId } from '../../utils/uuid.js'
 import { getWorkload } from '../swarm/workloadContext.js'
 import { createAttachmentMessage, getAttachmentMessages } from '../attachments/attachments.js'

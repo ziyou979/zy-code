@@ -4,7 +4,7 @@ import React, { useCallback, useContext, useMemo, useRef, useState } from 'react
 import { useMinDisplayTime } from '../../hooks/useMinDisplayTime.js'
 import { tSync } from '../../i18n/index.js'
 import { Ansi, Box, Text, useAnimationFrame, useTheme } from '../../ink/index.js'
-import type { ThemeName } from 'src/services/environment/theme.js'
+import type { ThemeName } from '../../services/environment/theme.js'
 import { useReplStore } from '../../state/ReplState.js'
 import { findToolByName, type Tools } from '../../tools/tool.js'
 import { getReplPrimitiveTools } from '../../tools/REPLTool/primitiveTools.js'
@@ -16,12 +16,9 @@ import {
   getToolUseIdsFromCollapsedGroup,
 } from '../../services/compact/collapseReadSearch.js'
 import { getDisplayPath } from '../../services/infra/file.js'
-import {
-  formatDuration,
-  formatSecondsShort,
-  getLocalizedDurationFormatter,
-} from '../../utils/format.js'
-import { stringWidth } from '../../utils/stringWidth.js'
+import { formatDuration, formatSecondsShort } from '../../utils/format.js'
+import { getLocalizedDurationFormatter } from '../../i18n/format.js'
+import { truncateToWidth } from '../../utils/truncate.js'
 import { isFullscreenEnvEnabled } from '../../services/terminal/fullscreen.js'
 import { buildMessageLookups } from '../../services/messages/lookups.js'
 import { CtrlOToExpand } from '../CtrlOToExpand.js'
@@ -44,7 +41,6 @@ const teamMemCollapsed = feature('TEAMMEM')
 // 在一帧内闪烁消失。
 const MIN_HINT_DISPLAY_MS = 700
 const MAX_STEP_SUMMARY_CHARS = 76
-const THINKING_SCROLL_INTERVAL_MS = 45
 const HEADER_HOVER_KEY = '__header__'
 
 type ThinkingStepRowItem = {
@@ -90,66 +86,13 @@ export function extractNormalizedThinkingLines(rawText: string): string[] {
   return lines
 }
 
-/**
- * 按终端视觉列宽截取单行文本窗口 [startCol, startCol + maxCols]。
- * 当 startCol > 0 时左侧冠以 "…"，当右侧仍有剩余内容时右侧冠以 "…"，
- * 实现超过最大宽度时文本向左平滑滚动的视窗效果。
- */
-export function sliceLineWindowByWidth(
-  text: string,
-  startCol: number,
-  maxCols: number,
-): { visibleText: string; totalWidth: number; maxStartCol: number } {
-  const totalWidth = stringWidth(text)
-  if (totalWidth <= maxCols) {
-    return { visibleText: text, totalWidth, maxStartCol: 0 }
-  }
-  const maxStartCol = Math.max(0, totalWidth - maxCols)
-  const clampedStart = Math.min(Math.max(0, startCol), maxStartCol)
-  const hasLeadingEllipsis = clampedStart > 0
-  const hasTrailingEllipsis = clampedStart < maxStartCol
-  const textStartCol = hasLeadingEllipsis ? clampedStart + 1 : clampedStart
-  const availableCols = Math.max(
-    1,
-    maxCols - (hasLeadingEllipsis ? 1 : 0) - (hasTrailingEllipsis ? 1 : 0),
-  )
-
-  let col = 0
-  let visibleWidth = 0
-  let slice = ''
-  for (const ch of text) {
-    const w = Math.max(1, stringWidth(ch))
-    if (col + w <= textStartCol) {
-      col += w
-      continue
-    }
-    if (visibleWidth + w > availableCols) {
-      break
-    }
-    slice += ch
-    visibleWidth += w
-    col += w
-  }
-  const prefix = hasLeadingEllipsis ? '…' : ''
-  const suffix = hasTrailingEllipsis ? '…' : ''
-  return {
-    visibleText: `${prefix}${slice}${suffix}`,
-    totalWidth,
-    maxStartCol,
-  }
-}
-
-/**
- * 提取思考文本的单行摘要：
- * - 流式思考中（streaming = true）：随换行更新到最新非空行
- * - 思考完成后（streaming = false）：展示首行（第一句）
- */
-function extractThinkingStepLine(rawText: string, streaming = false): string | null {
+/** 保留最近完整的一行，流式续写较长段落时保持入口稳定。 */
+export function extractThinkingStepLine(rawText: string, streaming = false): string | null {
   const lines = extractNormalizedThinkingLines(rawText)
-  if (lines.length === 0) {
-    return null
+  if (streaming && lines.length > 1) {
+    return lines.at(rawText.endsWith('\n') ? -1 : -2) ?? null
   }
-  return (streaming ? lines.at(-1) : lines[0]) ?? null
+  return lines[0] ?? null
 }
 
 /**
@@ -193,7 +136,7 @@ function formatToolCallStepText(
     singleLine.length > MAX_STEP_SUMMARY_CHARS
       ? `${singleLine.slice(0, MAX_STEP_SUMMARY_CHARS - 1).trimEnd()}…`
       : singleLine
-  return `${userFacingName}(${truncated})`
+  return `${userFacingName}  ${truncated}`
 }
 
 /**
@@ -255,86 +198,6 @@ function ThinkingDurationTick({ baseMs }: { baseMs: number }): React.ReactNode {
   const live = startMs > 0 ? Date.now() - startMs : 0
   const fmt = getLocalizedDurationFormatter()
   return <Text bold>{fmt(Math.max(1000, baseMs + live))}</Text>
-}
-
-/**
- * 思考步骤单行滚动动效组件（参考 deepseek-harness ReasoningRow）：
- * - 换行时自动切换到最新非空行并从行首开始展示
- * - 当当前行视觉宽度超过 MAX_STEP_SUMMARY_CHARS 时，按帧推进水平视窗偏移量，实现向左平滑滚动
- */
-function ThinkingStepTicker({
-  rawText,
-  isRunning,
-  shouldAnimate,
-}: {
-  rawText: string
-  isRunning: boolean
-  shouldAnimate: boolean
-}): React.ReactNode {
-  const lines = useMemo(() => extractNormalizedThinkingLines(rawText), [rawText])
-  // 流式思考阶段随换行更新到最新非空行；思考完成后定格在首行（第一句）
-  const currentLine = (isRunning ? lines.at(-1) : lines[0]) ?? ''
-  const totalWidth = useMemo(() => stringWidth(currentLine), [currentLine])
-  const maxStartCol = Math.max(0, totalWidth - MAX_STEP_SUMMARY_CHARS)
-
-  const stateRef = useRef({
-    lineCount: lines.length,
-    lineText: currentLine,
-    startCol: 0,
-  })
-
-  if (!isRunning) {
-    stateRef.current.startCol = 0
-    stateRef.current.lineCount = lines.length
-    stateRef.current.lineText = currentLine
-  } else if (
-    // 检测到换行（新增非空行）或行内容切换时，立即更新到新行并复位水平滚动偏移
-    lines.length !== stateRef.current.lineCount ||
-    (lines.length > 0 && !currentLine.startsWith(stateRef.current.lineText.slice(0, 12)))
-  ) {
-    stateRef.current.lineCount = lines.length
-    stateRef.current.lineText = currentLine
-    stateRef.current.startCol = 0
-  } else {
-    stateRef.current.lineText = currentLine
-    if (stateRef.current.startCol > maxStartCol) {
-      stateRef.current.startCol = maxStartCol
-    }
-  }
-
-  const needsScrollAnimation =
-    isRunning && shouldAnimate && maxStartCol > 0 && stateRef.current.startCol < maxStartCol
-  const [animRef, time] = useAnimationFrame(
-    needsScrollAnimation ? THINKING_SCROLL_INTERVAL_MS : null,
-  )
-  const prevTimeRef = useRef(time)
-  if (needsScrollAnimation && time !== prevTimeRef.current) {
-    prevTimeRef.current = time
-    const distance = maxStartCol - stateRef.current.startCol
-    const step = distance > 30 ? Math.ceil(distance * 0.2) : distance > 12 ? 3 : 2
-    stateRef.current.startCol = Math.min(maxStartCol, stateRef.current.startCol + step)
-  }
-
-  const effectiveStartCol = isRunning
-    ? shouldAnimate
-      ? stateRef.current.startCol
-      : maxStartCol
-    : 0
-  const { visibleText } = sliceLineWindowByWidth(
-    currentLine,
-    effectiveStartCol,
-    MAX_STEP_SUMMARY_CHARS,
-  )
-
-  return (
-    <Box ref={animRef} flexDirection="row" height={1} overflow="hidden">
-      <Text dimColor wrap="truncate-end">
-        {'  \u23BF  \u{1F4AD} '}
-        {visibleText}
-        {isRunning ? <Text dimColor>{' \u2026'}</Text> : null}
-      </Text>
-    </Box>
-  )
 }
 
 /**
@@ -487,18 +350,27 @@ const CollapsedStepRow = React.memo(
             isStepExpanded ? (
               <Box flexDirection="row">
                 <Box width={7} flexShrink={0}>
-                  <Text dimColor>{'  \u23BF  \u{1F4AD} '}</Text>
+                  <Text dimColor>{'  ⎿  '}</Text>
                 </Box>
                 <Box flexDirection="column" flexGrow={1}>
                   <Markdown dimColor>{step.thinkingText}</Markdown>
                 </Box>
               </Box>
             ) : (
-              <ThinkingStepTicker
-                rawText={step.thinkingText}
-                isRunning={step.status === 'running'}
-                shouldAnimate={shouldAnimate}
-              />
+              <Box height={1}>
+                <Text dimColor wrap="truncate-end">
+                  {'  ⎿  '}
+                  <Text color={step.status === 'running' ? 'suggestion' : undefined}>
+                    {tSync(
+                      step.status === 'running'
+                        ? 'assistantThinking.label'
+                        : 'assistantThinking.finished',
+                    )}
+                  </Text>
+                  {' · '}
+                  {truncateToWidth(step.text, MAX_STEP_SUMMARY_CHARS)}
+                </Text>
+              </Box>
             )
           ) : isStepExpanded ? (
             <ExpandedToolStepRow
@@ -510,9 +382,13 @@ const CollapsedStepRow = React.memo(
             />
           ) : (
             <Box flexDirection="row" height={1} overflow="hidden">
-              <Text dimColor wrap="truncate-end">
-                {'  \u23BF  '}
-                {step.text}
+              <Box flexShrink={1} minWidth={0}>
+                <Text wrap="truncate-end">
+                  <Text dimColor>{'  \u23BF  '}</Text>
+                  {step.text}
+                </Text>
+              </Box>
+              <Box flexShrink={0}>
                 {step.status === 'success' ? (
                   <Text color="success">{' \u2713'}</Text>
                 ) : step.status === 'error' ? (
@@ -520,7 +396,7 @@ const CollapsedStepRow = React.memo(
                 ) : step.status === 'running' ? (
                   <Text dimColor>{` \u2026${shellProgressSuffix}`}</Text>
                 ) : null}
-              </Text>
+              </Box>
             </Box>
           )}
         </TextHoverColorContext.Provider>
@@ -636,6 +512,7 @@ export function CollapsedReadSearchContent({
   } = message
   const [theme] = useTheme()
   const notifyVirtualListLayoutChange = useContext(VirtualListLayoutChangeContext)
+  const [showSteps, setShowSteps] = useState(false)
   const [expandedStepKeys, setExpandedStepKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null)
   const toggleStepExpanded = useCallback(
@@ -1170,13 +1047,22 @@ export function CollapsedReadSearchContent({
   const summaryHeaderRow = (
     <Box
       flexDirection="row"
+      onClick={
+        verbose
+          ? undefined
+          : (event) => {
+              event.stopImmediatePropagation()
+              setShowSteps((value) => !value)
+              notifyVirtualListLayoutChange?.()
+            }
+      }
       onMouseEnter={handleHeaderMouseEnter}
       onMouseLeave={handleHeaderMouseLeave}
     >
       {isActiveGroup ? (
         <ToolUseLoader shouldAnimate isUnresolved isError={anyError} />
       ) : (
-        <Box minWidth={2} />
+        <Text dimColor>{showSteps || verbose ? '▾ ' : '▸ '}</Text>
       )}
       <Text dimColor={!isActiveGroup}>
         {nonMemParts}
@@ -1334,20 +1220,28 @@ export function CollapsedReadSearchContent({
     }
   }
 
+  const visibleSteps = showSteps
+    ? stepRows
+    : stepRows.filter(
+        (step) =>
+          step.status === 'error' ||
+          (isActiveGroup && (step.status === 'running' || step.status === 'pending')),
+      )
+
   // 仅当鼠标悬浮在顶部汇总行（“思考了 X 秒...”）时整块亮起；
   // 悬浮在下方子菜单时外层保持 undefined，仅由对应 CollapsedStepRow 单独亮起。
   return (
     <TextHoverColorContext.Provider value={isHeaderHovered ? 'text' : undefined}>
       <Box flexDirection="column" marginTop={1} backgroundColor={bg}>
         {summaryHeaderRow}
-        {stepRows.length > 0 ? (
+        {visibleSteps.length > 0 ? (
           <Box
             flexDirection="column"
             onClick={(e) => {
               e.stopImmediatePropagation()
             }}
           >
-            {stepRows.map((step) => (
+            {visibleSteps.map((step) => (
               <CollapsedStepRow
                 key={step.key}
                 step={step}
@@ -1366,6 +1260,7 @@ export function CollapsedReadSearchContent({
           </Box>
         ) : (
           isActiveGroup &&
+          stepRows.length === 0 &&
           displayedHint !== undefined && (
             // 行布局：5 宽 gutter 用于 ⎿，然后是 flex 列用于文本。
             // Ink 的 wrap 保留在右侧列内，因此续行在 ⎿ 下方缩进。

@@ -2,7 +2,7 @@
 // 含 totalCost / modelUsage 写入入口 / 代码行数 / unknown model cost 标志 /
 // 会话恢复时的成本回灌 / 测试相关的部分重置。
 
-import type { ModelUsage } from 'src/types/index.js'
+import type { ModelUsage } from '../../types/index.js'
 import { DEFAULT_CURRENCY } from '../../types/currency.js'
 import { STATE } from './core.js'
 export function addToTotalCostState(
@@ -70,6 +70,8 @@ export function resetCostState(): void {
   STATE.startTime = Date.now()
   STATE.totalLinesAdded = 0
   STATE.totalLinesRemoved = 0
+  STATE.totalUncachedInputTokens = 0
+  STATE.totalSteps = 0
   STATE.hasUnknownModelCost = false
   STATE.modelUsage = {}
   STATE.promptId = null
@@ -89,6 +91,8 @@ export function setCostStateForRestore({
   lastDuration,
   modelUsage,
   totalCostByCurrency,
+  totalUncachedInputTokens,
+  totalSteps,
 }: {
   totalCost: number
   totalAPIDuration: number
@@ -99,6 +103,8 @@ export function setCostStateForRestore({
   lastDuration: number | undefined
   modelUsage: { [modelName: string]: ModelUsage } | undefined
   totalCostByCurrency?: Record<string, number>
+  totalUncachedInputTokens?: number | null
+  totalSteps?: number
 }): void {
   STATE.totalCost = totalCost
   STATE.totalCostByCurrency = totalCostByCurrency ?? { CNY: totalCost, USD: 0 }
@@ -107,6 +113,8 @@ export function setCostStateForRestore({
   STATE.totalToolDuration = totalToolDuration
   STATE.totalLinesAdded = totalLinesAdded
   STATE.totalLinesRemoved = totalLinesRemoved
+  STATE.totalUncachedInputTokens = totalUncachedInputTokens ?? null
+  STATE.totalSteps = totalSteps ?? 0
 
   // 恢复每个模型的使用明细
   if (modelUsage) {

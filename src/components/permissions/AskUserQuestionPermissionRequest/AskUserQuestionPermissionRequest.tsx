@@ -1,7 +1,7 @@
 import { Suspense, use, useRef, useState } from 'react'
 import { useSettings } from '../../../hooks/useSettings.js'
 import { useTerminalSize } from '../../../hooks/useTerminalSize.js'
-import { stringWidth } from '../../../ink/stringWidth.js'
+import { stringWidth } from '../../../utils/stringWidth.js'
 import { useTheme } from '../../../ink/index.js'
 import { useKeybindings } from '../../../keybindings/useKeybinding.js'
 import {

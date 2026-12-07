@@ -3,7 +3,7 @@ import { useTerminalSize } from '../../../hooks/useTerminalSize.js'
 import { useTheme } from '../../../ink/index.js'
 import { filterToolProgressMessages, type Tool, type Tools } from '../../../tools/tool.js'
 import type { ProgressMessage } from '../../../types/message.js'
-import { buildMessageLookups } from '../../../services/messages/./lookups.js'
+import { buildMessageLookups } from '../../../services/messages/lookups.js'
 import { FallbackToolUseRejectedMessage } from '../../FallbackToolUseRejectedMessage.js'
 
 type Props = {

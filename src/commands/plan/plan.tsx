@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { handlePlanModeTransition } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { LocalJSXCommandContext } from '../../commands/index.js'
+import { handlePlanModeTransition } from '../../bootstrap/runtime/runtimeContext.js'
+import type { LocalJSXCommandContext } from '../index.js'
 import { Box, Text } from '../../ink/index.js'
 import type { LocalJSXCommandOnDone } from '../types.js'
 import { getExternalEditor } from '../../terminal-ui/editor.js'

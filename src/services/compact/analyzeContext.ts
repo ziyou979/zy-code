@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
-import { getSystemPrompt, SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from 'src/constants/prompts.js'
-import { microcompactMessages } from 'src/services/compact/microCompact.js'
+import { getSystemPrompt, SYSTEM_PROMPT_DYNAMIC_BOUNDARY } from '../../constants/prompts.js'
+import { microcompactMessages } from './microCompact.js'
 import { getCommandName } from '../../commands/index.js'
 import { getSystemContext } from '../context/context.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
@@ -9,7 +9,7 @@ import {
   getEffectiveContextWindowSize,
   isAutoCompactEnabled,
   MANUAL_COMPACT_BUFFER_TOKENS,
-} from '../compact/autoCompact.js'
+} from './autoCompact.js'
 import { countMessagesTokensWithAPI, roughTokenCountEstimation } from '../tokenEstimation.js'
 import { estimateSkillFrontmatterTokens } from '../../skills/loadSkillsDir.js'
 import {
@@ -36,20 +36,21 @@ import type {
   Message,
   UserMessage,
 } from '../../types/message.js'
-import { filterInjectedMemoryFiles, getMemoryFiles } from '../../services/memory/agentsMd.js'
+import { filterInjectedMemoryFiles, getMemoryFiles } from '../memory/agentsMd.js'
 import { toolToAPISchema } from '../api/api.js'
-import { getContextWindowForModel } from '../../services/context/modelContext.js'
+import { getContextWindowForModel } from '../context/modelContext.js'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { errorMessage, toError } from '../../utils/errors.js'
-import { logError } from '../../services/infra/log.js'
-import { normalizeMessagesForAPI } from '../messages/./api.js'
+import { logError } from '../infra/log.js'
+import { normalizeMessagesForAPI } from '../messages/apiNormalize.js'
 import type { SettingSource } from '../settings/constants.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
-import { buildEffectiveSystemPrompt } from '../../services/messages/systemPrompt.js'
+import { jsonStringify } from '../infra/slowOperations.js'
+import { buildEffectiveSystemPrompt } from '../messages/systemPrompt.js'
 import type { Theme } from '../environment/theme.js'
-import { getCurrentUsage } from '../../services/api/tokens.js'
+import { getCurrentUsage } from '../api/tokens.js'
+import { getHotContextMessages } from '../messages/projections.js'
 
 const RESERVED_CATEGORY_NAME = 'Autocompact buffer'
 const MANUAL_COMPACT_BUFFER_NAME = 'Compact buffer'
@@ -1056,7 +1057,7 @@ export async function analyzeContextUsage(
   if (feature('CONTEXT_COLLAPSE')) {
     /* eslint-disable @typescript-eslint/no-require-imports */
     const { isContextCollapseEnabled } =
-      require('../compact/context-collapse/index.js') as typeof import('../compact/context-collapse/index.js')
+      require('./context-collapse/index.js') as typeof import('./context-collapse/index.js')
     /* eslint-enable @typescript-eslint/no-require-imports */
     if (isContextCollapseEnabled()) {
       skipReservedBuffer = true
@@ -1290,5 +1291,351 @@ export async function analyzeContextUsage(
     isAutoCompactEnabled: isAutoCompact,
     messageBreakdown: formattedMessageBreakdown,
     apiUsage,
+  }
+}
+
+export type LocalContextCategory = {
+  id:
+    | 'systemPrompt'
+    | 'systemTools'
+    | 'mcpTools'
+    | 'customAgents'
+    | 'memoryFiles'
+    | 'skills'
+    | 'messages'
+  /** 复用 ContextVisualization / i18n 的展示名 key */
+  labelKey: string
+  tokens: number
+  color: keyof Theme
+}
+
+export type LocalContextBreakdown = {
+  categories: LocalContextCategory[]
+  estimatedTotalTokens: number
+  reservedTokens: number
+  reservedLabelKey: string | null
+  maxTokens: number
+}
+
+function resolveReservedContextBuffer(
+  contextWindow: number,
+  model: string,
+): {
+  reservedTokens: number
+  reservedLabelKey: string | null
+} {
+  if (
+    feature('REACTIVE_COMPACT') &&
+    getFeatureValue_CACHED_MAY_BE_STALE('zy_cobalt_raccoon', false)
+  ) {
+    return { reservedTokens: 0, reservedLabelKey: null }
+  }
+  if (feature('CONTEXT_COLLAPSE')) {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const { isContextCollapseEnabled } =
+      require('./context-collapse/index.js') as typeof import('./context-collapse/index.js')
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    if (isContextCollapseEnabled()) {
+      return { reservedTokens: 0, reservedLabelKey: null }
+    }
+  }
+  if (isAutoCompactEnabled()) {
+    const threshold = getEffectiveContextWindowSize(model) - AUTOCOMPACT_BUFFER_TOKENS
+    return {
+      reservedTokens: Math.max(0, contextWindow - threshold),
+      reservedLabelKey: 'contextVis.autocompactBuffer',
+    }
+  }
+  return {
+    reservedTokens: MANUAL_COMPACT_BUFFER_TOKENS,
+    reservedLabelKey: 'statusline.popover.compactBuffer',
+  }
+}
+
+async function estimateLocalSystemPromptTokens(
+  tools: Tools,
+  model: string,
+  toolUseContext?: Pick<ToolUseContext, 'options'>,
+  mainThreadAgentDefinition?: AgentDefinition,
+): Promise<number> {
+  const defaultSystemPrompt = await getSystemPrompt(tools, model)
+  const effectiveSystemPrompt = buildEffectiveSystemPrompt({
+    mainThreadAgentDefinition,
+    toolUseContext: toolUseContext ?? { options: {} as ToolUseContext['options'] },
+    customSystemPrompt: toolUseContext?.options.customSystemPrompt,
+    defaultSystemPrompt,
+    appendSystemPrompt: toolUseContext?.options.appendSystemPrompt,
+  })
+  const systemContext = await getSystemContext()
+  let tokens = 0
+  for (const content of effectiveSystemPrompt) {
+    if (content.length > 0 && content !== SYSTEM_PROMPT_DYNAMIC_BOUNDARY) {
+      tokens += roughTokenCountEstimation(content)
+    }
+  }
+  for (const content of Object.values(systemContext)) {
+    if (content.length > 0) {
+      tokens += roughTokenCountEstimation(content)
+    }
+  }
+  return tokens
+}
+
+async function estimateLocalMemoryFileTokens(): Promise<number> {
+  if (isEnvTruthy(process.env.ZY_CODE_SIMPLE)) {
+    return 0
+  }
+  const files = filterInjectedMemoryFiles(await getMemoryFiles())
+  let tokens = 0
+  for (const file of files) {
+    tokens += roughTokenCountEstimation(file.content)
+  }
+  return tokens
+}
+
+async function estimateLocalSkillFrontmatterTokens(tools: Tools): Promise<number> {
+  if (!findSkillTool(tools)) {
+    return 0
+  }
+  try {
+    const skills = await getLimitedSkillToolCommands(getCwd())
+    return skills.reduce((sum, skill) => sum + estimateSkillFrontmatterTokens(skill), 0)
+  } catch (error) {
+    logError(toError(error))
+    return 0
+  }
+}
+
+function collectUsedToolNames(messages: readonly Message[]): Set<string> {
+  const used = new Set<string>()
+  for (const msg of messages) {
+    if (msg.type !== 'assistant') {
+      continue
+    }
+    for (const block of msg.message.content) {
+      if (block.type === 'tool_call' && 'name' in block && typeof block.name === 'string') {
+        used.add(block.name)
+      }
+    }
+  }
+  return used
+}
+
+async function estimateLocalToolsTokens(
+  tools: Tools,
+  getToolPermissionContext: () => Promise<ToolPermissionContext>,
+  agentInfo: AgentDefinitionsResult | null,
+  model: string,
+  messages: readonly Message[],
+  skillFrontmatterTokens: number,
+): Promise<{ systemToolsTokens: number; mcpToolsTokens: number }> {
+  if (tools.length === 0) {
+    return { systemToolsTokens: 0, mcpToolsTokens: 0 }
+  }
+  const [{ isToolSearchEnabled }, { isDeferredTool }] = await Promise.all([
+    import('../tool-runtime/toolSearch.js'),
+    import('../../tools/ToolSearchTool/prompt.js'),
+  ])
+  const deferredEnabled = await isToolSearchEnabled(
+    model,
+    tools,
+    getToolPermissionContext,
+    agentInfo?.activeAgents ?? [],
+    'analyzeLocal',
+  )
+  const usedNames = deferredEnabled ? collectUsedToolNames(messages) : null
+  const activeTools = deferredEnabled
+    ? tools.filter((t) => !isDeferredTool(t) || usedNames!.has(t.name))
+    : tools
+  const schemas = await Promise.all(
+    activeTools.map((tool) =>
+      toolToAPISchema(tool, {
+        getToolPermissionContext,
+        tools,
+        agents: agentInfo?.activeAgents ?? [],
+        model,
+      }),
+    ),
+  )
+
+  let builtInRaw = 0
+  let mcpRaw = 0
+  for (const [i, tool] of activeTools.entries()) {
+    const schemaTokens = roughTokenCountEstimation(jsonStringify(schemas[i]))
+    if (tool.isMcp) {
+      mcpRaw += schemaTokens
+    } else {
+      builtInRaw += schemaTokens
+    }
+  }
+  return {
+    systemToolsTokens: Math.max(0, builtInRaw - skillFrontmatterTokens),
+    mcpToolsTokens: mcpRaw,
+  }
+}
+
+function estimateLocalCustomAgentsTokens(agentDefinitions: AgentDefinitionsResult): number {
+  let tokens = 0
+  for (const agent of agentDefinitions.activeAgents) {
+    if (agent.source === 'built-in') {
+      continue
+    }
+    tokens += roughTokenCountEstimation([agent.agentType, agent.whenToUse].join(' '))
+  }
+  return tokens
+}
+
+async function estimateLocalMessagesTokens(messages: Message[]): Promise<number> {
+  let apiView = getHotContextMessages(messages)
+  if (feature('CONTEXT_COLLAPSE')) {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const { projectView } =
+      require('./context-collapse/operations.js') as typeof import('./context-collapse/operations.js')
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    apiView = projectView(apiView, []) as Message[]
+  }
+  const { messages: compacted } = await microcompactMessages(apiView, undefined)
+  const breakdown: MessageBreakdown = {
+    totalTokens: 0,
+    toolCallTokens: 0,
+    toolResultTokens: 0,
+    attachmentTokens: 0,
+    assistantMessageTokens: 0,
+    userMessageTokens: 0,
+    toolCallsByType: new Map<string, number>(),
+    toolResultsByType: new Map<string, number>(),
+    attachmentsByType: new Map<string, number>(),
+  }
+  const toolUseIdToName = new Map<string, string>()
+  for (const msg of compacted) {
+    if (msg.type !== 'assistant') {
+      continue
+    }
+    for (const block of msg.message.content) {
+      if (block.type === 'tool_call' && 'id' in block && block.id) {
+        const name = 'name' in block && typeof block.name === 'string' ? block.name : 'unknown'
+        toolUseIdToName.set(String(block.id), name)
+      }
+    }
+  }
+  for (const msg of compacted) {
+    if (msg.type === 'assistant') {
+      processAssistantMessage(msg, breakdown)
+    } else if (msg.type === 'user') {
+      processUserMessage(msg, breakdown, toolUseIdToName)
+    } else if (msg.type === 'attachment') {
+      processAttachment(msg, breakdown)
+    }
+  }
+  return (
+    breakdown.assistantMessageTokens +
+    breakdown.userMessageTokens +
+    breakdown.toolCallTokens +
+    breakdown.toolResultTokens +
+    breakdown.attachmentTokens
+  )
+}
+
+/**
+ * 纯本地上下文分布估算（零网络 API 调用），供状态栏上下文胶囊卡片点击时按需快速渲染。
+ */
+export async function analyzeContextUsageLocal(params: {
+  messages: Message[]
+  model: string
+  getToolPermissionContext: () => Promise<ToolPermissionContext>
+  tools: Tools
+  agentDefinitions: AgentDefinitionsResult
+  toolUseContext?: Pick<ToolUseContext, 'options'>
+  mainThreadAgentDefinition?: AgentDefinition
+}): Promise<LocalContextBreakdown> {
+  const {
+    messages,
+    model,
+    getToolPermissionContext,
+    tools,
+    agentDefinitions,
+    toolUseContext,
+    mainThreadAgentDefinition,
+  } = params
+  const maxTokens = getContextWindowForModel(model)
+
+  const [
+    systemPromptTokens,
+    memoryFilesTokens,
+    skillFrontmatterTokens,
+    customAgentsTokens,
+    messagesTokens,
+  ] = await Promise.all([
+    estimateLocalSystemPromptTokens(tools, model, toolUseContext, mainThreadAgentDefinition),
+    estimateLocalMemoryFileTokens(),
+    estimateLocalSkillFrontmatterTokens(tools),
+    Promise.resolve(estimateLocalCustomAgentsTokens(agentDefinitions)),
+    estimateLocalMessagesTokens(messages),
+  ])
+
+  const { systemToolsTokens, mcpToolsTokens } = await estimateLocalToolsTokens(
+    tools,
+    getToolPermissionContext,
+    agentDefinitions,
+    model,
+    messages,
+    skillFrontmatterTokens,
+  )
+
+  const rawCategories: LocalContextCategory[] = [
+    {
+      id: 'systemPrompt',
+      labelKey: 'contextVis.systemPrompt',
+      tokens: systemPromptTokens,
+      color: 'inactive',
+    },
+    {
+      id: 'systemTools',
+      labelKey: 'contextVis.systemTools',
+      tokens: systemToolsTokens,
+      color: 'rainbow_violet_shimmer',
+    },
+    {
+      id: 'mcpTools',
+      labelKey: 'contextVis.mcpToolsCategory',
+      tokens: mcpToolsTokens,
+      color: 'cyan_FOR_SUBAGENTS_ONLY',
+    },
+    {
+      id: 'customAgents',
+      labelKey: 'contextVis.customAgents',
+      tokens: customAgentsTokens,
+      color: 'permission',
+    },
+    {
+      id: 'memoryFiles',
+      labelKey: 'contextVis.memoryFilesCategory',
+      tokens: memoryFilesTokens,
+      color: 'zy',
+    },
+    {
+      id: 'skills',
+      labelKey: 'contextVis.skills',
+      tokens: skillFrontmatterTokens,
+      color: 'warning',
+    },
+    {
+      id: 'messages',
+      labelKey: 'statusline.popover.messages',
+      tokens: messagesTokens,
+      color: 'rainbow_blue_shimmer',
+    },
+  ]
+
+  const categories = rawCategories.filter((c) => c.tokens > 0)
+  const estimatedTotalTokens = categories.reduce((sum, c) => sum + c.tokens, 0)
+  const { reservedTokens, reservedLabelKey } = resolveReservedContextBuffer(maxTokens, model)
+
+  return {
+    categories,
+    estimatedTotalTokens,
+    reservedTokens,
+    reservedLabelKey,
+    maxTokens,
   }
 }

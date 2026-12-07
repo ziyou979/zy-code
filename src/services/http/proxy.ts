@@ -10,8 +10,8 @@ import { HttpsProxyAgent, type HttpsProxyAgentOptions } from 'https-proxy-agent'
 import memoize from 'lodash-es/memoize.js'
 import type * as undici from 'undici'
 import { getCACertificates } from './caCerts.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { getMTLSAgent, getMTLSConfig, getTLSFetchOptions, type TLSConfig } from './mtls.js'
 
 // Disable fetch keep-alive after a stale-pool ECONNRESET so retries open a

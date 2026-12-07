@@ -1,4 +1,4 @@
-import { SandboxManager } from 'src/services/sandbox/sandboxAdapter.js'
+import { SandboxManager } from '../sandbox/sandboxAdapter.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
 import { tSync } from '../../i18n/index.js'
 import type { Tool, ToolPermissionContext, ToolUseContext } from '../../tools/tool.js'
@@ -18,10 +18,10 @@ import type {
   PermissionRuleSource,
   PermissionUpdate,
 } from '../../types/permissions.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { createDebugLog } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { AbortError, toError } from '../../utils/errors.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { isAutoModeAllowlistedTool } from './classifierDecision.js'
 import { applyPermissionUpdates, persistPermissionUpdates } from './permissionUpdate.js'
 import { permissionRuleValueToString } from './permissionRuleParser.js'
@@ -43,12 +43,9 @@ import {
   getTotalInputTokens,
   getTotalOutputTokens,
 } from '../../bootstrap/runtime/runtimeContext.js'
-import {
-  clearClassifierChecking,
-  setClassifierChecking,
-} from '../permissions/classifierApprovals.js'
-import { isInProtectedNamespace } from '../../services/infra/envUtils.js'
-import { executePermissionRequestHooks } from '../hooks.js'
+import { clearClassifierChecking, setClassifierChecking } from './classifierApprovals.js'
+import { isInProtectedNamespace } from '../infra/envUtils.js'
+import { executePermissionRequestHooks } from '../hooks/executors/tool.js'
 import {
   AUTO_REJECT_MESSAGE,
   buildClassifierUnavailableMessage,
@@ -57,7 +54,7 @@ import {
 } from '../messages/constants.js'
 import { calculateCostFromTokens } from '../model/modelCost.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,

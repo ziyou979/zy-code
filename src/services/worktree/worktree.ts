@@ -4,11 +4,11 @@ import { copyFile, mkdir, readdir, readFile, stat, symlink, utimes } from 'node:
 import { basename, dirname, join } from 'node:path'
 import chalk from 'chalk'
 import ignore from 'ignore'
-import { isInITerm2 } from 'src/services/swarm/backends/detection.js'
+import { isInITerm2 } from '../swarm/backends/detection.js'
 import { saveCurrentProjectConfig } from '../config/config.js'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { errorMessage, getErrnoCode } from '../../utils/errors.js'
 import { execFileNoThrow, execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
 import { parseGitConfigValue } from '../git/gitConfigParser.js'
@@ -24,12 +24,12 @@ import {
   getBranch,
   getDefaultBranch,
   gitExe,
-} from '../../services/infra/git.js'
+} from '../infra/git.js'
 import {
   executeWorktreeCreateHook,
   executeWorktreeRemoveHook,
   hasWorktreeCreateHook,
-} from '../hooks.js'
+} from '../hooks/executors/worktree.js'
 import { containsPathTraversal } from '../../utils/path.js'
 import { getPlatform } from '../shell/platform.js'
 import { getInitialSettings, getRelativeSettingsFilePathForSource } from '../settings/settings.js'
@@ -539,7 +539,7 @@ async function performPostCreationSetup(repoRoot: string, worktreePath: string):
   // `git rev-parse --git-path hooks` 会原样回显配置值。
   if (feature('COMMIT_ATTRIBUTION')) {
     const worktreeHooksDir = hooksPath === huskyPath ? join(worktreePath, '.husky') : undefined
-    void import('../../services/attribution/postCommitAttribution.js')
+    void import('../attribution/postCommitAttribution.js')
       .then((m) =>
         (m as { installPrepareCommitMsgHook: (path: string, hooksDir?: string) => Promise<void> })
           .installPrepareCommitMsgHook(worktreePath, worktreeHooksDir)

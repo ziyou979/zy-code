@@ -94,7 +94,7 @@ import type { PromptInputHelpers } from '../../services/input/handlePromptSubmit
 import type { IDEExtensionInstallationStatus } from '../../services/ide/ide.js'
 import type { SetAppState } from '../../services/input/messageQueueManager.js'
 import { getCommandQueueLength } from '../../services/input/messageQueueManager.js'
-import { StreamingThinking } from '../../services/messages/./streaming.js'
+import { StreamingThinking } from '../../services/messages/streaming.js'
 import type { Theme } from '../../services/environment/theme.js'
 import { tSync } from '../../i18n/index.js'
 import type { Screen } from '../REPL.js'

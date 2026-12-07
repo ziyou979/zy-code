@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { logError } from '../../services/infra/log.js'
+import { logForDebugging } from '../infra/debug.js'
+import { logError } from '../infra/log.js'
 import type { SettingSource } from '../settings/constants.js'
 import {
   getInitialSettings,

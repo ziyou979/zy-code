@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import type { CommandResultDisplay } from '../../commands/index.js'
 import { RADIO_OFF, TICK, TRIANGLE_UP_OUTLINE } from '../../constants/figures.js'
 import { Box, color, Link, Text, useTheme } from '../../ink/index.js'

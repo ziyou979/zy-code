@@ -20,16 +20,12 @@
 
 import { basename, join } from 'node:path'
 import axios from 'axios'
-import { logForDebugging } from '../../../services/infra/debug.js'
+import { logForDebugging } from '../../infra/debug.js'
 import { ConfigParseError, errorMessage, isENOENT } from '../../../utils/errors.js'
 import { execFileNoThrowWithCwd } from '../../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../../services/infra/fsOperations.js'
-import { gitExe } from '../../../services/infra/git.js'
-import {
-  jsonParse,
-  jsonStringify,
-  writeFileSync_DEPRECATED,
-} from '../../../services/infra/slowOperations.js'
+import { getFsImplementation } from '../../infra/fsOperations.js'
+import { gitExe } from '../../infra/git.js'
+import { jsonParse, jsonStringify, writeFileSync_DEPRECATED } from '../../infra/slowOperations.js'
 import { classifyFetchError, logPluginFetch } from '../fetchTelemetry.js'
 import { type MarketplaceSource, PluginMarketplaceSchema } from '../schemas.js'
 import {

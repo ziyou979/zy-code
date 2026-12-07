@@ -25,7 +25,7 @@ export type RequiresActionDetails = {
 
 import type { PermissionMode } from '../permissions/permissionMode.js'
 import { enqueueSdkEvent } from '../task-runtime/sdkEventQueue.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 
 // CCR external_metadata keys — push in onChangeAppState, restore in
 // externalMetadataToAppState.

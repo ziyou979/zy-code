@@ -4,11 +4,11 @@ import {
   getOauthTokenFromFd,
   setApiKeyFromFd,
   setOauthTokenFromFd,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { errorMessage, isENOENT } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 
 /**
  * Well-known token file locations in CCR. The Go environment-manager creates

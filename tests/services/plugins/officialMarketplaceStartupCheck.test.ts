@@ -7,12 +7,10 @@
  *   - 主路径保持既有语义：首次 GCS 成功、GCS 失败回退 git、flag 关闭时
  *     累加 retryCount 并记录 nextRetryTime
  *
- * 通过 mock.module 隔离 IO 依赖（config/marketplace/GCS/git/analytics），
+ * 通过函数级 spy 隔离 IO 依赖（config/marketplace/GCS/git/analytics），
  * 用可变闭包状态切换场景。
  */
-import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
-// Bun 的 mock.module factory 内不能 import 被 mock 的目标模块（返回空对象，
-// 透传失效甚至卡死加载链），真实导出必须在 factory 外顶层加载。
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 import * as configActual from '../../../src/services/config/config.js'
 import * as marketplaceManagerActual from '../../../src/services/plugins/marketplaceManager.js'
 import * as officialMarketplaceGcsActual from '../../../src/services/plugins/officialMarketplaceGcs.js'
@@ -20,6 +18,12 @@ import * as gitAvailabilityActual from '../../../src/services/plugins/gitAvailab
 import * as marketplaceHelpersActual from '../../../src/services/plugins/marketplaceHelpers.js'
 import * as analyticsActual from '../../../src/services/analytics/index.js'
 import * as growthbookActual from '../../../src/services/analytics/growthbook.js'
+import {
+  checkAndInstallOfficialMarketplace,
+  isRetryBudgetExhausted,
+  RETRY_CONFIG,
+} from '../../../src/services/plugins/officialMarketplaceStartupCheck.js'
+import { spyOnModuleExports } from '../../_helpers/spyOnModuleExports.js'
 // biome-ignore lint/suspicious/noExplicitAny: 测试用宽松 config 对象
 type AnyConfig = any
 // biome-ignore lint/suspicious/noExplicitAny: 测试用宽松 known_marketplaces 结构
@@ -37,93 +41,50 @@ let lastAddMarketplaceSourceCalls = 0
 // env 变量名与 src/services/plugins/officialMarketplaceStartupCheck.ts 一致
 const ENV_DISABLE_KEY = 'ZY_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL'
 
-// —— 隔离 IO 依赖 ——
-// mock.module 是进程级全局替换且 mock.restore() 不撤销它：此前窄面 mock
-// （config 只给 getGlobalConfig/saveGlobalConfig、marketplaceHelpers 只给一个
-// 导出等）丢失其余导出（如 withApprovedFingerprint），泄漏给同 worker 后续文件
-// 报 "Export named ... not found"。统一改为真实快照 spread + 仅覆盖所需导出；
-// fake 只在测试体内登记，afterEach 恢复真实快照、afterAll 兜底。
-const MOCK_PATHS = {
-  config: '../../../src/services/config/config.js',
-  marketplaceManager: '../../../src/services/plugins/marketplaceManager.js',
-  officialMarketplaceGcs: '../../../src/services/plugins/officialMarketplaceGcs.js',
-  gitAvailability: '../../../src/services/plugins/gitAvailability.js',
-  marketplaceHelpers: '../../../src/services/plugins/marketplaceHelpers.js',
-  analytics: '../../../src/services/analytics/index.js',
-  growthbook: '../../../src/services/analytics/growthbook.js',
-} as const
-
 const mockLogEvent = mock(() => {})
 const mockAddMarketplaceSource = mock(async () => {
   lastAddMarketplaceSourceCalls++
 })
 
 function registerMocks() {
-  mock.module(MOCK_PATHS.config, () => ({
-    ...configActual,
+  spyOnModuleExports(configActual, {
     getGlobalConfig: () => currentGlobalConfig,
     saveGlobalConfig: (fn: (c: AnyConfig) => AnyConfig) => {
       currentGlobalConfig = fn(currentGlobalConfig)
     },
-  }))
+  })
 
-  mock.module(MOCK_PATHS.marketplaceManager, () => ({
-    ...marketplaceManagerActual,
+  spyOnModuleExports(marketplaceManagerActual, {
     addMarketplaceSource: mockAddMarketplaceSource,
     getMarketplacesCacheDir: () => '/fake/cache',
     loadKnownMarketplacesConfig: async () => knownMarketplaces,
     saveKnownMarketplacesConfig: async (cfg: AnyMarketplaces) => {
       knownMarketplaces = cfg
     },
-  }))
+  })
 
-  mock.module(MOCK_PATHS.officialMarketplaceGcs, () => ({
-    ...officialMarketplaceGcsActual,
+  spyOnModuleExports(officialMarketplaceGcsActual, {
     fetchOfficialMarketplaceFromGcs: async () => gcsResult,
-  }))
+  })
 
-  mock.module(MOCK_PATHS.gitAvailability, () => ({
-    ...gitAvailabilityActual,
+  spyOnModuleExports(gitAvailabilityActual, {
     checkGitAvailable: async () => gitAvailable,
     markGitUnavailable: () => {},
-  }))
+  })
 
-  mock.module(MOCK_PATHS.marketplaceHelpers, () => ({
-    ...marketplaceHelpersActual,
+  spyOnModuleExports(marketplaceHelpersActual, {
     isSourceAllowedByPolicy: () => policyAllowed,
-  }))
+  })
 
-  mock.module(MOCK_PATHS.analytics, () => ({
-    ...analyticsActual,
+  spyOnModuleExports(analyticsActual, {
     logEvent: mockLogEvent,
-  }))
+  })
 
-  mock.module(MOCK_PATHS.growthbook, () => ({
-    ...growthbookActual,
+  // GrowthBook 同时控制 OAuth 等其它入口，退出用例后必须恢复真实导出。
+  spyOnModuleExports(growthbookActual, {
     getFeatureValue_CACHED_MAY_BE_STALE: () => featureGitFallback,
-  }))
+  })
 }
-
-function restoreRealModules() {
-  mock.module(MOCK_PATHS.config, () => ({ ...configActual }))
-  mock.module(MOCK_PATHS.marketplaceManager, () => ({ ...marketplaceManagerActual }))
-  mock.module(MOCK_PATHS.officialMarketplaceGcs, () => ({ ...officialMarketplaceGcsActual }))
-  mock.module(MOCK_PATHS.gitAvailability, () => ({ ...gitAvailabilityActual }))
-  mock.module(MOCK_PATHS.marketplaceHelpers, () => ({ ...marketplaceHelpersActual }))
-  mock.module(MOCK_PATHS.analytics, () => ({ ...analyticsActual }))
-  mock.module(MOCK_PATHS.growthbook, () => ({ ...growthbookActual }))
-}
-
-// envUtils 不 mock（避免全模块替换破坏其它 consumer 的 named import）；
-// 直接通过真实 env 变量驱动 isOfficialMarketplaceAutoInstallDisabled()
-
-// 在 mock.module 就位之后再导入被测模块
-const {
-  checkAndInstallOfficialMarketplace,
-  isRetryBudgetExhausted,
-  RETRY_CONFIG,
-  // biome-ignore lint/suspicious/noExplicitAny: 由上方 mock 保证形状
-} = await import('../../../src/services/plugins/officialMarketplaceStartupCheck.js')
 
 const MKT_NAME = 'claude-plugins-official'
 
@@ -143,11 +104,6 @@ beforeEach(() => {
 
 afterEach(() => {
   mock.restore()
-  restoreRealModules()
-})
-
-afterAll(() => {
-  restoreRealModules()
 })
 
 describe('isRetryBudgetExhausted', () => {

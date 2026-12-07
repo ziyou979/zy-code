@@ -1,8 +1,8 @@
 import { feature } from 'bun:bundle'
 import { useEffect, useRef } from 'react'
-import type { AppState } from 'src/state/AppStateStore.js'
-import { useAppState, useAppStateStore, useSetAppState } from 'src/state/AppState.js'
-import type { ToolPermissionContext } from 'src/tools/tool.js'
+import type { AppState } from '../../state/AppStateStore.js'
+import { useAppState, useAppStateStore, useSetAppState } from '../../state/AppState.js'
+import type { ToolPermissionContext } from '../../tools/tool.js'
 import {
   createDisabledBypassPermissionsContext,
   shouldDisableBypassPermissions,

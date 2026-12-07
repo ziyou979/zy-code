@@ -17,8 +17,8 @@ import type { Message } from '../../types/message.js'
 import { createChildAbortController } from '../../utils/abortController.js'
 import { count } from '../../utils/array.js'
 import { getGlobalConfig } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { errorMessage } from '../../utils/errors.js'
 import {
   type FileStateCache,
@@ -29,17 +29,17 @@ import {
   type CacheSafeParams,
   createCacheSafeParams,
   runForkedAgent,
-} from '../../services/agent/forkedAgent.js'
+} from '../agent/forkedAgent.js'
 import { formatDuration, formatNumber } from '../../utils/format.js'
 import type { REPLHookContext } from '../hooks/postSamplingHooks.js'
-import { logError } from '../../services/infra/log.js'
-import type { SetAppState } from '../../services/input/messageQueueManager.js'
+import { logError } from '../infra/log.js'
+import type { SetAppState } from '../input/messageQueueManager.js'
 import { createSystemMessage, createUserMessage } from '../messages/constructors.js'
 import { INTERRUPT_MESSAGE, INTERRUPT_MESSAGE_FOR_TOOL_USE } from '../messages/constants.js'
 import { getZyTempDir } from '../permissions/scratchpadStorage.js'
 import { extractReadFilesFromMessages } from '../query/queryHelpers.js'
-import { getTranscriptPath } from '../sessionStorage.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { getTranscriptPath } from '../session-storage/paths.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

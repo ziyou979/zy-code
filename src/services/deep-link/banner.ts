@@ -15,9 +15,10 @@
 import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
-import { formatNumber, formatRelativeTimeAgo } from '../../utils/format.js'
+import { formatNumber } from '../../utils/format.js'
+import { formatRelativeTimeAgo } from '../../i18n/format.js'
 import { getCommonDir } from '../git/gitFilesystem.js'
-import { getGitDir } from '../../services/infra/git.js'
+import { getGitDir } from '../infra/git.js'
 
 const STALE_FETCH_WARN_MS = 7 * 24 * 60 * 60 * 1000
 

@@ -1,4 +1,4 @@
-import { getSdkAgentProgressSummariesEnabled } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSdkAgentProgressSummariesEnabled } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   OUTPUT_FILE_TAG,
   STATUS_TAG,
@@ -25,8 +25,8 @@ import {
 } from '../../services/task-runtime/framework.js'
 import { emitTaskProgress } from '../../services/task-runtime/taskProgress.js'
 import type { AppState } from '../../state/AppStateStore.js'
-import type { SetAppState, Task, TaskStateBase } from '../../tasks/task.js'
-import { createTaskStateBase } from '../../tasks/task.js'
+import type { SetAppState, Task, TaskStateBase } from '../task.js'
+import { createTaskStateBase } from '../task.js'
 import type { Tools } from '../../tools/tool.js'
 import { findToolByName } from '../../tools/tool.js'
 import type { AgentToolResult } from '../../tools/AgentTool/agentToolUtils.js'
@@ -38,7 +38,7 @@ import { createAbortController, createChildAbortController } from '../../utils/a
 import { registerCleanup } from '../../services/cleanup/cleanupRegistry.js'
 import { getToolSearchOrReadInfo } from '../../services/compact/collapseReadSearch.js'
 import { enqueuePendingNotification } from '../../services/input/messageQueueManager.js'
-import { getAgentTranscriptPath } from '../../services/sessionStorage.js'
+import { getAgentTranscriptPath } from '../../services/session-storage/paths.js'
 import type { TaskState } from '../types.js'
 export type ToolActivity = {
   toolName: string

@@ -8,7 +8,6 @@
   ],
   "scripts": {
     "build": "NODE_ENV=production bun run build.ts",
-    "build:cli": "NODE_ENV=production bun run build.ts",
     "start": "bun dist/cli.js",
     "dev": "bun --preload ./src/entrypoints/devPreload.ts --feature=TREE_SITTER_BASH --feature=DAEMON --feature=FORK_SUBAGENT --feature=REACTIVE_COMPACT --feature=TOKEN_BUDGET --feature=CONTEXT_COLLAPSE --feature=KAIROS --feature=AGENT_TRIGGERS --feature=MONITOR_TOOL --feature=BUILTIN_EXPLORE_PLAN_AGENTS --feature=VERIFICATION_AGENT --feature=WORKFLOW_SCRIPTS src/entrypoints/cli.tsx",
     "test": "NODE_ENV=test bun test",
@@ -19,7 +18,7 @@
     "lint:i18n": "bun scripts/lint-no-toplevel-i18n.ts",
     "lint:architecture": "bun scripts/lint-architecture.ts --baseline",
     "lint:locale": "bun scripts/lint-locale-consistency.ts",
-    "quality": "bun run format:check && bun run lint && bun run lint:i18n && bun run lint:architecture && bun tsc --noEmit && bun run test"
+    "quality": "bun run format:check && bun run lint && bun run lint:i18n && bun run lint:locale && bun run lint:architecture && bun tsc --noEmit && bun run test"
   },
   "dependencies": {
     "@alcalzone/ansi-tokenize": "^0.1.3",
@@ -81,7 +80,6 @@
     "proper-lockfile": "^4.1.2",
     "qrcode": "^1.5.4",
     "react": "^19.2.6",
-    "react-compiler-runtime": "^1.0.0",
     "react-devtools-core": "^7.0.1",
     "react-reconciler": "^0.33.0",
     "semver": "^7.7.4",

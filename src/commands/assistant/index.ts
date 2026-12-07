@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 import type { LocalCommandModule } from '../types.js'
 
 const command = {

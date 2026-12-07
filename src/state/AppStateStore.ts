@@ -1,5 +1,5 @@
-import type { Notification } from 'src/context/notifications.js'
-import type { TodoList } from 'src/services/todo/types.js'
+import type { Notification } from '../context/notifications.js'
+import type { TodoList } from '../services/todo/types.js'
 import type { Command } from '../commands/index.js'
 import type { ElicitationRequestEvent } from '../services/mcp/elicitationHandler.js'
 import type { MCPServerConnection, ServerResource } from '../services/mcp/types.js'
@@ -36,6 +36,14 @@ import { IDLE_SPECULATION_STATE, type SpeculationState } from './speculationStat
 
 export type FooterItem = 'tasks' | 'tmux' | 'bagel' | 'teams'
 
+type LspRecommendation = {
+  pluginId: string
+  pluginName: string
+  pluginDescription?: string
+  fileExtension: string
+  shownAt: number
+}
+
 export type AppState = DeepImmutable<{
   /** 只活到本次 Auto Mode 关闭；不进入 settings 或会话恢复文件。 */
   autoModeSessionGrant?: {
@@ -58,6 +66,7 @@ export type AppState = DeepImmutable<{
   verbose: boolean
   mainLoopModel: ModelSetting
   mainLoopModelForSession: ModelSetting
+  sessionModel?: import('../services/model/model.js').SessionModelSelection
   expandedView: 'none' | 'tasks' | 'teammates'
   isBriefOnly: boolean
   // 可选字段 - 仅在 ENABLE_AGENT_SWARMS 为 true 时存在（用于死代码消除）
@@ -79,6 +88,8 @@ export type AppState = DeepImmutable<{
   // 消费者读取此值而非重新调用 isAssistantMode()。
   kairosEnabled: boolean
 }> & {
+  // undefined 表示还可推荐，null 表示本次会话已经关闭过推荐。
+  lspRecommendation: Readonly<{ current?: LspRecommendation | null }>
   // 统一 task 状态 - 从 DeepImmutable 中排除，因为 TaskState 包含函数类型
   tasks: { [taskId: string]: TaskState }
   /** 当前动态 /loop 的唯一待唤醒项；新安排会原子替换旧项。 */

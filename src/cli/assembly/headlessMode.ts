@@ -7,8 +7,8 @@
 import { feature } from 'bun:bundle'
 import pickBy from 'lodash-es/pickBy.js'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { setSdkBetas } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setSessionPersistenceDisabled } from 'src/bootstrap/runtime/runtimeContext.js'
+import { setSdkBetas } from '../../bootstrap/runtime/runtimeContext.js'
+import { setSessionPersistenceDisabled } from '../../bootstrap/runtime/runtimeContext.js'
 import { startDeferredPrefetches } from '../bootstrap/prefetch.js'
 import { logSessionTelemetry } from '../bootstrap/telemetry.js'
 import { initializeTelemetryAfterTrust } from '../../entrypoints/init.js'
@@ -27,6 +27,7 @@ import { validateForceLoginOrg } from '../../services/auth/auth.js'
 import { filterAllowedSdkBetas } from '../../services/feature-flags/betas.js'
 import { logForDebugging, setHasFormattedOutput } from '../../services/infra/debug.js'
 import { resolveInitialEffortSetting } from '../../services/effort/effort.js'
+import { initializeSessionModel } from '../../services/model/sessionModel.js'
 import { isBareMode } from '../../services/infra/envUtils.js'
 import { applyConfigEnvironmentVariables } from '../../services/environment/managedEnv.js'
 import { checkAndDisableBypassPermissions } from '../../services/permissions/bypassPermissionPolicy.js'
@@ -201,7 +202,7 @@ export async function runHeadlessMode(params: HeadlessModeParams): Promise<void>
       tools: mcpTools,
     },
     toolPermissionContext,
-    effortValue: resolveInitialEffortSetting(options.effort),
+    ...initializeSessionModel(resolveInitialEffortSetting(options.effort)),
     // kairosEnabled 门控 executeForkedSlashCommand 中的异步 fire-and-forget 路径
     //（ProcessSlashCommand.tsx:132）和 AgentTool 的 shouldRunAsync。
     // REPL initialState 在约 3459 处设置此；无头默认为 false，
@@ -398,7 +399,7 @@ export async function runHeadlessMode(params: HeadlessModeParams): Promise<void>
   }
   logSessionTelemetry()
   profileCheckpoint('before_print_import')
-  const { runHeadless } = await import('src/cli/print.js')
+  const { runHeadless } = await import('../print.js')
   profileCheckpoint('after_print_import')
   void runHeadless(
     inputPrompt,
@@ -427,6 +428,7 @@ export async function runHeadlessMode(params: HeadlessModeParams): Promise<void>
       systemPrompt,
       appendSystemPrompt,
       userSpecifiedModel: effectiveModel,
+      effortOverride: options.effort !== undefined,
       fallbackModel: userSpecifiedFallbackModel,
       replayUserMessages: effectiveReplayUserMessages,
       includePartialMessages: effectiveIncludePartialMessages,

@@ -50,6 +50,7 @@ Tool 必须显式声明 `interactive`、`headless` 或 `internal` 档案：
 ## 导入与 LLM 类型
 
 - 相对路径必须带 `.js` 后缀。
+- 仓内模块使用规范相对路径。导入门禁检查 `src/...` 别名、路径中的 `/./` 和非标准后缀，包括动态导入和类型导入。
 - 业务 LLM 字段使用驼峰平铺形式，如 `inputTokens`、`outputTokens`、`stopReason`。
 - LLM 类型从 `src/types/llm.ts` 导入，禁止从 SDK 包直接导入。
 - snake_case 仅限 `conversions/*`、`bridge/inboundMessages.ts` 等适配边界。

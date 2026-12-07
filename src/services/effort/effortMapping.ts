@@ -1,5 +1,9 @@
 import { parseModelCapabilityEntry } from '../settings/localModelCapabilities.js'
-import type { PersistableEffortLevel } from './effortTypes.js'
+import {
+  hasExplicitThinkingEffortLevel,
+  type EffortLevel,
+  type PersistableEffortLevel,
+} from './effortTypes.js'
 
 /** 界面输入与文件复用同一档位 schema，并拒绝会被悄悄忽略的未映射强度。 */
 export function parseEffortMapping(
@@ -7,6 +11,20 @@ export function parseEffortMapping(
 ): { levels: PersistableEffortLevel[]; map?: Record<string, string> } | undefined {
   try {
     const input: unknown = JSON.parse(value)
+    // 先检查原始 levels，防止被 parseModelCapabilityEntry 静默归一从而放行冲突输入。
+    const rawLevels = Array.isArray(input)
+      ? input
+      : input && typeof input === 'object' && 'levels' in input && Array.isArray(input.levels)
+        ? input.levels
+        : undefined
+    if (
+      !rawLevels ||
+      !rawLevels.length ||
+      new Set(rawLevels).size !== rawLevels.length ||
+      (rawLevels.includes('on') && hasExplicitThinkingEffortLevel(rawLevels as EffortLevel[]))
+    ) {
+      return undefined
+    }
     const effort = parseModelCapabilityEntry({
       pattern: 'editor',
       capabilities: { thinking: { effort: input } },

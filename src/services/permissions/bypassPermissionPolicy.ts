@@ -9,9 +9,9 @@ import { gracefulShutdown } from '../../bootstrap/lifecycle/gracefulShutdown.js'
 import {
   checkSecurityRestrictionGate,
   checkStatsigFeatureGate_CACHED_MAY_BE_STALE,
-} from 'src/services/analytics/growthbook.js'
+} from '../analytics/growthbook.js'
 import { getInitialSettings } from '../settings/settings.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import { applyPermissionUpdate } from './permissionUpdate.js'
 
 const permLog = createDebugLog('bypass-permissions')

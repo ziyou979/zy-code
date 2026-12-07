@@ -70,6 +70,27 @@ afterEach(() => {
 })
 
 describe('lint-architecture', () => {
+  test('导入门禁检查别名、多行导入和相对路径中的冗余段', () => {
+    const fixture = createFixtureProject({
+      'src/services/importPaths.ts': [
+        "import 'src/services/target.js'",
+        "export * from '././target.js'",
+        "const deferred = import(\n  './deferred',\n)",
+        "type Target = typeof import('./target')",
+        "const valid = import('./target.js')",
+        'const comment = "import \'src/example.js\'"',
+      ].join('\n'),
+    })
+    const result = runLint(fixture.root, fixture.baselinePath, ['--write-baseline'])
+    expect(result.exitCode).toBe(0)
+    expect(result.stderr).toContain('导入应使用规范相对路径: src/services/target.js')
+    expect(result.stderr).toContain('导入应使用规范相对路径: ././target.js')
+    expect(result.stderr).toContain('相对导入缺少 .js 后缀: ./deferred')
+    expect(result.stderr).toContain('相对导入缺少 .js 后缀: ./target')
+    expect(result.stderr).not.toContain('src/example.js')
+    expect(result.stderr).not.toContain('缺少 .js 后缀: ./target.js')
+  })
+
   test('状态机 switch 不当作 UI 文案，普通 summary 字段仍被检查', () => {
     const fixture = createFixtureProject({
       'src/components/Workflow.tsx': [

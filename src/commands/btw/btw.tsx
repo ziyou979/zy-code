@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useInterval } from 'usehooks-ts'
-import type { CommandResultDisplay } from '../../commands/index.js'
+import type { CommandResultDisplay } from '../index.js'
 import { Markdown } from '../../components/Markdown.js'
 import { SpinnerGlyph } from '../../components/Spinner/SpinnerGlyph.js'
 import { DOWN_ARROW, UP_ARROW } from '../../constants/figures.js'

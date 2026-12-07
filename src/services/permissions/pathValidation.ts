@@ -1,15 +1,15 @@
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
-import { SandboxManager } from 'src/services/sandbox/sandboxAdapter.js'
-import { containsVulnerableUncPath } from 'src/shell-eval/shared/readOnlyCommandValidation.js'
+import { SandboxManager } from '../sandbox/sandboxAdapter.js'
+import { containsVulnerableUncPath } from '../../shell-eval/shared/readOnlyCommandValidation.js'
 import type { ToolPermissionContext } from '../../tools/tool.js'
 import type { PermissionDecisionReason } from '../../types/permissions.js'
 import {
   getFsImplementation,
   getPathsForPermissionCheck,
   safeResolvePath,
-} from '../../services/infra/fsOperations.js'
+} from '../infra/fsOperations.js'
 import { containsPathTraversal } from '../../utils/path.js'
 import { getPlatform } from '../shell/platform.js'
 import { checkPathSafetyForAutoEdit } from './autoEditPathSafety.js'

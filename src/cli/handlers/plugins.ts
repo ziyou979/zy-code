@@ -5,7 +5,7 @@
 /* eslint-disable custom-rules/no-process-exit -- CLI subcommand handlers intentionally exit */
 
 import { basename, dirname } from 'node:path'
-import { setUseCoworkPlugins } from 'src/bootstrap/runtime/runtimeContext.js'
+import { setUseCoworkPlugins } from '../../bootstrap/runtime/runtimeContext.js'
 import { CROSS, POINTER, TICK, WARNING } from '../../constants/figures.js'
 import { tSync } from '../../i18n/index.js'
 import {

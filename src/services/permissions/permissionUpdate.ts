@@ -6,13 +6,13 @@ import type {
   PermissionUpdate,
   PermissionUpdateDestination,
 } from '../../types/permissions.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const permLog = createDebugLog('permissions')
 
 import type { EditableSettingSource } from '../settings/constants.js'
 import { getSettingsForSource, updateSettingsForSource } from '../settings/settings.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { toPosixPath } from './internalPaths.js'
 import {
   permissionRuleValueFromString,

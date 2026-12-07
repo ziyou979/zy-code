@@ -1,4 +1,4 @@
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../i18n/index.js'
 import { Text } from '../ink/index.js'
 import { approveApiKeyFingerprint, rejectApiKeyFingerprint } from '../services/config/config.js'
 import { Select } from './CustomSelect/index.js'

@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { isFeedbackSurveyDisabled } from 'src/services/analytics/config.js'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
+import { isFeedbackSurveyDisabled } from '../../services/analytics/config.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../../services/analytics/index.js'
 import { isAutoMemoryEnabled } from '../../memdir/paths.js'
 import { isPolicyAllowed } from '../../services/policy-limits/index.js'
 import { logOTelEvent } from '../../services/telemetry/events.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import type { Message } from '../../types/message.js'
 import { getGlobalConfig, saveGlobalConfig } from '../../services/config/config.js'
 import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
 import { isAutoManagedMemoryFile } from '../../services/memory/memoryFileDetection.js'
-import {
-  extractTextContent,
-  getLastAssistantMessage,
-} from '../../services/messages/./predicates.js'
+import { extractTextContent, getLastAssistantMessage } from '../../services/messages/predicates.js'
 import { submitTranscriptShare } from './submitTranscriptShare.js'
 import type { TranscriptShareResponse } from './TranscriptSharePrompt.js'
 import { useSurveyState } from './useSurveyState.js'

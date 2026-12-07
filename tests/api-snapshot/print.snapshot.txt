@@ -20,7 +20,7 @@ export async function handleInitializeRequest(
     [key: string]: unknown
   },
   agents: AgentDefinition[],
-  _getAppState: () => AppState,
+  setAppState: (f: (prev: AppState) => AppState) => void,
 ): Promise<void> { ... }
 
 export async function handleMcpSetServers(
@@ -82,6 +82,7 @@ export async function runHeadless(
     systemPrompt: string | undefined
     appendSystemPrompt: string | undefined
     userSpecifiedModel: string | undefined
+    effortOverride?: boolean
     fallbackModel: string | undefined
     replayUserMessages: boolean | undefined
     includePartialMessages: boolean | undefined

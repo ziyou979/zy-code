@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import React, { useCallback, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../i18n/index.js'
 import type { ExitState } from '../hooks/useExitOnCtrlCDWithKeybindings.js'
 import { useTerminalSize } from '../hooks/useTerminalSize.js'
 import { setClipboard } from '../ink/termio/osc.js'

@@ -1,11 +1,11 @@
 import { realpath } from 'node:fs/promises'
-import { getOriginalCwd } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { getGlobalConfig, saveGlobalConfig } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { detectCurrentRepository, parseGitHubRepository } from '../git/detectRepository.js'
-import { pathExists } from '../../services/infra/file.js'
+import { pathExists } from '../infra/file.js'
 import { getRemoteUrlForDir } from '../git/gitFilesystem.js'
-import { findGitRoot } from '../../services/infra/git.js'
+import { findGitRoot } from '../infra/git.js'
 /**
  * Updates the GitHub repository path mapping in global config.
  * Called at startup (fire-and-forget) to track known local paths for repos.

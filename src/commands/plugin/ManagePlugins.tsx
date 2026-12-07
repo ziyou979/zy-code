@@ -91,10 +91,8 @@ import { plural } from '../../utils/stringUtils.js'
 import { formatErrorMessage, getErrorGuidance } from './PluginErrors.js'
 import { PluginOptionsDialog } from './PluginOptionsDialog.js'
 import { PluginOptionsFlow } from './PluginOptionsFlow.js'
-import type { ViewState as ParentViewState } from './types.js'
+import type { UnifiedInstalledItem, ViewState as ParentViewState } from './types.js'
 import { UnifiedInstalledCell } from './UnifiedInstalledCell.js'
-// @ts-expect-error
-import type { UnifiedInstalledItem } from './unifiedTypes.js'
 import { usePagination } from './usePagination.js'
 
 type Props = {

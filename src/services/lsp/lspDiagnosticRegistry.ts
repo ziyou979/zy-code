@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { LRUCache } from 'lru-cache'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { toError } from '../../utils/errors.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import type { DiagnosticFile } from '../diagnosticTracking.js'
 
 /**

@@ -7,8 +7,8 @@ import {
 } from '../../bootstrap/runtime/runtimeContext.js'
 import type { AgentId } from '../../types/ids.js'
 import { getCwd } from '../environment/cwd.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
-import { sanitizePath } from '../../utils/path.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
+import { sanitizePath } from './sessionStoragePortable.js'
 
 export function getProjectsDir(): string {
   return join(getZyConfigHomeDir(), 'projects')

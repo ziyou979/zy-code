@@ -3,8 +3,8 @@ import { type ReactNode, useCallback, useState } from 'react'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { useSetAppState } from 'src/state/AppState.js'
+} from '../../../../services/analytics/index.js'
+import { useSetAppState } from '../../../../state/AppState.js'
 import { tSync } from '../../../../i18n/index.js'
 import type { Tools } from '../../../../tools/tool.js'
 import type { AgentDefinition } from '../../../../tools/AgentTool/loadAgentsDir.js'

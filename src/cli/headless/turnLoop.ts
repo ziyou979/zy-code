@@ -1,53 +1,53 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { feature } from 'bun:bundle'
-import { StructuredIO } from 'src/cli/structuredIO.js'
-import type { ThinkingConfig } from 'src/services/messages/thinking.js'
+import { StructuredIO } from '../structuredIO.js'
+import type { ThinkingConfig } from '../../services/messages/thinking.js'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { logEvent } from 'src/services/analytics/index.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import type { Tools, ToolUseContext } from 'src/tools/tool.js'
-import type { QueuedCommand } from 'src/types/textInputTypes.js'
-import { dequeue, enqueue, peek } from 'src/services/input/messageQueueManager.js'
-import { notifyCommandLifecycle } from 'src/services/hooks/commandLifecycle.js'
-import { notifySessionStateChanged } from 'src/services/session-state/sessionState.js'
-import { getInMemoryErrors, logError } from 'src/services/infra/log.js'
-import { EMPTY_USAGE } from 'src/services/api/logging.js'
-import { ask } from 'src/query/queryEngine.js'
+import { logEvent } from '../../services/analytics/index.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import type { Tools, ToolUseContext } from '../../tools/tool.js'
+import type { QueuedCommand } from '../../types/textInputTypes.js'
+import { dequeue, enqueue, peek } from '../../services/input/messageQueueManager.js'
+import { notifyCommandLifecycle } from '../../services/hooks/commandLifecycle.js'
+import { notifySessionStateChanged } from '../../services/session-state/sessionState.js'
+import { getInMemoryErrors, logError } from '../../services/infra/log.js'
+import { EMPTY_USAGE } from '../../services/api/logging.js'
+import { ask } from '../../query/queryEngine.js'
 import {
   createFileStateCacheWithSizeLimit,
   mergeFileStateCaches,
-} from 'src/services/file-persistence/fileStateCache.js'
-import { extractReadFilesFromMessages } from 'src/services/query/queryHelpers.js'
-import { finalizePendingAsyncHooks } from 'src/services/hooks/asyncHookRegistry.js'
-import { gracefulShutdownSync, isShuttingDown } from 'src/bootstrap/lifecycle/gracefulShutdown.js'
-import { createIdleTimeoutManager } from 'src/services/session/idleTimeout.js'
-import type { WireStatus, WireUserMessageReplay } from 'src/types/index.js'
-import type { StdoutMessage } from 'src/types/wire/control.js'
+} from '../../services/file-persistence/fileStateCache.js'
+import { extractReadFilesFromMessages } from '../../services/query/queryHelpers.js'
+import { finalizePendingAsyncHooks } from '../../services/hooks/asyncHookRegistry.js'
+import { gracefulShutdownSync, isShuttingDown } from '../../bootstrap/lifecycle/gracefulShutdown.js'
+import { createIdleTimeoutManager } from '../../services/session/idleTimeout.js'
+import type { WireStatus, WireUserMessageReplay } from '../../types/index.js'
+import type { StdoutMessage } from '../../types/wire/control.js'
 import { cwd } from 'node:process'
-import type { CanUseToolFn } from 'src/hooks/useCanUseTool.js'
-import { createAbortController } from 'src/utils/abortController.js'
-import { TEAMMATE_MESSAGE_TAG } from 'src/constants/xml.js'
+import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
+import { createAbortController } from '../../utils/abortController.js'
+import { TEAMMATE_MESSAGE_TAG } from '../../constants/xml.js'
 import {
   tryGenerateSuggestion,
   logSuggestionOutcome,
   logSuggestionSuppressed,
   type PromptVariant,
-} from 'src/services/prompt-suggestion/promptSuggestion.js'
-import { getLastCacheSafeParams } from 'src/services/agent/forkedAgent.js'
-import { getInitJsonSchema } from 'src/bootstrap/runtime/runtimeContext.js'
-import { statusListeners, type ZyAILimits } from 'src/services/zyAiLimits.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { runWithWorkload } from 'src/services/swarm/workloadContext.js'
+} from '../../services/prompt-suggestion/promptSuggestion.js'
+import { getLastCacheSafeParams } from '../../services/agent/forkedAgent.js'
+import { getInitJsonSchema } from '../../bootstrap/runtime/runtimeContext.js'
+import { statusListeners, type ZyAILimits } from '../../services/zyAiLimits.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { runWithWorkload } from '../../services/swarm/workloadContext.js'
 import type { UUID } from 'node:crypto'
 import { randomUUID } from 'node:crypto'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { AppState } from '../../state/AppStateStore.js'
 import {
   headlessProfilerStartTurn,
   headlessProfilerCheckpoint,
   headlessProfilerMemorySample,
   logHeadlessProfilerTurn,
-} from 'src/services/analytics/headlessProfiler.js'
-import { startQueryProfile, logQueryProfileReport } from 'src/services/query/queryProfiler.js'
+} from '../../services/analytics/headlessProfiler.js'
+import { startQueryProfile, logQueryProfileReport } from '../../services/query/queryProfiler.js'
 import { isEnvDefinedFalsy } from '../../services/infra/envUtils.js'
 import {
   isTeamLead,
@@ -424,7 +424,9 @@ export async function runTurnLoop(deps: TurnLoopDeps): Promise<void> {
             maxBudgetUsd: options.maxBudgetUsd,
             taskBudget: options.taskBudget,
             canUseTool,
-            userSpecifiedModel: loopState.activeUserSpecifiedModel,
+            userSpecifiedModel: getAppState().sessionModel
+              ? undefined
+              : loopState.activeUserSpecifiedModel,
             fallbackModel: options.fallbackModel,
             jsonSchema: getInitJsonSchema() ?? options.jsonSchema,
             mutableMessages: session.messages,

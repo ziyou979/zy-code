@@ -5,19 +5,19 @@ import chalk from 'chalk'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { getCwd } from 'src/services/environment/cwd.js'
-import { checkForReleaseNotes } from 'src/services/release-notes/releaseNotes.js'
-import { setCwd } from 'src/services/shell/shell.js'
-import { initSinks } from 'src/services/telemetry/sinks.js'
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../services/analytics/index.js'
+import { getCwd } from '../services/environment/cwd.js'
+import { checkForReleaseNotes } from '../services/release-notes/releaseNotes.js'
+import { setCwd } from '../services/shell/shell.js'
+import { initSinks } from '../services/telemetry/sinks.js'
+import { getIsNonInteractiveSession } from './runtime/runtimeContext.js'
 import {
   getProjectRoot,
   getSessionId,
   setOriginalCwd,
   setProjectRoot,
   switchSession,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from './runtime/runtimeContext.js'
 import { getCommands } from '../commands/index.js'
 import { tSync } from '../i18n/index.js'
 import { lockCurrentVersion } from '../services/native-installer/index.js'
@@ -39,13 +39,13 @@ import {
   captureHooksConfigSnapshot,
   updateHooksConfigSnapshot,
 } from '../services/hooks/hooksConfigSnapshot.js'
-import { hasWorktreeCreateHook } from '../services/hooks.js'
+import { hasWorktreeCreateHook } from '../services/hooks/executors/worktree.js'
 import { checkAndRestoreITerm2Backup } from '../services/shell/iTermBackup.js'
 import { logError } from '../services/infra/log.js'
 import { getRecentActivity } from '../services/branding/logoUtils.js'
 import type { PermissionMode } from '../services/permissions/permissionMode.js'
 import { getPlanSlug } from '../services/plans/plans.js'
-import { saveWorktreeState } from '../services/sessionStorage.js'
+import { saveWorktreeState } from '../services/session-storage/sessionMetadata.js'
 import { profileCheckpoint } from '../services/telemetry/startupProfiler.js'
 import {
   createTmuxSessionForWorktree,
@@ -63,7 +63,6 @@ export async function setup(
   tmuxEnabled: boolean,
   customSessionId?: string | null,
   worktreePRNumber?: number,
-  messagingSocketPath?: string,
 ): Promise<void> {
   logForDiagnosticsNoPII('info', 'setup_started')
 
@@ -80,29 +79,7 @@ export async function setup(
     switchSession(asSessionId(customSessionId))
   }
 
-  // --bare / SIMPLE：跳过 UDS 消息服务和队友快照。
-  // 脚本化调用不接收注入消息，也不使用 swarm 队友。
-  // 显式指定 --messaging-socket-path 是逃生通道（按 #23222 门控模式）。
-  if (!isBareMode() || messagingSocketPath !== undefined) {
-    // 启动 UDS 消息服务（仅 Mac/Linux）。
-    // 对 ants 默认启用 — 如果未传入 --messaging-socket-path，
-    // 则在 tmpdir 中创建 socket。使用 await 确保服务已绑定且
-    // $ZY_CODE_MESSAGING_SOCKET 已导出，然后任何 hook
-    // （特别是 SessionStart）才能派生并快照 process.env。
-    if (feature('UDS_INBOX')) {
-      const m = await import('../services/bridge/udsMessaging.js')
-      const udsMessaging = m as unknown as {
-        startUdsMessaging: (socketPath: string, options: { isExplicit: boolean }) => Promise<void>
-        getDefaultUdsSocketPath: () => string
-      }
-      await udsMessaging.startUdsMessaging(
-        messagingSocketPath ?? udsMessaging.getDefaultUdsSocketPath(),
-        { isExplicit: messagingSocketPath !== undefined },
-      )
-    }
-  }
-
-  // 队友快照 — 仅 SIMPLE 门控（无逃生通道，bare 模式不使用 swarm）
+  // bare 模式跳过 swarm 队友快照。
   if (!isBareMode() && isAgentSwarmsEnabled()) {
     const { captureTeammateModeSnapshot } = await import(
       '../services/swarm/backends/teammateModeSnapshot.js'
@@ -272,10 +249,6 @@ export async function setup(
 
   // 后台任务 - 仅注册首次查询前必须完成的关键任务
   logForDiagnosticsNoPII('info', 'setup_background_jobs_starting')
-  // 内置 skills/plugins 在 main.tsx 中注册，先于并行的
-  // getCommands() 启动 — 详见该处注释。已从 setup() 中移出，因为
-  // 上方的 await 点（startUdsMessaging，约 20ms）导致 getCommands()
-  // 抢先执行并缓存了空的 bundledSkills 列表。
   if (!isBareMode()) {
     initSessionMemory() // 同步操作 - 注册 hook，门控检查延迟执行
     if (feature('CONTEXT_COLLAPSE')) {

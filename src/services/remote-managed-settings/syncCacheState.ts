@@ -20,12 +20,12 @@
  */
 
 import { join } from 'node:path'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { readFileSync } from '../file-persistence/fileRead.js'
-import { stripBOM } from '../file-persistence/jsonRead.js'
+import { stripBOM } from '../../utils/json.js'
 import { resetSettingsCache } from '../settings/settingsCache.js'
 import type { SettingsJson } from '../settings/types.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { jsonParse } from '../infra/slowOperations.js'
 
 const SETTINGS_FILENAME = 'remote-settings.json'
 

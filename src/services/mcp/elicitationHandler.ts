@@ -9,10 +9,10 @@ import type { AppState } from '../../state/AppStateStore.js'
 import {
   executeElicitationHooks,
   executeElicitationResultHooks,
-  executeNotificationHooks,
-} from '../hooks.js'
-import { logMCPDebug, logMCPError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+} from '../hooks/executors/elicitation.js'
+import { executeNotificationHooks } from '../hooks/executors/notification.js'
+import { logMCPDebug, logMCPError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

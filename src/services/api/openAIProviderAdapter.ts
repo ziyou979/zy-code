@@ -17,8 +17,8 @@ import type {
   StreamResult,
   ToolDefinition,
 } from '../../types/llm.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { createDebugLog } from '../infra/debug.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { countTokensWithAdapter } from './shared/countTokens.js'
 import { getOpenAIClient } from './client.js'
 import {

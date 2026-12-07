@@ -3,8 +3,8 @@ import memoize from 'lodash-es/memoize.js'
 import { tSync } from '../../i18n/index.js'
 import { getCurrentProjectConfig, saveCurrentProjectConfig } from '../config/config.js'
 import { getCwd } from '../environment/cwd.js'
-import { isDirEmpty } from '../../services/infra/file.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { isDirEmpty } from '../infra/file.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 
 export type Step = {
   key: string

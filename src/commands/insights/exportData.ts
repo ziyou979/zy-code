@@ -1,14 +1,14 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type Dirent } from 'node:fs'
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 import type { LogOption } from '../../types/logs.js'
 import { getZyConfigHomeDir, isInternalBuild } from '../../services/infra/envUtils.js'
+import { getProjectsDir } from '../../services/session-storage/paths.js'
 import {
-  getProjectsDir,
   getSessionFilesWithMtime,
   loadAllLogsFromSessionFile,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/logLoading.js'
 import { jsonStringify } from '../../services/infra/slowOperations.js'
 import {
   AggregatedData,

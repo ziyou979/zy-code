@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path'
 import { getCwd } from '../environment/cwd.js'
 import { getErrnoCode } from '../../utils/errors.js'
 import { execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { dirIsInGitRepo } from '../../services/infra/git.js'
-import { logError } from '../../services/infra/log.js'
+import { dirIsInGitRepo } from '../infra/git.js'
+import { logError } from '../infra/log.js'
 
 /**
  * Checks if a path is ignored by git (via `git check-ignore`).

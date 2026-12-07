@@ -11,9 +11,9 @@
  */
 import { join } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
-import { getPlatform } from 'src/services/shell/platform.js'
+import { getPlatform } from '../shell/platform.js'
 import type { PluginError } from '../plugins/types.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import { getPluginMcpServers } from '../plugins/mcpPluginIntegration.js'
 import { loadAllPluginsCacheOnly } from '../plugins/pluginLoader.js'
 import { isRestrictedToPluginOnly } from '../settings/pluginOnlyPolicy.js'

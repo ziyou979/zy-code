@@ -1,9 +1,9 @@
 import type { Attributes } from '@opentelemetry/api'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { getOauthAccountInfo } from '../auth/auth.js'
 import { getOrCreateUserID } from '../config/config.js'
 import { envDynamic } from '../environment/envDynamic.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { toTaggedId } from '../api/taggedId.js'
 
 // metrics 基数的默认配置

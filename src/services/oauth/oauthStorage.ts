@@ -22,7 +22,7 @@ import {
   setAuthConfigOAuth,
   type AuthOAuthCredentials,
 } from '../auth/authConfig.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

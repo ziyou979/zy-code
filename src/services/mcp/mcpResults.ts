@@ -1,23 +1,23 @@
 import type { PromptMessage, ResourceLink } from '@modelcontextprotocol/sdk/types.js'
 import type { ContentBlock, ImageSource } from '../../types/llm.js'
-import { isEnvDefinedFalsy } from '../../services/infra/envUtils.js'
+import { isEnvDefinedFalsy } from '../infra/envUtils.js'
 import { TelemetrySafeError_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../../utils/errors.js'
 import { maybeResizeAndDownsampleImageBuffer } from '../attachments/imageResizer.js'
-import { logMCPError } from '../../services/infra/log.js'
+import { logMCPError } from '../infra/log.js'
 import {
   getBinaryBlobSavedMessage,
   getFormatDescription,
   getLargeOutputInstructions,
   persistBinaryContent,
-} from '../mcp/mcpOutputStorage.js'
+} from './mcpOutputStorage.js'
 import {
   getContentSizeEstimate,
   type MCPToolResult,
   mcpContentNeedsTruncation,
   truncateMcpContentIfNeeded,
-} from '../mcp/mcpValidation.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
-import { isPersistError, persistToolResult } from '../../services/mcp/toolResultStorage.js'
+} from './mcpValidation.js'
+import { jsonStringify } from '../infra/slowOperations.js'
+import { isPersistError, persistToolResult } from './toolResultStorage.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

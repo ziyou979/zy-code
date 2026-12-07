@@ -1,18 +1,18 @@
 import { feature } from 'bun:bundle'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getDumpPromptsPath } from 'src/services/api/dumpPrompts.js'
-import { getGlobalConfig, saveGlobalConfig } from 'src/services/config/config.js'
-import { getDebugLogPath, isDebugMode, isDebugToStdErr } from 'src/services/infra/debug.js'
-import { isEnvTruthy } from 'src/services/infra/envUtils.js'
-import { getInitialSettings } from 'src/services/settings/settings.js'
+import { getDumpPromptsPath } from '../../services/api/dumpPrompts.js'
+import { getGlobalConfig, saveGlobalConfig } from '../../services/config/config.js'
+import { getDebugLogPath, isDebugMode, isDebugToStdErr } from '../../services/infra/debug.js'
+import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { getInitialSettings } from '../../services/settings/settings.js'
 import {
   getStartupPerfLogPath,
   isDetailedProfilingEnabled,
-} from 'src/services/telemetry/startupProfiler.js'
-import { resolveThemeSetting } from 'src/services/environment/systemTheme.js'
+} from '../../services/telemetry/startupProfiler.js'
+import { resolveThemeSetting } from '../../services/environment/systemTheme.js'
 import { useTerminalSize } from '../../hooks/useTerminalSize.js'
 import { tSync } from '../../i18n/index.js'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { Box, color, Text } from '../../ink/index.js'
 import {
   getSteps,
@@ -63,7 +63,7 @@ const ChannelsNoticeModule =
     : null
 
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { SandboxManager } from 'src/services/sandbox/sandboxAdapter.js'
+import { SandboxManager } from '../../services/sandbox/sandboxAdapter.js'
 import { useMainLoopModel } from '../../hooks/useMainLoopModel.js'
 import { renderModelSetting } from '../../services/model/model.js'
 import { useAppState } from '../../state/AppState.js'

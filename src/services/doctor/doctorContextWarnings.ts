@@ -1,5 +1,5 @@
-import { getMainLoopModel } from 'src/services/model/model.js'
-import { SandboxManager } from 'src/services/sandbox/sandboxAdapter.js'
+import { getMainLoopModel } from '../model/model.js'
+import { SandboxManager } from '../sandbox/sandboxAdapter.js'
 import { roughTokenCountEstimation } from '../tokenEstimation.js'
 import type { Tool, ToolPermissionContext } from '../../tools/tool.js'
 import type { AgentDefinitionsResult } from '../../tools/AgentTool/loadAgentsDir.js'
@@ -7,8 +7,8 @@ import {
   getLargeMemoryFiles,
   getMemoryFiles,
   MAX_MEMORY_CHARACTER_COUNT,
-} from '../../services/memory/agentsMd.js'
-import { countMcpToolTokens } from '../../services/compact/analyzeContext.js'
+} from '../memory/agentsMd.js'
+import { countMcpToolTokens } from '../compact/analyzeContext.js'
 import { permissionRuleValueToString } from '../permissions/permissionRuleParser.js'
 import { detectUnreachableRules } from '../permissions/shadowedRuleDetection.js'
 import {

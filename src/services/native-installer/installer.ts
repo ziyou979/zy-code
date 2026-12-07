@@ -32,20 +32,20 @@ import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../analytics/index.js'
 import { getMaxVersion, shouldSkipVersion } from '../updater/autoUpdater.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
 import { getGlobalConfig, saveGlobalConfig } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { getCurrentInstallationType } from '../doctor/doctorDiagnostic.js'
 import { env } from '../environment/env.js'
 import { envDynamic } from '../environment/envDynamic.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { errorMessage, getErrnoCode, isENOENT, toError } from '../../utils/errors.js'
 import { execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getShellType } from '../native-installer/localInstaller.js'
+import { getShellType } from './localInstaller.js'
 import * as lockfile from '../file-persistence/lockfile.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { gt, gte } from '../../utils/semver.js'
 import {
   filterZyAliases,

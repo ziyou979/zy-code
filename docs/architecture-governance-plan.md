@@ -25,6 +25,37 @@
 `featureMacro` 111。`as any` 仍为 746 处，其中 714 处位于非适配层。P8 当时的完整测试、
 构建与启动结果仍保留在本阶段执行记录中。
 
+## 后续职责复审（2026-11-29）
+
+本轮门禁仍有 430 条硬编码文案检查项，以及 27 处 `as any`，其中 20 处位于 SDK 转换，7 处位于生成代码。收口后的基线仅保留与当前源码匹配的既有条目。新会话和恢复会话使用同一生命周期信号重置共享的推荐与临时授权状态，更新 PID 登记。
+
+本次复审覆盖架构门禁列出的 27 个大文件。保留生命周期或数据布局高度耦合的实现。只有独立职责能使用少量稳定入口验证时，才安排拆分。
+
+| 模块 | 职责与结论 |
+|---|---|
+| `cli/print.ts` | 已有独立的控制、轮次和 MCP 循环。下一处可提取的是恢复与分叉的会话准备，先用 stream-json golden 固定事件顺序。 |
+| `commands/plugin/ManagePlugins.tsx` | 保留交互视图和选择状态。已安装插件与 MCP 条目的分组排序可独立测试，适合提取为纯数据投影。 |
+| `components/Settings/Config.tsx` | 设置提交和 Esc 回滚共用原值。先按设置领域提取行定义，回滚与提交统一留在页面。 |
+| `hooks/useTypeahead.tsx` | 键盘状态机和插入行为共用选区。独立候选是无 UI 的建议排序和分组，状态机保留在 hook 内。 |
+| `i18n/locales/en/misc.ts`、`i18n/locales/zh-CN/misc.ts` | 纯翻译资源。领域需要独立维护时同步迁移双语键和聚合入口，插件、沙箱等键按实际消费方原样保留。 |
+| `ink/ink.tsx` | 保留终端输入、渲染、光标和退出的生命周期所有权。可单独验证的终端能力识别已有独立模块。 |
+| `ink/renderNodeToOutput.ts` | 渲染遍历、滚动提示和布局变化共用同一帧。保持帧内状态一致，已有渲染和滚动回归负责边界验证。 |
+| `ink/screen.ts` | 屏幕缓冲、样式和字符池受同一数据布局约束。保留原地读写和回收顺序，拆分需先验证性能与池生命周期。 |
+| `native-ts/yoga-layout/index.ts` | 保留独立的纯 TypeScript 布局实现。修改需验证布局兼容性与性能。 |
+| `services/compact/compact.ts` | 保留压缩事务与重试控制。消息保留区间已可独立测试，后续可按边界计算职责提取。 |
+| `services/config/config.ts` | 配置加载、缓存与写入共同保护变更一致性。纯配置默认值和类型有独立边界，落盘与缓存失效在同一领域维护。 |
+| `services/native-installer/installer.ts` | 安装、版本锁、原子切换和回滚共用生命周期。平台路径推导可独立审查，保留安装事务边界。 |
+| `services/plugins/schemas.ts` | 插件 manifest、marketplace 来源和安装记录均有单独验证入口。可按三类数据模型拆分并保持 schema 输出。 |
+| `services/session-storage/logLoading.ts` | 区分字节扫描、消息链修复与会话发现。已有大日志链路测试，适合先提取字节扫描，保持旧格式恢复行为。 |
+| `services/swarm/inProcessRunner.ts` | 保留队友从启动到退出的状态机。任务领取和消息通知可独立验证，取消与清理仍由运行器统一负责。 |
+| `shell-eval/bash/ast.ts`、`shell-eval/bash/bashParser.ts` | 解析与语义层已分开。保留 AST 遍历约定，修改先以现有语料验证输出一致性。 |
+| `shell-eval/powershell/parser.ts` | 子进程调用与 AST 适配是候选边界。拆前固定超时、编码和异常返回合同。 |
+| `shell-eval/shared/readOnlyCommandValidation.ts` | 工具规则表与验证算法可分离。新增规则时优先在现有测试中核对允许与拒绝案例。 |
+| `terminal-ui/cursor.ts` | 光标移动与文本编辑保持同一坐标表示。剪切历史和粘贴轮换有独立生命周期，可作为下一模块。 |
+| `tools/AgentTool/AgentTool.tsx` | 保留权限、工具集与运行方式选择的入口。异步运行和完成通知已有可测边界，继续通过现有运行器收敛。 |
+| `tools/BashTool/bashPermissions.ts`、`tools/BashTool/readOnlyValidation.ts` | 权限决策与只读判定已有明确边界。保留多阶段决策优先级，候选提取限于纯规则和文本规范化。 |
+| `tools/PowerShellTool/pathValidation.ts`、`tools/PowerShellTool/powershellPermissions.ts`、`tools/PowerShellTool/readOnlyValidation.ts` | 路径约束、权限编排、cmdlet 规则各自独立。规则表可单独维护，判定顺序与现有失败处理由回归测试约束。 |
+
 ## 一、执行目标
 
 完成后应满足：
@@ -136,8 +167,8 @@ bun test
 
 1. 删除“本项目未配置测试运行器”。
 2. 明确测试命令是 `bun test`。
-3. 更新 `utils/sessionStorage.ts` 描述：它目前是兼容入口，不再是 5,000 行实现。
-4. 更新 `utils/hooks` 描述，明确其中大部分是迁移期转发。
+3. 更新会话存储说明，正式实现在 `src/services/session-storage/`，迁移期兼容入口已移除。
+4. 更新 hooks 说明，业务执行位于 `src/services/hooks/`，React hooks 位于 `src/hooks/`。
 5. 增加“正式路径与兼容路径”章节。
 6. 增加目录和文件命名规则。
 7. 明确 Tool 不再统一强制三文件，而是按工具档案分类。

@@ -1,3 +1,4 @@
+import { tSync } from '../../i18n/index.js'
 import { Box, Text } from '../../ink/index.js'
 import type { SandboxDependencyCheck } from '../../services/sandbox/sandboxAdapter.js'
 import { getPlatform } from '../../services/shell/platform.js'
@@ -21,7 +22,8 @@ export function SandboxDependenciesTab({ depCheck }: Props) {
       {isMac && (
         <Box flexDirection="column">
           <Text>
-            seatbelt: <Text color="success">built-in (macOS)</Text>
+            {tSync('sandbox.dependency.seatbelt')}
+            <Text color="success">{tSync('sandbox.dependency.builtin')}</Text>
           </Text>
         </Box>
       )}
@@ -29,17 +31,17 @@ export function SandboxDependenciesTab({ depCheck }: Props) {
         <Box flexDirection="column">
           {
             <Text>
-              ripgrep (rg):{' '}
+              {tSync('sandbox.dependency.ripgrep')}
               {rgMissing ? (
-                <Text color="error">not found</Text>
+                <Text color="error">{tSync('sandbox.dependency.notFound')}</Text>
               ) : (
-                <Text color="success">found</Text>
+                <Text color="success">{tSync('sandbox.dependency.found')}</Text>
               )}
             </Text>
           }
           {rgMissing && (
             <Text dimColor={true}>
-              {'  '}· {rgInstallHint}
+              {tSync('sandbox.dependency.installHint', { command: rgInstallHint })}
             </Text>
           )}
         </Box>
@@ -48,46 +50,62 @@ export function SandboxDependenciesTab({ depCheck }: Props) {
         <>
           <Box flexDirection="column">
             <Text>
-              bubblewrap (bwrap):{' '}
+              {tSync('sandbox.dependency.bubblewrap')}
               {bwrapMissing ? (
-                <Text color="error">not installed</Text>
+                <Text color="error">{tSync('sandbox.dependency.notInstalled')}</Text>
               ) : (
-                <Text color="success">installed</Text>
+                <Text color="success">{tSync('sandbox.dependency.installed')}</Text>
               )}
             </Text>
-            {bwrapMissing && <Text dimColor={true}>{'  '}· apt install bubblewrap</Text>}
+            {bwrapMissing && (
+              <Text dimColor={true}>
+                {tSync('sandbox.dependency.installHint', { command: 'apt install bubblewrap' })}
+              </Text>
+            )}
           </Box>
           <Box flexDirection="column">
             <Text>
-              socat:{' '}
+              {tSync('sandbox.dependency.socat')}
               {socatMissing ? (
-                <Text color="error">not installed</Text>
+                <Text color="error">{tSync('sandbox.dependency.notInstalled')}</Text>
               ) : (
-                <Text color="success">installed</Text>
+                <Text color="success">{tSync('sandbox.dependency.installed')}</Text>
               )}
             </Text>
-            {socatMissing && <Text dimColor={true}>{'  '}· apt install socat</Text>}
+            {socatMissing && (
+              <Text dimColor={true}>
+                {tSync('sandbox.dependency.installHint', { command: 'apt install socat' })}
+              </Text>
+            )}
           </Box>
           <Box flexDirection="column">
             <Text>
-              seccomp filter:{' '}
+              {tSync('sandbox.dependency.seccomp')}
               {seccompMissing ? (
-                <Text color="warning">not installed</Text>
+                <Text color="warning">{tSync('sandbox.dependency.notInstalled')}</Text>
               ) : (
-                <Text color="success">installed</Text>
+                <Text color="success">{tSync('sandbox.dependency.installed')}</Text>
               )}
               {seccompMissing && (
-                <Text dimColor={true}> (required to block unix domain sockets)</Text>
+                <Text dimColor={true}>{tSync('sandbox.dependency.seccompRequired')}</Text>
               )}
             </Text>
             {seccompMissing && (
               <Box flexDirection="column">
-                <Text dimColor={true}>{'  '}· npm install -g @anthropic-ai/sandbox-runtime</Text>
                 <Text dimColor={true}>
-                  {'  '}· or copy vendor/seccomp/* from sandbox-runtime and set
+                  {tSync('sandbox.dependency.installHint', {
+                    command: 'npm install -g @anthropic-ai/sandbox-runtime',
+                  })}
                 </Text>
                 <Text dimColor={true}>
-                  {'    '}sandbox.seccomp.bpfPath and applyPath in settings.json
+                  {'  '}· {tSync('sandbox.dependency.copySeccomp', { path: 'vendor/seccomp/*' })}
+                </Text>
+                <Text dimColor={true}>
+                  {'    '}
+                  {tSync('sandbox.dependency.configureSeccomp', {
+                    bpfPath: 'sandbox.seccomp.bpfPath',
+                    applyPath: 'applyPath',
+                  })}
                 </Text>
               </Box>
             )}

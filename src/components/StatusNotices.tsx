@@ -4,7 +4,7 @@ import { Box } from '../ink/index.js'
 import type { AgentDefinitionsResult } from '../tools/AgentTool/loadAgentsDir.js'
 import { getMemoryFiles } from '../services/memory/agentsMd.js'
 import { getGlobalConfig } from '../services/config/config.js'
-import { getActiveNotices } from '../components/Runtime/StatusNoticeDefinitions.js'
+import { getActiveNotices } from './Runtime/StatusNoticeDefinitions.js'
 
 type Props = {
   agentDefinitions?: AgentDefinitionsResult

@@ -1,4 +1,4 @@
-import type { DeepImmutable } from 'src/types/utils.js'
+import type { DeepImmutable } from '../../types/utils.js'
 import { useElapsedTime } from '../../hooks/useElapsedTime.js'
 import { tSync } from '../../i18n/index.js'
 import { Box, Text, useTheme } from '../../ink/index.js'

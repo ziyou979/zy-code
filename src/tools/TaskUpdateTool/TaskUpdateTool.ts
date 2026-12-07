@@ -1,9 +1,10 @@
 import { feature } from 'bun:bundle'
 import { z } from 'zod/v4'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
-import { executeTaskCompletedHooks, getTaskCompletedHookMessage } from '../../services/hooks.js'
+import { executeTaskCompletedHooks } from '../../services/hooks/executors/teammate.js'
+import { getTaskCompletedHookMessage } from '../../services/hooks/messages.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import {
   blockTask,

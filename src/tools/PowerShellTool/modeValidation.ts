@@ -12,8 +12,8 @@ import {
   getPipelineSegments,
   PS_TOKENIZER_DASH_CHARS,
 } from '../../shell-eval/powershell/parser.js'
-import type { ToolPermissionContext } from '../../tools/tool.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import type { ToolPermissionContext } from '../tool.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import {
   argLeaksValue,
   isAllowlistedPipelineTail,

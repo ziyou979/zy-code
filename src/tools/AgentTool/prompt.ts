@@ -4,7 +4,7 @@ import { isEnvDefinedFalsy, isEnvTruthy } from '../../services/infra/envUtils.js
 import { isTeammate } from '../../services/swarm/teammate.js'
 import { isInProcessTeammate } from '../../services/swarm/teammateContext.js'
 import { tSync } from '../../i18n/index.js'
-import { FILE_READ_TOOL_NAME } from '../FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../FileReadTool/toolName.js'
 import { FILE_WRITE_TOOL_NAME } from '../FileWriteTool/prompt.js'
 import { GLOB_TOOL_NAME } from '../GlobTool/prompt.js'
 import { SEND_MESSAGE_TOOL_NAME } from '../SendMessageTool/constants.js'

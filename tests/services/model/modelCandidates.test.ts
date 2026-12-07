@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { getSessionModel, setSessionModel } from '../../../src/bootstrap/runtime/runtimeContext.js'
 import {
   getAuthProfileForModelFromSettings,
   getModelCandidatesForTier,
@@ -17,9 +18,12 @@ import {
 import {
   classifyAuthChainSwitchableError,
   clearAuthChainFailureCounts,
+  getAuthChainFailureCounts,
+  noteAuthChainSuccess,
   tryAdvanceAuthChainOnError,
 } from '../../../src/services/model/modelChainFailover.js'
 import type { SettingsJson } from '../../../src/services/settings/types.js'
+import { resetSettingsCache } from '../../../src/services/settings/settingsCache.js'
 import { CannotRetryError } from '../../../src/services/api/withRetry.js'
 import { LLMError } from '../../../src/types/llm.js'
 import { getProviderForModelFromSettings } from '../../../src/services/model/model.js'
@@ -38,6 +42,7 @@ describe('model candidates / multi-auth', () => {
 
   afterEach(() => {
     clearAuthChainFailureCounts()
+    resetSettingsCache()
     if (prevConfigDir === undefined) {
       delete process.env.ZY_CONFIG_DIR
     } else {
@@ -298,5 +303,87 @@ describe('model candidates / multi-auth', () => {
     expect(advanced?.next.model).toBe('qwen-b')
     expect(advanced?.reason).toBe('auth_failed')
     expect(advanced?.toIndex).toBe(1)
+  })
+
+  test('会话降级按绑定档位切换同名模型连接，保留共享默认候选', () => {
+    const previous = getSessionModel()
+    const settings: SettingsJson = {
+      provider: 'generic',
+      mainLoopModel: 'standard',
+      models: {
+        advanced: [
+          { provider: 'xai', model: 'shared-model' },
+          { provider: 'dashscope', model: 'shared-model' },
+        ],
+      },
+      modelFailover: { enabled: true, maxConsecutiveFailures: 1 },
+    }
+    try {
+      setSessionModel({ model: 'shared-model', provider: 'xai', tier: 'advanced' })
+      const err = new CannotRetryError(new LLMError('bad key', 401), {
+        model: 'shared-model',
+        thinkingConfig: { type: 'disabled' },
+      })
+      const proposal = tryAdvanceAuthChainOnError('shared-model', err, settings, true)
+      expect(proposal?.commit()).toMatchObject({ model: 'shared-model', provider: 'dashscope' })
+      expect(getStickyForTier('advanced', settings)).toBeNull()
+    } finally {
+      setSessionModel(previous)
+    }
+  })
+
+  test('共用取消控制器的 worker 分开累计失败，只有成功任务清除自己的计数', () => {
+    const settings: SettingsJson = {
+      models: {
+        standard: [
+          { model: 'same', provider: 'xai' },
+          { model: 'same', provider: 'dashscope' },
+        ],
+      },
+      modelFailover: { enabled: true, maxConsecutiveFailures: 2 },
+    }
+    const controller = new AbortController()
+    const route = { model: 'same', provider: 'xai' as const, tier: 'standard' as const }
+    const first = { counts: getAuthChainFailureCounts('session', controller, 'first'), route }
+    const second = { counts: getAuthChainFailureCounts('session', controller, 'second'), route }
+    const error = new CannotRetryError(new LLMError('rate limit', 429), {
+      model: route.model,
+      thinkingConfig: { type: 'disabled' },
+    })
+    expect(tryAdvanceAuthChainOnError(route.model, error, settings, false, first)).toBeNull()
+    expect(tryAdvanceAuthChainOnError(route.model, error, settings, false, second)).toBeNull()
+    noteAuthChainSuccess(route.model, settings, false, second)
+    expect(
+      tryAdvanceAuthChainOnError(route.model, error, settings, false, first)?.commit(),
+    ).toMatchObject({ model: route.model, provider: 'dashscope' })
+    expect(tryAdvanceAuthChainOnError(route.model, error, settings, false, second)).toBeNull()
+    expect(getStickyForTier('standard', settings)).toBeNull()
+  })
+
+  test('会话级 failover 跳过被 availableModels 禁用的候选并切到后续可用候选', () => {
+    writeFileSync(
+      join(configDir, 'settings.json'),
+      JSON.stringify({ availableModels: ['model-a', 'model-c'] }),
+    )
+    resetSettingsCache()
+    const settings: SettingsJson = {
+      models: {
+        standard: [
+          { model: 'model-a', provider: 'xai' },
+          { model: 'model-b', provider: 'dashscope' },
+          { model: 'model-c', provider: 'deepseek' },
+        ],
+      },
+      modelFailover: { enabled: true, maxConsecutiveFailures: 1 },
+    }
+    const route = { model: 'model-a', provider: 'xai' as const, tier: 'standard' as const }
+    const failure = { counts: getAuthChainFailureCounts('session-skip'), route }
+    const error = new CannotRetryError(new LLMError('bad key', 401), {
+      model: route.model,
+      thinkingConfig: { type: 'disabled' },
+    })
+    const proposal = tryAdvanceAuthChainOnError(route.model, error, settings, true, failure)
+    expect(proposal?.toIndex).toBe(2)
+    expect(proposal?.commit()).toMatchObject({ model: 'model-c', provider: 'deepseek' })
   })
 })

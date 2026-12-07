@@ -1,13 +1,12 @@
 #!/usr/bin/env bun
 
 /**
- * Build script for ZY Code.
- * Uses Bun's native bundler. All feature() flags default to false,
- * which DCEs internal-only code paths (BRIDGE_MODE, DAEMON, etc.).
+ * ZY Code 的生产构建入口。Bun 保留 features 显式启用的分支，
+ * 并裁去未启用的编译期开关分支。
  */
 
 import { cpSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 // NODE_ENV 必须在进程启动时就为 production（由 package.json 的 build 脚本
 // 设置）。react/react-reconciler 的 CJS 入口按
@@ -24,9 +23,6 @@ const buildTime = new Date().toISOString()
 // 从 package.json 读取版本号，避免硬编码
 const packageJson = await Bun.file(join(root, 'package.json')).json()
 const version: string = packageJson.version
-
-// Resolve react-compiler-runtime package path
-const reactCompilerRuntime = resolve(root, 'node_modules/react-compiler-runtime/dist/index.js')
 
 const entrypoints = [join(srcDir, 'entrypoints/cli.tsx')]
 console.log(`Entrypoints: ${entrypoints.map((e) => e.replace(`${root}/`, '')).join(', ')}`)
@@ -69,22 +65,6 @@ const result = await Bun.build({
     'MACRO.VERSION_CHANGELOG': '""',
   },
   plugins: [
-    {
-      name: 'react-compiler-runtime',
-      setup(build) {
-        build.onResolve({ filter: /^react\/compiler-runtime$/ }, () => ({
-          path: reactCompilerRuntime,
-        }))
-      },
-    },
-    {
-      name: 'color-diff-napi',
-      setup(build) {
-        build.onResolve({ filter: /^color-diff-napi$/ }, () => ({
-          path: join(srcDir, 'native-ts/color-diff/index.ts'),
-        }))
-      },
-    },
     {
       name: 'modifiers-napi',
       setup(build) {

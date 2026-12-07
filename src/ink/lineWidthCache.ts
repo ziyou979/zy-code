@@ -1,5 +1,5 @@
 import { LRUCache } from 'lru-cache'
-import { stringWidth } from './stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 
 // 已完成的行可跨帧复用；同时限制文本体积，避免流式超长行的各个版本驻留。
 const cache = new LRUCache<string, number>({

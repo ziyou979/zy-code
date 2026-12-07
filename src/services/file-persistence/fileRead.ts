@@ -1,5 +1,5 @@
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getFsImplementation, safeResolvePath } from '../../services/infra/fsOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getFsImplementation, safeResolvePath } from '../infra/fsOperations.js'
 
 export type LineEndingType = 'CRLF' | 'LF'
 

@@ -7,25 +7,21 @@ import {
   getIsNonInteractiveSession,
   getLastApiCompletionTimestamp,
   setLastApiCompletionTimestamp,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { getAPIProviderForStatsig } from 'src/services/model/providers.js'
-import { logOTelEvent } from 'src/services/telemetry/events.js'
-import {
-  endLLMRequestSpan,
-  isBetaTracingEnabled,
-  type Span,
-} from 'src/services/telemetry/sessionTracing.js'
-import type { QueryChainTracking } from 'src/tools/tool.js'
-import { isConnectorTextBlock } from 'src/types/connectorText.js'
-import type { AssistantMessage } from 'src/types/message.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import type { EffortLevel } from 'src/services/effort/effort.js'
-import { logError } from 'src/services/infra/log.js'
-import type { PermissionMode } from 'src/services/permissions/permissionMode.js'
-import { jsonStringify } from 'src/services/infra/slowOperations.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { getAPIProviderForStatsig } from '../model/providers.js'
+import { logOTelEvent } from '../telemetry/events.js'
+import { endLLMRequestSpan, isBetaTracingEnabled, type Span } from '../telemetry/sessionTracing.js'
+import type { QueryChainTracking } from '../../tools/tool.js'
+import { isConnectorTextBlock } from '../../types/connectorText.js'
+import type { AssistantMessage } from '../../types/message.js'
+import { logForDebugging } from '../infra/debug.js'
+import type { EffortLevel } from '../effort/effort.js'
+import { logError } from '../infra/log.js'
+import type { PermissionMode } from '../permissions/permissionMode.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { isAPIError, type TokenUsage as Usage } from '../../types/llm.js'
-import { consumeInvokingRequestId } from '../../services/agent/agentContext.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { consumeInvokingRequestId } from '../agent/agentContext.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

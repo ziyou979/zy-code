@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import chalk from 'chalk'
 import type { ToolPermissionContext } from '../../tools/tool.js'
 import { getErrnoCode } from '../../utils/errors.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
 import { allWorkingDirectories } from '../../services/permissions/filesystem.js'
 import { pathInWorkingPath } from '../../services/permissions/internalPaths.js'
 

@@ -1,37 +1,38 @@
 import last from 'lodash-es/last.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { isSessionPersistenceDisabled } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { ProcessUserInputContext } from 'src/services/process-user-input/processUserInput.js'
-import type { WireMessage } from 'src/types/index.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { isSessionPersistenceDisabled } from '../../bootstrap/runtime/runtimeContext.js'
+import type { ProcessUserInputContext } from '../process-user-input/processUserInput.js'
+import type { WireMessage } from '../../types/index.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
 import { runTools } from '../tool-runtime/toolOrchestration.js'
 import { findToolByName, type Tool, type Tools } from '../../tools/tool.js'
 import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
 import type { Input as FileReadInput } from '../../tools/FileReadTool/FileReadTool.js'
-import { FILE_READ_TOOL_NAME, FILE_UNCHANGED_STUB } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
+import { FILE_UNCHANGED_STUB } from '../../tools/FileReadTool/prompt.js'
 import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
 import type { ToolCallBlock, UserContentBlock } from '../../types/llm.js'
 import type { Message } from '../../types/message.js'
 import type { OrphanedPermission } from '../../types/textInputTypes.js'
 import type { WireAssistantMessageError } from '../../types/wire/messages.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { isFsInaccessible } from '../../utils/errors.js'
-import { getFileModificationTime, stripLineNumberPrefix } from '../../services/infra/file.js'
+import { getFileModificationTime, stripLineNumberPrefix } from '../infra/file.js'
 import { readFileSyncWithMetadata } from '../file-persistence/fileRead.js'
 import {
   createFileStateCacheWithSizeLimit,
   type FileStateCache,
 } from '../file-persistence/fileStateCache.js'
-import { isNotEmptyMessage } from '../messages/./predicates.js'
-import { normalizeMessages } from '../messages/./normalize.js'
-import { expandPath } from '../../utils/path.js'
+import { isNotEmptyMessage } from '../messages/predicates.js'
+import { normalizeMessages } from '../messages/normalize.js'
+import { expandPath } from '../environment/pathResolution.js'
 import type {
   inputSchema as permissionToolInputSchema,
   outputSchema as permissionToolOutputSchema,
 } from '../permissions/permissionPromptToolResultSchema.js'
-import { recordTranscript } from '../sessionStorage.js'
+import { recordTranscript } from '../session-storage/transcript.js'
 
 export type PermissionPromptTool = Tool<
   ReturnType<typeof permissionToolInputSchema>,

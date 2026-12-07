@@ -17,7 +17,7 @@ import pickBy from 'lodash-es/pickBy.js'
 import { getIsInteractive } from '../../bootstrap/runtime/runtimeContext.js'
 import { getOauthConfig } from '../../constants/oauth.js'
 import { buildAuthHeaders } from '../http/authHeaders.js'
-import { clearMemoryFileCaches } from '../../services/memory/agentsMd.js'
+import { clearMemoryFileCaches } from '../memory/agentsMd.js'
 import {
   checkAndRefreshOAuthTokenIfNeeded,
   getZyAIOAuthTokens,
@@ -26,11 +26,11 @@ import {
 import { getMemoryPath } from '../config/config.js'
 import { logForDiagnosticsNoPII } from '../telemetry/diagLogs.js'
 import { classifyAxiosError } from '../../utils/errors.js'
-import { getRepoRemoteHash } from '../../services/infra/git.js'
+import { getRepoRemoteHash } from '../infra/git.js'
 import { markInternalWrite } from '../settings/internalWrites.js'
 import { getSettingsFilePathForSource } from '../settings/settings.js'
 import { resetSettingsCache } from '../settings/settingsCache.js'
-import { getZyCodeUserAgent } from '../../services/http/userAgent.js'
+import { getZyCodeUserAgent } from '../http/userAgent.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import { logEvent } from '../analytics/index.js'
 import { retryWithBackoffLoop } from '../http/retryLoop.js'

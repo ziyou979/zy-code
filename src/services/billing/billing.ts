@@ -1,6 +1,6 @@
 import { getApiKey, getAuthTokenSource } from '../auth/auth.js'
 import { getGlobalConfig } from '../config/config.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 
 export function hasConsoleBillingAccess(): boolean {
   // Check if cost reporting is disabled via environment变量

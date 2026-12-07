@@ -4,11 +4,11 @@ import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
 } from '../analytics/index.js'
-import type { MCPResultType } from '../mcp/mcpResults.js'
+import type { MCPResultType } from './mcpResults.js'
 import { toError } from '../../utils/errors.js'
 import { formatFileSize } from '../../utils/format.js'
-import { logError } from '../../services/infra/log.js'
-import { ensureToolResultsDir, getToolResultsDir } from '../../services/mcp/toolResultStorage.js'
+import { logError } from '../infra/log.js'
+import { ensureToolResultsDir, getToolResultsDir } from './toolResultStorage.js'
 /**
  * Generates a format description string based on the MCP result type and schema.
  */

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type AnsiToPngOptions, ansiToPng } from '../../terminal-ui/ansiToPng.js'
 import { execFileNoThrowWithCwd } from './execFileNoThrow.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { getPlatform } from './platform.js'
 
 /**

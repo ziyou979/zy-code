@@ -39,7 +39,7 @@ import { logError } from '../../services/infra/log.js'
 import {
   logEvent,
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-} from 'src/services/analytics/index.js'
+} from '../../services/analytics/index.js'
 import { ThemePicker } from '../ThemePicker.js'
 import { useAppState, useSetAppState, useAppStateStore } from '../../state/AppState.js'
 import { ModelPicker } from '../ModelPicker.js'
@@ -55,7 +55,7 @@ import {
   getExternalAgentsMdIncludes,
   getMemoryFiles,
   hasExternalAgentsMdIncludes,
-} from 'src/services/memory/agentsMd.js'
+} from '../../services/memory/agentsMd.js'
 import { KeyboardShortcutHint } from '../design-system/KeyboardShortcutHint.js'
 import { ConfigurableShortcutHint } from '../ConfigurableShortcutHint.js'
 import { Byline } from '../design-system/Byline.js'
@@ -70,8 +70,12 @@ import {
   updateSettingsForSource,
 } from '../../services/settings/settings.js'
 import { getUserMsgOptIn, setUserMsgOptIn } from '../../bootstrap/runtime/runtimeContext.js'
-import { DEFAULT_OUTPUT_STYLE_NAME } from 'src/constants/outputStyles.js'
-import { isEnvTruthy, isRunningOnHomespace, isInternalBuild } from 'src/services/infra/envUtils.js'
+import { DEFAULT_OUTPUT_STYLE_NAME } from '../../constants/outputStyles.js'
+import {
+  isEnvTruthy,
+  isRunningOnHomespace,
+  isInternalBuild,
+} from '../../services/infra/envUtils.js'
 import type { LocalJSXCommandContext, CommandResultDisplay } from '../../commands/index.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
@@ -84,8 +88,8 @@ import { useSearchInput } from '../../hooks/useSearchInput.js'
 import { useTerminalSize } from '../../hooks/useTerminalSize.js'
 
 import { isFullscreenEnvEnabled } from '../../services/terminal/fullscreen.js'
-import { tSync } from 'src/i18n/index.js'
-import { setLanguage } from 'src/i18n/languageStore.js'
+import { tSync } from '../../i18n/index.js'
+import { setLanguage } from '../../i18n/languageStore.js'
 type Props = {
   onClose: (
     result?: string,
@@ -286,7 +290,6 @@ export function Config({
     setAppState((prev) => ({
       ...prev,
       mainLoopModel: value,
-      mainLoopModelForSession: null,
     }))
     setChanges((prev_0) => {
       const valStr = modelDisplayString(value)
@@ -943,7 +946,7 @@ export function Config({
     },
     {
       id: 'model',
-      label: tSync('settings.modelLabel'),
+      label: tSync('modelCommand.newSessionDefault'),
       value: mainLoopModel === null ? tSync('settings.defaultRecommended') : mainLoopModel,
       type: 'managedEnum' as const,
       onChange: onChangeMainModelConfig,
@@ -1741,6 +1744,7 @@ export function Config({
         <>
           <ModelPicker
             initial={mainLoopModel}
+            headerText={tSync('modelCommand.newSessionDefault')}
             onSelect={(model_0, _effort) => {
               isDirty.current = true
               onChangeMainModelConfig(model_0)

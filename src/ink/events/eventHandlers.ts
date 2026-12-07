@@ -1,15 +1,9 @@
 import type { ClickEvent } from './clickEvent.js'
 import type { FocusEvent } from './focusEvent.js'
 import type { KeyboardEvent } from './keyboardEvent.js'
-// @ts-expect-error
-import type { PasteEvent } from './paste-event.js'
-// @ts-expect-error
-import type { ResizeEvent } from './resize-event.js'
 
 type KeyboardEventHandler = (event: KeyboardEvent) => void
 type FocusEventHandler = (event: FocusEvent) => void
-type PasteEventHandler = (event: PasteEvent) => void
-type ResizeEventHandler = (event: ResizeEvent) => void
 type ClickEventHandler = (event: ClickEvent) => void
 type HoverEventHandler = () => void
 
@@ -29,11 +23,6 @@ export type EventHandlerProps = {
   onBlur?: FocusEventHandler
   onBlurCapture?: FocusEventHandler
 
-  onPaste?: PasteEventHandler
-  onPasteCapture?: PasteEventHandler
-
-  onResize?: ResizeEventHandler
-
   onClick?: ClickEventHandler
   onMouseMove?: HoverEventHandler
   onMouseEnter?: HoverEventHandler
@@ -51,8 +40,6 @@ export const HANDLER_FOR_EVENT: Record<
   keydown: { bubble: 'onKeyDown', capture: 'onKeyDownCapture' },
   focus: { bubble: 'onFocus', capture: 'onFocusCapture' },
   blur: { bubble: 'onBlur', capture: 'onBlurCapture' },
-  paste: { bubble: 'onPaste', capture: 'onPasteCapture' },
-  resize: { bubble: 'onResize' },
   click: { bubble: 'onClick' },
 }
 
@@ -67,9 +54,6 @@ export const EVENT_HANDLER_PROPS = new Set<string>([
   'onFocusCapture',
   'onBlur',
   'onBlurCapture',
-  'onPaste',
-  'onPasteCapture',
-  'onResize',
   'onClick',
   'onMouseMove',
   'onMouseEnter',

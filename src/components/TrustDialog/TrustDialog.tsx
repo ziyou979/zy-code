@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import React from 'react'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../../services/analytics/index.js'
 import { setSessionTrustAccepted } from '../../bootstrap/runtime/runtimeContext.js'
 import type { Command } from '../../commands/index.js'
 import { useExitOnCtrlCDWithKeybindings } from '../../hooks/useExitOnCtrlCDWithKeybindings.js'

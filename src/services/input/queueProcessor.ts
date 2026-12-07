@@ -1,10 +1,5 @@
 import type { QueuedCommand } from '../../types/textInputTypes.js'
-import {
-  dequeue,
-  dequeueAllMatching,
-  hasCommandsInQueue,
-  peek,
-} from '../../services/input/messageQueueManager.js'
+import { dequeue, dequeueAllMatching, hasCommandsInQueue, peek } from './messageQueueManager.js'
 
 type ProcessQueueParams = {
   executeInput: (commands: QueuedCommand[]) => Promise<void>

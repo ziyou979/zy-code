@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import { clearInvokedSkillsForAgent } from 'src/bootstrap/runtime/runtimeContext.js'
+import { clearInvokedSkillsForAgent } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   ALL_AGENT_DISALLOWED_TOOLS,
   ASYNC_AGENT_ALLOWED_TOOLS,
@@ -14,8 +14,8 @@ import {
 import { clearDumpState } from '../../services/api/dumpPrompts.js'
 import { emitTaskProgress as emitTaskProgressEvent } from '../../services/task-runtime/taskProgress.js'
 import type { AppState } from '../../state/AppStateStore.js'
-import type { Tool, ToolPermissionContext, Tools, ToolUseContext } from '../../tools/tool.js'
-import { toolMatchesName } from '../../tools/tool.js'
+import type { Tool, ToolPermissionContext, Tools, ToolUseContext } from '../tool.js'
+import { toolMatchesName } from '../tool.js'
 import {
   completeAgentTask as completeAsyncAgent,
   createActivityDescriptionResolver,
@@ -38,10 +38,7 @@ import { logForDebugging } from '../../services/infra/debug.js'
 import { isInProtectedNamespace } from '../../services/infra/envUtils.js'
 import { AbortError, errorMessage } from '../../utils/errors.js'
 import type { CacheSafeParams } from '../../services/agent/forkedAgent.js'
-import {
-  extractTextContent,
-  getLastAssistantMessage,
-} from '../../services/messages/./predicates.js'
+import { extractTextContent, getLastAssistantMessage } from '../../services/messages/predicates.js'
 import type { PermissionMode } from '../../services/permissions/permissionMode.js'
 import { permissionRuleValueFromString } from '../../services/permissions/permissionRuleParser.js'
 import { buildTranscriptForClassifier } from '../../services/permissions/classifierTranscript.js'

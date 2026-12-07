@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
+import chalk from 'chalk'
+import { Writable } from 'node:stream'
+import React from 'react'
+import Box from '../../src/ink/components/Box.js'
+import Text from '../../src/ink/components/Text.js'
 import { appendChildNode, createNode } from '../../src/ink/dom.js'
-import { dispatchHover, hitTest } from '../../src/ink/hitTest.js'
+import type { Frame } from '../../src/ink/frame.js'
+import { clearHoveredNodes, dispatchHover, hitTest } from '../../src/ink/hitTest.js'
+import Ink from '../../src/ink/ink.js'
 import { nodeCache } from '../../src/ink/nodeCache.js'
+import { cellAt } from '../../src/ink/screen.js'
 
 describe('hit-test', () => {
   test('应命中逃出父布局框的 absolute 子节点', () => {
@@ -91,5 +99,74 @@ describe('hit-test', () => {
     dispatchHover(root, 5, 4, new Set([staleParent]))
 
     expect(hoveredId).toBe('current-item')
+  })
+
+  test('clearHoveredNodes 应触发残留节点 onMouseLeave 并清空集合', () => {
+    const root = createNode('ink-root')
+    const item = createNode('ink-box')
+    let left = 0
+    item._eventHandlers = {
+      onMouseLeave: () => {
+        left++
+      },
+    }
+    appendChildNode(root, item)
+    const hovered = new Set([item])
+
+    clearHoveredNodes(hovered)
+
+    expect(left).toBe(1)
+    expect(hovered.size).toBe(0)
+  })
+
+  test('Box 移除 backgroundColor 后，未脏子 Text 不应从 prevScreen 复用旧背景色', () => {
+    const stream = new Writable({
+      write(_chunk, _encoding, callback) {
+        callback()
+      },
+    }) as unknown as NodeJS.WriteStream
+    stream.columns = 40
+    stream.rows = 6
+    stream.isTTY = true
+
+    const ink = new Ink({
+      stdout: stream,
+      stderr: stream,
+      stdin: process.stdin,
+      exitOnCtrlC: false,
+      patchConsole: false,
+    })
+
+    const frames: Frame[] = []
+    ink.frameSink = (frame) => {
+      frames.push(frame)
+      return true
+    }
+
+    const prevChalkLevel = chalk.level
+    chalk.level = 3
+    try {
+      function Pill({ hovered }: { hovered: boolean }) {
+        return React.createElement(
+          Box,
+          { backgroundColor: hovered ? '#444444' : undefined },
+          React.createElement(Text, null, 'pill'),
+        )
+      }
+
+      ink.render(React.createElement(Pill, { hovered: false }))
+      const baselineStyleId = cellAt(frames[0]!.screen, 0, 0)?.styleId
+
+      ink.render(React.createElement(Pill, { hovered: true }))
+      const hoveredStyleId = cellAt(frames[1]!.screen, 0, 0)?.styleId
+      expect(hoveredStyleId).not.toBe(baselineStyleId)
+
+      ink.render(React.createElement(Pill, { hovered: false }))
+      const clearedStyleId = cellAt(frames[2]!.screen, 0, 0)?.styleId
+      expect(clearedStyleId).toBe(baselineStyleId)
+    } finally {
+      chalk.level = prevChalkLevel
+      ink.unmount()
+    }
   })
 })

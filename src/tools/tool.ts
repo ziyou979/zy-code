@@ -16,7 +16,7 @@ export type ToolInputJSONSchema = {
 
 import type { Notification } from '../context/notifications.js'
 import type { MCPServerConnection, ServerResource } from '../services/mcp/types.js'
-import type { AgentDefinition, AgentDefinitionsResult } from '../tools/AgentTool/loadAgentsDir.js'
+import type { AgentDefinition, AgentDefinitionsResult } from './AgentTool/loadAgentsDir.js'
 import type {
   AssistantMessage,
   AttachmentMessage,
@@ -43,8 +43,8 @@ import type {
   ContentReplacementState,
 } from '../services/mcp/toolResultStorage.js'
 
-import type { HookProgress, PromptRequest, PromptResponse } from 'src/types/hooks/index.js'
-import type { WireStatus } from 'src/types/index.js'
+import type { HookProgress, PromptRequest, PromptResponse } from '../types/hooks/index.js'
+import type { WireStatus } from '../types/index.js'
 import type { SpinnerMode } from '../types/spinner.js'
 import type { QuerySource } from '../constants/querySource.js'
 import type { AppState } from '../state/AppStateStore.js'
@@ -132,6 +132,7 @@ export type ToolUseContext = {
     commands: Command[]
     debug: boolean
     mainLoopModel: string
+    modelRoute?: import('../services/model/model.js').SessionModelSelection
     tools: Tools
     verbose: boolean
     thinkingConfig: ThinkingConfig
@@ -232,6 +233,8 @@ export type ToolUseContext = {
   /** 候选链 confirm 专用，不受 HOOK_PROMPTS 门控 */
   requestModelFailoverPrompt?: (title: string) => (req: PromptRequest) => Promise<PromptResponse>
   toolUseId?: string
+  /** 创建当前子代理的父级工具调用，用于关联模型路由诊断。 */
+  parentToolCallId?: string
   criticalSystemReminder_EXPERIMENTAL?: string
   /** 当为 true 时，即使对于子 agent 也保留消息上的 toolUseResult。
    * 用于其转录可被用户查看的进程内队友。 */

@@ -10,8 +10,8 @@ import {
   ParsedCommand,
 } from '../../shell-eval/bash/parsedCommand.js'
 import { type Node, PARSE_ABORTED } from '../../shell-eval/bash/parser.js'
-import type { PermissionResult } from 'src/types/permissions.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionResult } from '../../types/permissions.js'
+import type { PermissionUpdate } from '../../types/permissions.js'
 import { createPermissionRequestMessage } from '../../services/permissions/permissionRuleQueries.js'
 import { BashTool } from './BashTool.js'
 import { bashCommandIsSafeAsync_DEPRECATED } from './bashSecurity.js'

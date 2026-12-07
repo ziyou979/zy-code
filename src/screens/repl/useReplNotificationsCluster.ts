@@ -40,8 +40,8 @@ import {
   computeTurnTokenUsage,
   createSystemMessage,
   createTurnDurationMessage,
-} from '../../services/messages/./constructors.js'
-import { isLoggableMessage } from '../../services/sessionStorage.js'
+} from '../../services/messages/constructors.js'
+import { isLoggableMessage } from '../../services/session-storage/logLoading.js'
 import { getSettingsForSource } from '../../services/settings/settings.js'
 import { getCurrentWorktreeSession } from '../../services/worktree/worktree.js'
 

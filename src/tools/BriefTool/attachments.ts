@@ -4,12 +4,12 @@
 
 import { stat } from 'node:fs/promises'
 
-import type { ValidationResult } from '../../tools/tool.js'
+import type { ValidationResult } from '../tool.js'
 
 import { getCwd } from '../../services/environment/cwd.js'
 import { getErrnoCode } from '../../utils/errors.js'
 import { IMAGE_EXTENSION_REGEX } from '../../services/attachments/imagePaste.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
 
 export type ResolvedAttachment = {
   path: string

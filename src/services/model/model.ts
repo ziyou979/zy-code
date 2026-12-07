@@ -1,8 +1,12 @@
-import { getMainLoopModelOverride } from '../../bootstrap/runtime/runtimeContext.js'
+import {
+  getMainLoopModelOverride,
+  getSessionModel,
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { getInitialSettings } from '../settings/settings.js'
 import type { SettingsJson } from '../settings/types.js'
 import type { ModelAlias } from './aliases.js'
 import { isModelAllowed } from './modelAllowlist.js'
+import { getScopedModelRoute } from './modelRouteScope.js'
 import {
   clearStickyForTier,
   getModelFailoverConfig,
@@ -13,6 +17,7 @@ import {
 import { getProviderEntry } from './providerRegistry.js'
 import { type APIProvider, getAPIProvider } from './providers.js'
 import { getAuthConfigForProvider } from '../auth/authConfig.js'
+import type { PersistableEffortLevel } from '../effort/effortTypes.js'
 
 export type ModelName = string
 export type ModelSetting = ModelName | ModelAlias | null
@@ -33,6 +38,12 @@ export type ResolvedModelReference = {
   /** 在候选列表中的下标；单通道时为 0 */
   candidateIndex?: number
   label?: string
+}
+
+export type SessionModelSelection = Pick<ResolvedModelReference, 'model' | 'authProfile'> & {
+  provider: APIProvider
+  effort?: PersistableEffortLevel
+  tier?: ModelTier
 }
 
 type CustomModelConfig = {
@@ -451,6 +462,12 @@ export function getUserSpecifiedModelSetting(): ModelSetting | undefined {
  * 3. settings 中的 models.standard 配置
  */
 export function getMainLoopModel(): ModelName | undefined {
+  const scoped = getScopedModelRoute()
+  if (scoped) return scoped.model
+  const sessionModel = getSessionModel()
+  if (sessionModel && isModelAllowed(sessionModel.model)) {
+    return sessionModel.model
+  }
   const model = getUserSpecifiedModelSetting()
   if (model !== undefined && model !== null) {
     return parseUserSpecifiedModel(model)
@@ -578,17 +595,6 @@ export function parseUserSpecifiedModel(modelInput: ModelName | ModelAlias): Mod
   return modelInputTrimmed
 }
 
-/**
- * 将 skill 的 `model:` frontmatter 解析为实际模型。
- * Skill 作者可以指定 tier 别名（例如 `model: advanced`），
- * 会被解析为对应的实际模型名称。
- */
-export function resolveSkillModelOverride(skillModel: string, _currentModel: string): string {
-  // 上下文窗口统一通过 model-capabilities.json 中的 contextWindow 配置管理，
-  // skill 指定的模型会使用其自身配置的 contextWindow，无需后缀传递
-  return skillModel
-}
-
 export function modelDisplayString(model: ModelSetting): string {
   if (model === null) {
     return `Default (${getDefaultMainLoopModel()})`
@@ -712,7 +718,23 @@ export function getProviderForModelFromSettings(
 }
 
 export function getProviderForModel(model?: string | null): APIProvider {
-  return getProviderForModelFromSettings(getOptionalSettings(), model, getAPIProvider())
+  const scoped = getScopedModelRoute(model)
+  if (scoped) return scoped.provider
+  const sessionModel = getSessionModel()
+  if (
+    sessionModel &&
+    isModelAllowed(sessionModel.model) &&
+    (model == null ||
+      model === sessionModel.model ||
+      model === normalizeModelStringForAPI(sessionModel.model))
+  ) {
+    return sessionModel.provider
+  }
+  return getProviderForModelFromSettings(
+    getOptionalSettings(),
+    sessionModel && model == null ? getMainLoopModel() : model,
+    getAPIProvider(),
+  )
 }
 
 export function getAuthProfileForModelFromSettings(
@@ -750,7 +772,85 @@ export function getAuthProfileForModelFromSettings(
 }
 
 export function getAuthProfileForModel(model?: string | null): string | undefined {
-  return getAuthProfileForModelFromSettings(getOptionalSettings(), model, getAPIProvider())
+  const scoped = getScopedModelRoute(model)
+  if (scoped) return scoped.authProfile
+  const sessionModel = getSessionModel()
+  if (
+    sessionModel &&
+    isModelAllowed(sessionModel.model) &&
+    (model == null ||
+      model === sessionModel.model ||
+      model === normalizeModelStringForAPI(sessionModel.model))
+  ) {
+    return sessionModel.authProfile
+  }
+  return getAuthProfileForModelFromSettings(
+    getOptionalSettings(),
+    sessionModel && model == null ? getMainLoopModel() : model,
+    getAPIProvider(),
+  )
+}
+
+function resolveConfiguredModelReference(
+  settings: InitialSettings | undefined,
+  provider: APIProvider,
+): { raw: ModelReferenceInput; resolved: ResolvedModelReference } | undefined {
+  const raw = getProviderSettings(settings)?.model ?? settings?.model
+  const resolved = resolveModelReference(raw, provider)
+  if (!raw || !resolved || !isModelAllowed(resolved.model)) {
+    return undefined
+  }
+  return { raw, resolved }
+}
+
+/** 将档位和连接解析为当前会话的具体选择，避免共享配置重载改变路由。 */
+export function resolveSessionModel(
+  model: ModelSetting | undefined,
+): SessionModelSelection | undefined {
+  const settings = getOptionalSettings()
+  const provider = getAPIProvider()
+  const configured = model == null ? resolveConfiguredModelReference(settings, provider) : undefined
+  const setting =
+    model ?? configured?.resolved.model ?? getMainLoopTierForSettings(settings, provider)
+  const tier = setting.trim().toLowerCase()
+  if (tier === 'advanced' || tier === 'standard' || tier === 'compact') {
+    const reference = getModelByTierReferenceForSettings(settings, tier, provider)
+    return (
+      reference && {
+        model: reference.model,
+        provider: reference.provider ?? provider,
+        authProfile: reference.authProfile,
+        tier,
+      }
+    )
+  }
+  const resolved = parseUserSpecifiedModel(setting)
+  if (
+    configured &&
+    isModelReference(configured.raw) &&
+    configured.raw.provider &&
+    configured.resolved.provider
+  ) {
+    return {
+      model: resolved,
+      provider: configured.resolved.provider,
+      authProfile: configured.resolved.authProfile,
+    }
+  }
+  return {
+    model: resolved,
+    provider: getProviderForModelFromSettings(settings, setting, provider),
+    authProfile: getAuthProfileForModelFromSettings(settings, setting, provider),
+  }
+}
+
+/** Skill 覆盖只作用于当前请求，解析档位时保留命名连接。 */
+export function resolveSkillModelOptions(model: string): {
+  mainLoopModel: string
+  modelRoute: SessionModelSelection | undefined
+} {
+  const modelRoute = resolveSessionModel(model)
+  return { mainLoopModel: modelRoute?.model ?? parseUserSpecifiedModel(model), modelRoute }
 }
 
 export function normalizeModelStringForAPI(model: string): string {

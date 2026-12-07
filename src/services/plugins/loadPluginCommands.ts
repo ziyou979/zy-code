@@ -1,13 +1,12 @@
 import { basename, dirname, join } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
-import { parseUserSpecifiedModel } from 'src/services/model/model.js'
 import { getInlinePlugins, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import type { Command } from '../../commands/types.js'
 import { getPluginErrorMessage, type LoadedPlugin, type PluginError } from './types.js'
 import { parseArgumentNames, substituteArguments } from '../../utils/argumentParser.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { EFFORT_LEVELS, parseEffortValue } from '../effort/effort.js'
-import { isBareMode } from '../../services/infra/envUtils.js'
+import { isBareMode } from '../infra/envUtils.js'
 import { isENOENT } from '../../utils/errors.js'
 import {
   coerceDescriptionToString,
@@ -16,7 +15,7 @@ import {
   parseFrontmatter,
   parseShellFrontmatter,
 } from '../markdown/frontmatterParser.js'
-import { getFsImplementation, isDuplicatePath } from '../../services/infra/fsOperations.js'
+import { getFsImplementation, isDuplicatePath } from '../infra/fsOperations.js'
 import {
   extractDescriptionFromMarkdown,
   parseSlashCommandToolsFromFrontmatter,
@@ -240,13 +239,9 @@ function createPluginCommand(
     const version = frontmatter.version as string | undefined
     const displayName = frontmatter.name as string | undefined
 
-    // Handle model configuration, resolving tier aliases like 'advanced', 'standard', 'compact'
-    const model =
-      frontmatter.model === 'inherit'
-        ? undefined
-        : frontmatter.model
-          ? parseUserSpecifiedModel(frontmatter.model as string)
-          : undefined
+    // 保留原始档位（如 'advanced'、'standard'、'compact'）或模型名，由执行期解析对应连接
+    const rawModel = typeof frontmatter.model === 'string' ? frontmatter.model.trim() : ''
+    const model = rawModel && rawModel.toLowerCase() !== 'inherit' ? rawModel : undefined
 
     const effortRaw = frontmatter.effort
     const effort = effortRaw !== undefined ? parseEffortValue(effortRaw) : undefined

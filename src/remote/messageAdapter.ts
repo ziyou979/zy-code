@@ -19,7 +19,7 @@ import type {
 } from '../types/message.js'
 import { logForDebugging } from '../services/infra/debug.js'
 import { fromSDKCompactMetadata } from '../services/messages/mappers.js'
-import { createUserMessage } from '../services/messages/./constructors.js'
+import { createUserMessage } from '../services/messages/constructors.js'
 
 /**
  * 将 CCR 的 WireMessage 转换为 REPL Message 类型。

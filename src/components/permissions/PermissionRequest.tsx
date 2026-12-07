@@ -1,7 +1,7 @@
 import { feature } from 'bun:bundle'
 import * as React from 'react'
-import { EnterPlanModeTool } from 'src/tools/EnterPlanModeTool/EnterPlanModeTool.js'
-import { ExitPlanModeTool } from 'src/tools/ExitPlanModeTool/ExitPlanModeTool.js'
+import { EnterPlanModeTool } from '../../tools/EnterPlanModeTool/EnterPlanModeTool.js'
+import { ExitPlanModeTool } from '../../tools/ExitPlanModeTool/ExitPlanModeTool.js'
 import { useNotifyAfterTimeout } from '../../hooks/useNotifyAfterTimeout.js'
 import { tSync } from '../../i18n/index.js'
 import { useKeybinding } from '../../keybindings/useKeybinding.js'
@@ -32,14 +32,6 @@ import { SkillPermissionRequest } from './SkillPermissionRequest/SkillPermission
 import { WebFetchPermissionRequest } from './WebFetchPermissionRequest/WebFetchPermissionRequest.js'
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const ReviewArtifactTool = feature('REVIEW_ARTIFACT')
-  ? (
-      require('../../tools/ReviewArtifactTool/ReviewArtifactTool.js') as typeof import('../../tools/ReviewArtifactTool/ReviewArtifactTool.js')
-    ).ReviewArtifactTool
-  : null
-const ReviewArtifactPermissionRequest = feature('REVIEW_ARTIFACT')
-  ? require('./ReviewArtifactPermissionRequest/ReviewArtifactPermissionRequest.js')
-  : null
 const WorkflowTool = feature('WORKFLOW_SCRIPTS')
   ? (
       require('../../tools/WorkflowTool/WorkflowTool.js') as typeof import('../../tools/WorkflowTool/WorkflowTool.js')
@@ -70,8 +62,6 @@ function permissionComponentForTool(tool: Tool): React.ComponentType<PermissionR
       return BashPermissionRequest
     case PowerShellTool:
       return PowerShellPermissionRequest
-    case ReviewArtifactTool:
-      return ReviewArtifactPermissionRequest ?? FallbackPermissionRequest
     case WebFetchTool:
       return WebFetchPermissionRequest
     case NotebookEditTool:
@@ -123,9 +113,6 @@ function getNotificationMessage(toolUseConfirm: ToolUseConfirm): string {
   }
   if (toolUseConfirm.tool === EnterPlanModeTool) {
     return tSync('permission.wantsToEnterPlanMode')
-  }
-  if (feature('REVIEW_ARTIFACT') && toolUseConfirm.tool === ReviewArtifactTool) {
-    return tSync('permission.reviewArtifactApprovalNeeded')
   }
   if (!toolName || toolName.trim() === '') {
     return tSync('permission.needsAttention')

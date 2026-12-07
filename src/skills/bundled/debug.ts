@@ -1,6 +1,6 @@
 import { open, stat } from 'node:fs/promises'
-import { GUIDE_AGENT_TYPE } from 'src/tools/AgentTool/built-in/zyCodeGuideAgent.js'
-import { getSettingsFilePathForSource } from 'src/services/settings/settings.js'
+import { GUIDE_AGENT_TYPE } from '../../tools/AgentTool/built-in/zyCodeGuideAgent.js'
+import { getSettingsFilePathForSource } from '../../services/settings/settings.js'
 import { enableDebugLogging, getDebugLogPath } from '../../services/infra/debug.js'
 import { isInternalBuild } from '../../services/infra/envUtils.js'
 import { errorMessage, isENOENT } from '../../utils/errors.js'

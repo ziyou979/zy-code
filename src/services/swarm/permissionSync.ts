@@ -18,18 +18,18 @@
  * 6. Worker polls mailbox for responses and continues execution
  */
 
-import { logForDebugging } from '../../services/infra/debug.js'
-import { logError } from '../../services/infra/log.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { logError } from '../infra/log.js'
+import type { PermissionUpdate } from '../../types/permissions.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { getAgentId, getAgentName, getTeammateColor, getTeamName } from './teammate.js'
 import {
   createPermissionRequestMessage,
   createPermissionResponseMessage,
   createSandboxPermissionRequestMessage,
   createSandboxPermissionResponseMessage,
-} from '../../services/swarm/teammateMailboxMessages.js'
-import { writeToMailbox } from '../../services/swarm/teammateMailbox.js'
+} from './teammateMailboxMessages.js'
+import { writeToMailbox } from './teammateMailbox.js'
 import {
   getPermissionDir,
   writePermissionRequestFile,

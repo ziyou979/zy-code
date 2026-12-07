@@ -3,7 +3,7 @@ import chalk from 'chalk'
 import {
   setAllowedSettingSources,
   setFlagSettingsPath,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -12,7 +12,7 @@ import {
 import { eagerParseCliFlag } from '../../services/environment/cliArgs.js'
 import { errorMessage, isENOENT } from '../../utils/errors.js'
 import { getFsImplementation, safeResolvePath } from '../../services/infra/fsOperations.js'
-import { safeParseJSON } from '../../utils/json.js'
+import { safeParseJSON } from '../../services/infra/json.js'
 import { logError } from '../../services/infra/log.js'
 import { parseSettingSourcesFlag } from '../../services/settings/constants.js'
 import {

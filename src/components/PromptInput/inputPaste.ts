@@ -2,8 +2,8 @@ import {
   expandPastedTextRefs,
   getPastedTextRefNumLines,
   parseReferences,
-} from 'src/services/session-storage/history.js'
-import type { PastedContent } from 'src/services/config/config.js'
+} from '../../services/session-storage/history.js'
+import type { PastedContent } from '../../services/config/config.js'
 
 const TRUNCATION_THRESHOLD = 10000 // Characters before we truncate
 const PREVIEW_LENGTH = 1000 // Characters to show at start and end

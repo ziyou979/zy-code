@@ -282,7 +282,6 @@ export const enPermissions: TranslationResource = {
   'permission.requestedWriteSuspiciousWindowsPath':
     'ZY requested permissions to write to {path}, which contains a suspicious Windows path pattern that requires manual approval.',
   'permission.requiresManualApproval': 'Requires manual approval',
-  'permission.reviewArtifactApprovalNeeded': 'Zy needs your approval for a review artifact',
   'permission.saveFileToContinue': 'Save file to continue…',
   'permission.sedFileDoesNotExist': 'File does not exist',
   'permission.sedPatternDidNotMatch': 'Pattern did not match any content',

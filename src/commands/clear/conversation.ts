@@ -4,12 +4,12 @@
  */
 import { feature } from 'bun:bundle'
 import { randomUUID, type UUID } from 'node:crypto'
-import { getLastMainRequestId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getLastMainRequestId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getOriginalCwd,
   getSessionId,
   regenerateSessionId,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { resetCostState, saveCurrentSessionCosts } from '../../services/cost/costTracker.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -28,18 +28,20 @@ import type { Message } from '../../types/message.js'
 import { createEmptyAttributionState } from '../../services/git/commitAttribution.js'
 import { isInternalBuild } from '../../services/infra/envUtils.js'
 import type { FileStateCache } from '../../services/file-persistence/fileStateCache.js'
-import { executeSessionEndHooks, getSessionEndHookTimeoutMs } from '../../services/hooks.js'
+import { executeSessionEndHooks } from '../../services/hooks/executors/lifecycle.js'
+import { getSessionEndHookTimeoutMs } from '../../services/hooks/config.js'
 import { logError } from '../../services/infra/log.js'
 import { clearAllPlanSlugs } from '../../services/plans/plans.js'
 import { setCwd } from '../../services/shell/shell.js'
 import { processSessionStartHooks } from '../../services/session-storage/sessionStart.js'
 import {
   clearSessionMetadata,
-  getAgentTranscriptPath,
-  resetSessionFilePointer,
   saveWorktreeState,
-} from '../../services/sessionStorage.js'
-import { shouldEnableThinkingByDefault } from '../../services/messages/thinking.js'
+} from '../../services/session-storage/sessionMetadata.js'
+import { getAgentTranscriptPath } from '../../services/session-storage/paths.js'
+import { resetSessionFilePointer } from '../../services/session-storage/transcript.js'
+import { initializeSessionModel } from '../../services/model/sessionModel.js'
+import { resolveInitialEffortSetting } from '../../services/effort/effort.js'
 import { getCurrentWorktreeSession } from '../../services/worktree/worktree.js'
 import { clearSessionCaches } from './caches.js'
 
@@ -188,8 +190,6 @@ export async function clearConversation({
           resources: {},
           pluginReconnectKey: prev.mcp.pluginReconnectKey,
         },
-        // 按当前模型重置 thinking 开关
-        thinkingEnabled: shouldEnableThinkingByDefault(prev.mainLoopModel ?? undefined),
       }
     })
   }
@@ -209,6 +209,10 @@ export async function clearConversation({
     process.env.ZY_CODE_SESSION_ID = getSessionId()
   }
   await resetSessionFilePointer()
+  const modelState = initializeSessionModel(resolveInitialEffortSetting(), {
+    useStartupDefaults: true,
+  })
+  setAppState?.((prev) => ({ ...prev, ...modelState }))
 
   // Preserved local_agent tasks had their TaskOutput symlink baked against the
   // old session ID at spawn time, but post-clear transcript writes land under
@@ -231,7 +235,7 @@ export async function clearConversation({
   // and (if applicable) the same worktree directory.
   if (feature('COORDINATOR_MODE')) {
     /* eslint-disable @typescript-eslint/no-require-imports */
-    const { saveMode } = require('../../services/sessionStorage.js')
+    const { saveMode } = require('../../services/session-storage/sessionMetadata.js')
     const { isCoordinatorMode } = require('../../coordinator/coordinatorMode.js')
     /* eslint-enable @typescript-eslint/no-require-imports */
     saveMode(isCoordinatorMode() ? 'coordinator' : 'normal')

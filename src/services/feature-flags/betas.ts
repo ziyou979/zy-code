@@ -3,15 +3,15 @@ import memoize from 'lodash-es/memoize.js'
 import {
   checkStatsigFeatureGate_CACHED_MAY_BE_STALE,
   getFeatureValue_CACHED_MAY_BE_STALE,
-} from 'src/services/analytics/growthbook.js'
-import { getMainLoopModel, getProviderForModel } from 'src/services/model/model.js'
+} from '../analytics/growthbook.js'
+import { getMainLoopModel, getProviderForModel } from '../model/model.js'
 import {
   getAPIProvider,
   getEffectiveApiFormat,
   isAnthropicModel,
   providerHasCapability,
-} from 'src/services/model/providers.js'
-import { getSdkBetas } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../model/providers.js'
+import { getSdkBetas } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   ADVANCED_TOOL_USE_BETA_HEADER,
   CLI_INTERNAL_BETA_HEADER,
@@ -21,8 +21,8 @@ import {
   TOKEN_EFFICIENT_TOOLS_BETA_HEADER,
   TOOL_SEARCH_TOOL_BETA_HEADER,
 } from '../../constants/betas.js'
-import { getContextWindowForModel } from '../../services/context/modelContext.js'
-import { isEnvDefinedFalsy, isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { getContextWindowForModel } from '../context/modelContext.js'
+import { isEnvDefinedFalsy, isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import {
   getLocalModelBetaHeaders,
   localModelHasCapability,

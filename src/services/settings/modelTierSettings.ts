@@ -160,14 +160,16 @@ export function saveModelTierCandidates(
     setAppState((prev) => ({
       ...prev,
       settings,
-      ...(activate
+      ...(activate && !prev.sessionModel
         ? {
             mainLoopModel: tier,
             mainLoopModelForSession: null,
             thinkingEnabled: shouldEnableThinkingByDefault(primaryModel || tier),
             effortValue: resolveEffortForModel(primaryModel || tier, prev.effortValue),
           }
-        : {}),
+        : activate
+          ? { mainLoopModel: tier }
+          : {}),
     }))
   }
   return result

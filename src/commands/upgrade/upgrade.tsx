@@ -1,5 +1,5 @@
 import * as React from 'react'
-import type { LocalJSXCommandContext } from '../../commands/index.js'
+import type { LocalJSXCommandContext } from '../index.js'
 import type { LocalJSXCommandOnDone } from '../types.js'
 import { openBrowser } from '../../services/browser/browser.js'
 import { logError } from '../../services/infra/log.js'

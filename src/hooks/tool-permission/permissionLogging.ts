@@ -5,9 +5,9 @@ import { feature } from 'bun:bundle'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { sanitizeToolNameForAnalytics } from 'src/services/analytics/metadata.js'
-import { getCodeEditToolDecisionCounter } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../services/analytics/index.js'
+import { sanitizeToolNameForAnalytics } from '../../services/analytics/metadata.js'
+import { getCodeEditToolDecisionCounter } from '../../bootstrap/runtime/runtimeContext.js'
 import { SandboxManager } from '../../services/sandbox/sandboxAdapter.js'
 import { logOTelEvent } from '../../services/telemetry/events.js'
 import type { Tool as ToolType, ToolUseContext } from '../../tools/tool.js'

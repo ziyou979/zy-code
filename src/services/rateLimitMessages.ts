@@ -4,8 +4,8 @@
  */
 
 import { tSync } from '../i18n/index.js'
-import { hasZyAiBillingAccess } from '../services/billing/billing.js'
-import { isInternalBuild } from '../services/infra/envUtils.js'
+import { hasZyAiBillingAccess } from './billing/billing.js'
+import { isInternalBuild } from './infra/envUtils.js'
 import { formatResetTime } from '../utils/format.js'
 import {
   getOauthAccountInfo,

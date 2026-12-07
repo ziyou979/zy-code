@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 import { isPolicyAllowed } from '../../services/policy-limits/index.js'
 import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
 import { isEssentialTrafficOnly } from '../../services/telemetry/privacyLevel.js'

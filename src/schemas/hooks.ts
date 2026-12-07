@@ -7,7 +7,7 @@
  * 两个文件现在都从这个共享位置导入，不再互相依赖。
  */
 
-import { HOOK_EVENTS, type HookEvent } from 'src/types/index.js'
+import { HOOK_EVENTS, type HookEvent } from '../types/index.js'
 import { z } from 'zod/v4'
 import { SHELL_TYPES } from '../shell-eval/shared/shellProvider.js'
 import { lazySchema } from '../utils/lazySchema.js'

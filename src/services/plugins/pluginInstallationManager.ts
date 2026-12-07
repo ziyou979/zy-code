@@ -6,9 +6,9 @@
  */
 
 import type { AppState } from '../../state/AppStateStore.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { logForDiagnosticsNoPII } from '../telemetry/diagLogs.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import {
   clearMarketplacesCache,
   getDeclaredMarketplaces,

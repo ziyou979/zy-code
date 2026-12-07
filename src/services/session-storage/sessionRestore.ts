@@ -1,13 +1,10 @@
 import { feature } from 'bun:bundle'
 import type { UUID } from 'node:crypto'
 import { dirname } from 'node:path'
-import { parseUserSpecifiedModel } from '../model/model.js'
 import type { TodoList } from '../todo/types.js'
 import { TodoListSchema } from '../todo/types.js'
 import {
-  getMainLoopModelOverride,
   getSessionId,
-  setMainLoopModelOverride,
   setMainThreadAgentType,
   setOriginalCwd,
   switchSession,
@@ -47,6 +44,7 @@ import { createSystemMessage } from '../messages/constructors.js'
 import { getPlansDirectory } from '../plans/plans.js'
 import { setCwd } from '../shell/shell.js'
 import { restoreSessionMetadata, saveMode, saveWorktreeState } from './sessionMetadata.js'
+import { initializeSessionModel } from '../model/sessionModel.js'
 import {
   adoptResumedSessionFile,
   recordContentReplacement,
@@ -100,12 +98,10 @@ export function restoreSessionStateFromLog(
   result: ResumeResult,
   setAppState: (f: (prev: AppState) => AppState) => void,
 ): void {
-  // 恢复文件历史状态
-  if (result.fileHistorySnapshots && result.fileHistorySnapshots.length > 0) {
-    fileHistoryRestoreStateFromLog(result.fileHistorySnapshots, (newState) => {
-      setAppState((prev) => ({ ...prev, fileHistory: newState }))
-    })
-  }
+  // 老会话可能没有快照，仍需清掉上一个会话的编辑记录。
+  fileHistoryRestoreStateFromLog(result.fileHistorySnapshots ?? [], (newState) => {
+    setAppState((prev) => ({ ...prev, fileHistory: newState }))
+  })
 
   // 恢复归因状态（仅限 ant 的功能）
   if (
@@ -186,7 +182,7 @@ export function computeStandaloneAgentContext(
  *
  * 当恢复一个使用了自定义 agent 的对话时，重新应用 agent 类型和模型覆盖
  * （除非用户在 CLI 上指定了 --agent）。
- * 通过 setMainThreadAgentType / setMainLoopModelOverride 修改引导状态。
+ * 通过 setMainThreadAgentType 更新引导状态，模型由调用方随会话一起恢复。
  *
  * 返回恢复的 agent 定义及其 agentType 字符串，如果没有恢复 agent 则返回 undefined。
  */
@@ -221,11 +217,6 @@ export function restoreAgentFromSession(
   }
 
   setMainThreadAgentType(resumedAgent.agentType)
-
-  // 如果用户未指定模型，则应用 agent 的模型
-  if (!getMainLoopModelOverride() && resumedAgent.model && resumedAgent.model !== 'inherit') {
-    setMainLoopModelOverride(parseUserSpecifiedModel(resumedAgent.model))
-  }
 
   return { agentDefinition: resumedAgent, agentType: resumedAgent.agentType }
 }
@@ -283,6 +274,7 @@ type CoordinatorModeApi = {
  */
 type ResumeLoadResult = {
   messages: Message[]
+  fullPath?: string
   fileHistorySnapshots?: FileHistorySnapshot[]
   attributionSnapshots?: AttributionSnapshotMessage[]
   contentReplacements?: ContentReplacementRecord[]
@@ -404,6 +396,8 @@ export async function processResumedConversation(
     currentCwd: string
     cliAgents: AgentDefinition[]
     initialState: AppState
+    modelOverride?: string
+    effortOverride?: boolean
   },
 ): Promise<ProcessedResume> {
   // 将 coordinator/normal 模式匹配到恢复的 session
@@ -508,6 +502,13 @@ export async function processResumedConversation(
     restoredAgentDef: restoredAgent,
     initialState: {
       ...context.initialState,
+      ...initializeSessionModel(context.initialState.effortValue, {
+        transcriptPath: opts.transcriptPath ?? result.fullPath,
+        modelOverride: context.modelOverride,
+        effortOverride: context.effortOverride,
+        useStartupDefaults: true,
+        agentModel: restoredAgent?.model,
+      }),
       ...(resumedAgentType && { agent: resumedAgentType }),
       ...(restoredAttribution && { attribution: restoredAttribution }),
       ...(standaloneAgentContext && { standaloneAgentContext }),

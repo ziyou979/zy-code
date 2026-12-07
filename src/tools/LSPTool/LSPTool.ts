@@ -18,8 +18,8 @@ import {
   isLspConnected,
   waitForInitialization,
 } from '../../services/lsp/manager.js'
-import type { ValidationResult } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { ValidationResult } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { uniq } from '../../utils/array.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { logForDebugging } from '../../services/infra/debug.js'
@@ -28,9 +28,9 @@ import { execFileNoThrowWithCwd } from '../../services/shell/execFileNoThrow.js'
 import { getFsImplementation } from '../../services/infra/fsOperations.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import { logError } from '../../services/infra/log.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
 import { checkReadPermissionForTool } from '../../services/permissions/filesystem.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../../types/permissions.js'
 import {
   formatDocumentSymbolResult,
   formatFindReferencesResult,

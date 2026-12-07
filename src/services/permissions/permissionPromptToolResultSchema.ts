@@ -1,6 +1,6 @@
-import type { Tool, ToolUseContext } from 'src/tools/tool.js'
+import type { Tool, ToolUseContext } from '../../tools/tool.js'
 import z from 'zod/v4'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import type { PermissionDecision, PermissionDecisionReason } from '../../types/permissions.js'
 
 const permLog = createDebugLog('permissions')

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
-import { logEvent } from 'src/services/analytics/index.js'
+import { useNotifications } from '../../context/notifications.js'
+import { logEvent } from '../../services/analytics/index.js'
 import { parseReferences } from '../../services/session-storage/history.js'
 import { type HistoryMode, useArrowKeyHistory } from '../../hooks/useArrowKeyHistory.js'
 import { useInputBuffer } from '../../hooks/useInputBuffer.js'

@@ -6,8 +6,11 @@
 import { createHash } from 'node:crypto'
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getProjectDir } from '../../../services/sessionStorage.js'
+import { getOriginalCwd, getSessionId } from '../../../bootstrap/runtime/runtimeContext.js'
+import { getProjectDir } from '../../../services/session-storage/paths.js'
+import { createDebugLog } from '../../../services/infra/debug.js'
+
+const log = createDebugLog('workflow-journal')
 
 // --- Journal 条目类型 ---
 
@@ -144,15 +147,25 @@ export class WorkflowJournal {
   }
 
   async appendStarted(key: string, agentId: string): Promise<void> {
-    await this.ensureDir()
-    const entry: JournalStartedEntry = { type: 'started', key, agentId }
-    await appendFile(this.filePath, `${JSON.stringify(entry)}\n`, 'utf-8').catch(() => {})
+    await this.append({ type: 'started', key, agentId })
   }
 
   async appendResult(key: string, agentId: string, result: unknown): Promise<void> {
-    await this.ensureDir()
-    const entry: JournalResultEntry = { type: 'result', key, agentId, result }
-    await appendFile(this.filePath, `${JSON.stringify(entry)}\n`, 'utf-8').catch(() => {})
+    await this.append({ type: 'result', key, agentId, result })
+  }
+
+  private async append(entry: JournalEntry): Promise<void> {
+    try {
+      await this.ensureDir()
+      await appendFile(this.filePath, `${JSON.stringify(entry)}\n`, 'utf-8')
+    } catch (error) {
+      // 缓存写入失败时继续执行，但留下可定位的记录供恢复排查。
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
+      log(
+        `append failed type=${entry.type} key=${entry.key} agent=${entry.agentId} code=${typeof code === 'string' ? code : 'unknown'}`,
+        { level: 'warn' },
+      )
+    }
   }
 
   private async ensureDir(): Promise<void> {

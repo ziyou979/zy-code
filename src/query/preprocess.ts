@@ -8,7 +8,7 @@ import type { Message } from '../types/message.js'
 import { logError } from '../services/infra/log.js'
 import { getHotContextMessages } from '../services/messages/projections.js'
 import { queryCheckpoint } from '../services/query/queryProfiler.js'
-import { recordContentReplacement } from '../services/sessionStorage.js'
+import { recordContentReplacement } from '../services/session-storage/transcript.js'
 import { applyToolResultBudget } from '../services/mcp/toolResultStorage.js'
 import type { QueryDeps } from './deps.js'
 

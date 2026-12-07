@@ -15,6 +15,8 @@ import {
   type ResolvedModelReference,
   renderDefaultModelSetting,
   selectActiveCandidate,
+  resolveSessionModel,
+  type SessionModelSelection,
 } from './model.js'
 import { isModelAllowed } from './modelAllowlist.js'
 import { getAPIProvider } from './providers.js'
@@ -33,6 +35,29 @@ export type ModelOption = {
 }
 
 const MODEL_CANDIDATE_PICKER_PREFIX = '__zy_model_candidate__'
+
+export function findSessionModelOption(
+  options: readonly ModelOption[],
+  selection: SessionModelSelection,
+): ModelOption | undefined {
+  const matchesRoute = (reference: ResolvedModelReference | undefined) =>
+    reference?.model === selection.model &&
+    (reference.provider ?? getAPIProvider()) === selection.provider &&
+    reference.authProfile === selection.authProfile
+
+  // 同名候选可以属于不同连接或档位，先匹配当前会话保存的档位和连接。
+  const candidates = options.filter((option) => matchesRoute(option.candidateSelection?.candidate))
+  return (
+    candidates.find((option) => option.candidateSelection?.tier === selection.tier) ??
+    candidates[0] ??
+    options.find(
+      (option) =>
+        option.value !== null &&
+        !option.candidateSelection &&
+        matchesRoute(resolveSessionModel(option.value)),
+    )
+  )
+}
 
 function getConfiguredModelLabel(model: string): string {
   // 延迟加载模型能力，避免仅导入 modelOptions 就提前冻结本地能力缓存。

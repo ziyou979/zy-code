@@ -12,8 +12,8 @@
  * 仅在 macOS 上运行 —— 其他平台为空操作。
  */
 import { type ChildProcess, spawn } from 'node:child_process'
-import { registerCleanup } from '../services/cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../services/infra/debug.js'
+import { registerCleanup } from './cleanup/cleanupRegistry.js'
+import { logForDebugging } from './infra/debug.js'
 
 // Caffeinate 超时（秒）。进程在此时长后自动退出。
 // 我们在过期前重启它以维持持续的睡眠防止。

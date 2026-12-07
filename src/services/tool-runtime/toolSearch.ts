@@ -6,8 +6,8 @@
  */
 
 import memoize from 'lodash-es/memoize.js'
-import { getMainLoopModel } from 'src/services/model/model.js'
-import { getAPIProvider, isAnthropicModel } from 'src/services/model/providers.js'
+import { getMainLoopModel } from '../model/model.js'
+import { getAPIProvider, isAnthropicModel } from '../model/providers.js'
 import { isAnthropicOfficialEndpointForModel } from '../api/baseUrlResolution.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {
@@ -23,15 +23,12 @@ import {
   TOOL_SEARCH_TOOL_NAME,
 } from '../../tools/ToolSearchTool/prompt.js'
 import type { Message } from '../../types/message.js'
-import {
-  countToolDefinitionTokens,
-  TOOL_TOKEN_COUNT_OVERHEAD,
-} from '../../services/compact/analyzeContext.js'
+import { countToolDefinitionTokens, TOOL_TOKEN_COUNT_OVERHEAD } from '../compact/analyzeContext.js'
 import { count } from '../../utils/array.js'
-import { getContextWindowForModel } from '../../services/context/modelContext.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvDefinedFalsy, isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { getContextWindowForModel } from '../context/modelContext.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvDefinedFalsy, isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { zodToJsonSchema } from '../api/zodToJsonSchema.js'
 
 /**

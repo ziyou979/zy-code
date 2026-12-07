@@ -1,7 +1,7 @@
 import { logForDebugging } from '../../services/infra/debug.js'
 import { truncate } from '../../utils/truncate.js'
 import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
 
 const MAX_READ_BYTES = 64 * 1024
 

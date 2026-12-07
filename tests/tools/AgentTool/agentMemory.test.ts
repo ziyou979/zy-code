@@ -6,7 +6,7 @@ import {
 } from '../../../src/bootstrap/runtime/runtimeContext.js'
 import { isAgentMemoryPath } from '../../../src/tools/AgentTool/agentMemory.js'
 import { findCanonicalGitRoot } from '../../../src/services/infra/git.js'
-import { sanitizePath } from '../../../src/utils/path.js'
+import { sanitizePath } from '../../../src/services/session-storage/sessionStoragePortable.js'
 
 const originalRemoteMemoryDir = process.env.ZY_CODE_REMOTE_MEMORY_DIR
 

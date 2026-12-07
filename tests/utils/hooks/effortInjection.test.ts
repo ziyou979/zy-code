@@ -38,7 +38,7 @@ async function setupMocks() {
     getSessionId: () => 's1',
     getMainThreadAgentType: () => undefined,
   })
-  await spread('../../../src/services/sessionStorage.js', {
+  await spread('../../../src/services/session-storage/paths.js', {
     getTranscriptPathForSession: () => '/t',
   })
   await spread('../../../src/services/environment/cwd.js', { getCwd: () => '/cwd' })

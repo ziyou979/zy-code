@@ -1,4 +1,4 @@
-import { extractOutputRedirections } from 'src/shell-eval/bash/commands.js'
+import { extractOutputRedirections } from '../../shell-eval/bash/commands.js'
 import type { Tool, ToolPermissionContext } from '../../tools/tool.js'
 import type {
   PermissionBehavior,

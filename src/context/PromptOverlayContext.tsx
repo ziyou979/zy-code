@@ -27,20 +27,32 @@ export type PromptOverlayData = {
   onClickSuggestion?: (index: number) => void
   onHoverSuggestion: (id: string | null) => void
 }
+export type StatusbarPopoverData = {
+  anchorX: number
+  width: number
+  node: ReactNode
+}
 type Setter<T> = (d: T | null) => void
 const DataContext = createContext<PromptOverlayData | null>(null)
 const SetContext = createContext<Setter<PromptOverlayData> | null>(null)
 const DialogContext = createContext<ReactNode>(null)
 const SetDialogContext = createContext<Setter<ReactNode> | null>(null)
+const PopoverContext = createContext<StatusbarPopoverData | null>(null)
+const SetPopoverContext = createContext<Setter<StatusbarPopoverData> | null>(null)
 export function PromptOverlayProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<PromptOverlayData | null>(null)
   const [dialog, setDialog] = useState<ReactNode>(null)
+  const [popover, setPopover] = useState<StatusbarPopoverData | null>(null)
   return (
     <SetContext.Provider value={setData}>
       <SetDialogContext.Provider value={setDialog}>
-        <DataContext.Provider value={data}>
-          {<DialogContext.Provider value={dialog}>{children}</DialogContext.Provider>}
-        </DataContext.Provider>
+        <SetPopoverContext.Provider value={setPopover}>
+          <DataContext.Provider value={data}>
+            <DialogContext.Provider value={dialog}>
+              <PopoverContext.Provider value={popover}>{children}</PopoverContext.Provider>
+            </DialogContext.Provider>
+          </DataContext.Provider>
+        </SetPopoverContext.Provider>
       </SetDialogContext.Provider>
     </SetContext.Provider>
   )
@@ -50,6 +62,9 @@ export function usePromptOverlay() {
 }
 export function usePromptOverlayDialog() {
   return useContext(DialogContext)
+}
+export function useStatusbarPopover() {
+  return useContext(PopoverContext)
 }
 
 /**
@@ -90,4 +105,21 @@ export function useSetPromptOverlayDialog(node: ReactNode) {
       set(null)
     }
   }, [set, node])
+}
+
+/**
+ * 注册浮动在状态栏上方的详情卡片，卸载时自动清除。
+ * 使用 useEffect 与 useSetPromptOverlayDialog 保持一致，避免 commit 阶段嵌套更新。
+ */
+export function useSetStatusbarPopover(data: StatusbarPopoverData | null) {
+  const set = useContext(SetPopoverContext)
+  useEffect(() => {
+    if (!set) {
+      return
+    }
+    set(data)
+    return () => {
+      set(null)
+    }
+  }, [set, data])
 }

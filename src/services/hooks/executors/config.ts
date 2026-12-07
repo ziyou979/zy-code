@@ -4,7 +4,7 @@ import type {
   FileChangedHookInput,
   HookInput,
   InstructionsLoadedHookInput,
-} from 'src/types/index.js'
+} from '../../../types/index.js'
 import { getRegisteredHooks } from '../../../bootstrap/runtime/runtimeContext.js'
 import { invalidateSessionEnvCache } from '../../environment/sessionEnvironment.js'
 import { createBaseHookInput, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from '../config.js'

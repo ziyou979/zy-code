@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod/v4'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
-import { buildTool, type ToolDef, type ToolUseContext } from '../../tools/tool.js'
+import { buildTool, type ToolDef, type ToolUseContext } from '../tool.js'
 import type { SetAppState } from '../../tasks/task.js'
 import {
   completeWorkflowTask,
@@ -11,7 +11,7 @@ import {
   registerWorkflowTask,
 } from '../../tasks/local-workflow-task/localWorkflowTask.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { getProjectDir } from '../../services/sessionStorage.js'
+import { getProjectDir } from '../../services/session-storage/paths.js'
 import { getInitialSettings } from '../../services/settings/settings.js'
 import { WORKFLOW_WIRE_NAME } from './constants.js'
 import { resolveWorkflow } from './loader.js'

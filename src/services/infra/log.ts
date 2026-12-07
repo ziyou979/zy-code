@@ -2,11 +2,11 @@ import { feature } from 'bun:bundle'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
-import type { QuerySource } from 'src/constants/querySource.js'
+import type { QuerySource } from '../../constants/querySource.js'
 import {
   setLastAPIRequest,
   setLastAPIRequestMessages,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { TICK_TAG } from '../../constants/xml.js'
 import type { CreateParams } from '../../types/llm.js'
 import { type LogOption, type SerializedMessage, sortLogs } from '../../types/logs.js'

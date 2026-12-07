@@ -1,73 +1,71 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { feature } from 'bun:bundle'
 import { readFile, stat } from 'node:fs/promises'
-import { redownloadUserSettings } from 'src/services/settings-sync/index.js'
-import { StructuredIO } from 'src/cli/structuredIO.js'
-import { type Command, formatDescriptionWithSource, getCommandName } from 'src/commands/index.js'
-import { logEvent } from 'src/services/analytics/index.js'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { logForDiagnosticsNoPII } from 'src/services/telemetry/diagLogs.js'
-import { type Tools } from 'src/tools/tool.js'
-import { type AgentDefinition } from 'src/tools/AgentTool/loadAgentsDir.js'
+import { redownloadUserSettings } from '../../services/settings-sync/index.js'
+import { StructuredIO } from '../structuredIO.js'
+import { type Command, formatDescriptionWithSource, getCommandName } from '../../commands/index.js'
+import { logEvent } from '../../services/analytics/index.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDiagnosticsNoPII } from '../../services/telemetry/diagLogs.js'
+import { type Tools } from '../../tools/tool.js'
+import { type AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
 import {
   dequeueAllMatching,
   enqueue,
   hasCommandsInQueue,
-} from 'src/services/input/messageQueueManager.js'
-import { notifyCommandLifecycle } from 'src/services/hooks/commandLifecycle.js'
-import { notifySessionMetadataChanged } from 'src/services/session-state/sessionState.js'
-import { logError } from 'src/services/infra/log.js'
-import type { MCPServerConnection, McpSdkServerConfig } from 'src/services/mcp/types.js'
-import { createFileStateCacheWithSizeLimit } from 'src/services/file-persistence/fileStateCache.js'
-import { expandPath } from 'src/utils/path.js'
-import { finalizePendingAsyncHooks } from 'src/services/hooks/asyncHookRegistry.js'
+} from '../../services/input/messageQueueManager.js'
+import { notifyCommandLifecycle } from '../../services/hooks/commandLifecycle.js'
+import { notifySessionMetadataChanged } from '../../services/session-state/sessionState.js'
+import { logError } from '../../services/infra/log.js'
+import type { MCPServerConnection, McpSdkServerConfig } from '../../services/mcp/types.js'
+import { createFileStateCacheWithSizeLimit } from '../../services/file-persistence/fileStateCache.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
+import { finalizePendingAsyncHooks } from '../../services/hooks/asyncHookRegistry.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
-import type { ModelInfo, WireUserMessageReplay } from 'src/types/index.js'
+import type { ModelInfo, WireUserMessageReplay } from '../../types/index.js'
 import type {
   StdoutMessage,
   WireControlRequest,
   WireControlReloadPluginsResponse,
   WireControlSetPermissionModeRequest,
-} from 'src/types/wire/control.js'
+} from '../../types/wire/control.js'
 import { cwd } from 'node:process'
 import omit from 'lodash-es/omit.js'
 import reject from 'lodash-es/reject.js'
-import { createAbortController } from 'src/utils/abortController.js'
-import { generateSessionTitle } from 'src/services/session-storage/sessionTitle.js'
-import { buildSideQuestionFallbackParams } from 'src/services/query/queryContext.js'
-import { runSideQuestion } from 'src/services/assistant/sideQuestion.js'
-import { getSettingsWithSources } from 'src/services/settings/settings.js'
-import { settingsChangeDetector } from 'src/services/settings/changeDetector.js'
-import { getLastCacheSafeParams } from 'src/services/agent/forkedAgent.js'
-import { getAPIProvider } from 'src/services/model/providers.js'
-import { setSdkAgentProgressSummariesEnabled } from 'src/bootstrap/runtime/runtimeContext.js'
-import {
-  doesMessageExistInSession,
-  recordAttributionSnapshot,
-  saveAiGeneratedTitle,
-} from 'src/services/sessionStorage.js'
-import { incrementPromptCount } from 'src/services/git/commitAttribution.js'
-import { clearServerCache, reconnectMcpServerImpl } from 'src/services/mcp/client.js'
-import { getMcpConfigByName } from 'src/services/mcp/configLookup.js'
-import { isMcpServerDisabled, setMcpServerEnabled } from 'src/services/mcp/serverEnablement.js'
-import { performMCPOAuthFlow, revokeServerTokens } from 'src/services/mcp/auth.js'
-import { getMcpPrefix } from 'src/services/mcp/mcpStringUtils.js'
-import { commandBelongsToServer } from 'src/services/mcp/utils.js'
-import { toInternalMessages } from 'src/services/messages/mappers.js'
-import { collectContextData } from 'src/commands/context/contextNoninteractive.js'
-import { statusListeners, type ZyAILimits } from 'src/services/zyAiLimits.js'
-import { getDefaultMainLoopModel, getMainLoopModel } from 'src/services/model/model.js'
-import { modelSupportsEffort, resolveAppliedEffort } from 'src/services/effort/effort.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setMainLoopModelOverride } from 'src/bootstrap/runtime/runtimeContext.js'
+import { createAbortController } from '../../utils/abortController.js'
+import { generateSessionTitle } from '../../services/session-storage/sessionTitle.js'
+import { buildSideQuestionFallbackParams } from '../../services/query/queryContext.js'
+import { runSideQuestion } from '../../services/assistant/sideQuestion.js'
+import { getSettingsWithSources } from '../../services/settings/settings.js'
+import { settingsChangeDetector } from '../../services/settings/changeDetector.js'
+import { getLastCacheSafeParams } from '../../services/agent/forkedAgent.js'
+import { getAPIProvider } from '../../services/model/providers.js'
+import { setSdkAgentProgressSummariesEnabled } from '../../bootstrap/runtime/runtimeContext.js'
+import { doesMessageExistInSession } from '../../services/session-storage/logLoading.js'
+import { recordAttributionSnapshot } from '../../services/session-storage/transcript.js'
+import { saveAiGeneratedTitle } from '../../services/session-storage/sessionMetadata.js'
+import { incrementPromptCount } from '../../services/git/commitAttribution.js'
+import { clearServerCache, reconnectMcpServerImpl } from '../../services/mcp/client.js'
+import { getMcpConfigByName } from '../../services/mcp/configLookup.js'
+import { isMcpServerDisabled, setMcpServerEnabled } from '../../services/mcp/serverEnablement.js'
+import { performMCPOAuthFlow, revokeServerTokens } from '../../services/mcp/auth.js'
+import { getMcpPrefix } from '../../services/mcp/mcpStringUtils.js'
+import { commandBelongsToServer } from '../../services/mcp/utils.js'
+import { toInternalMessages } from '../../services/messages/mappers.js'
+import { collectContextData } from '../../commands/context/contextNoninteractive.js'
+import { statusListeners, type ZyAILimits } from '../../services/zyAiLimits.js'
+import { getDefaultMainLoopModel, getMainLoopModel } from '../../services/model/model.js'
+import { modelSupportsEffort, resolveAppliedEffort } from '../../services/effort/effort.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { selectSessionModel } from '../../services/model/sessionModel.js'
 import {
   getFlagSettingsInline,
   setFlagSettingsInline,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import type { UUID } from 'node:crypto'
 import { randomUUID } from 'node:crypto'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { AppState } from '../../state/AppStateStore.js'
 import { getCommands } from '../../commands/index.js'
 import { refreshActivePlugins } from '../../services/plugins/refresh.js'
 import { loadAllPluginsCacheOnly } from '../../services/plugins/pluginLoader.js'
@@ -222,7 +220,7 @@ export async function runControlLoop(deps: ControlLoopDeps): Promise<void> {
           ? (getDefaultMainLoopModel() ?? requestedModel)
           : requestedModel
       loopState.activeUserSpecifiedModel = model
-      setMainLoopModelOverride(model)
+      setAppState((prev) => selectSessionModel(prev, requestedModel === 'default' ? null : model))
       notifySessionMetadataChanged({ model })
       injectModelSwitchBreadcrumbs(requestedModel, model)
       sendControlResponseSuccess(message)
@@ -415,14 +413,11 @@ export async function runControlLoop(deps: ControlLoopDeps): Promise<void> {
       // subscriber 会调用 applySettingsChange。
       settingsChangeDetector.notifyChange('flagSettings')
 
-      // 若传入 settings 包含 model 变化，则更新 override，使 getMainLoopModel() 能反映该变化；
-      // override 优先于级联值。
+      // SDK 的显式模型变更只应用到当前会话。
       if ('model' in incoming) {
-        if (incoming.model != null) {
-          setMainLoopModelOverride(String(incoming.model))
-        } else {
-          setMainLoopModelOverride(undefined)
-        }
+        setAppState((prev) =>
+          selectSessionModel(prev, incoming.model == null ? null : String(incoming.model)),
+        )
       }
 
       // model 变化时注入 breadcrumb，并通知 metadata listener。
@@ -592,7 +587,7 @@ export async function runControlLoop(deps: ControlLoopDeps): Promise<void> {
         !!options.enableAuthStatus,
         options,
         agents,
-        getAppState,
+        setAppState,
       )
 
       // SDK 消费方选择启用时，在 AppState 中开启 prompt 建议。非交互会话下

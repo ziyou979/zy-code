@@ -12,6 +12,7 @@ import {
 } from '../../../src/tools/AgentTool/UI.js'
 import { getSearchReadSummaryText } from '../../../src/services/compact/collapseReadSearch.js'
 import { BashTool } from '../../../src/tools/BashTool/BashTool.js'
+import { truncatePathMiddle } from '../../../src/utils/truncate.js'
 import type { Tools } from '../../../src/tools/tool.js'
 import type { ProgressMessage } from '../../../src/types/message.js'
 import type { Progress } from '../../../src/tools/AgentTool/AgentTool.js'
@@ -90,6 +91,12 @@ function makeProgressMessages(
 }
 
 describe('formatToolSummaryForPreview', () => {
+  test('压缩 Windows 长路径时保留最终文件名', () => {
+    const path = 'C:\\Users\\example\\.zy\\projects\\long-workspace-name\\session.jsonl'
+    const display = truncatePathMiddle(path, 30)
+    expect(display).toContain('…')
+    expect(display.endsWith('\\session.jsonl')).toBe(true)
+  })
   test('处理空值与空白字符', () => {
     expect(formatToolSummaryForPreview(null)).toBeNull()
     expect(formatToolSummaryForPreview(undefined)).toBeNull()
@@ -163,7 +170,7 @@ describe('BriefStandalonePreview 组件与防泄漏回归', () => {
     const serialized = JSON.stringify(
       BriefStandalonePreview({ progressMessages: progress, tools: mockTools }),
     )
-    expect(serialized).toContain('Bash(git status)')
+    expect(serialized).toContain('Bash  git status')
     expect(serialized).not.toContain('✓')
     expect(serialized).not.toContain('✗')
   })
@@ -236,7 +243,7 @@ describe('BriefStandalonePreview 组件与防泄漏回归', () => {
 
     // 验证摘要存在
     expect(serialized).toContain('运行单元测试')
-    expect(serialized).toContain('Edit(src/main.ts)')
+    expect(serialized).toContain('Edit  src/main.ts')
 
     // 铁证断言：整个渲染树不能篡改输入的消息数据（零副作用、无上下文污染）
     expect(JSON.stringify(progress)).toBe(progressSnapshot)
@@ -276,7 +283,7 @@ describe('BriefStandalonePreview 组件与防泄漏回归', () => {
       const expectedSummary = getSearchReadSummaryText(0, 2, false, 0)
       expect(serialized).toContain(expectedSummary)
       // 包含 Bash 节点与成功徽标
-      expect(serialized).toContain('Bash(git diff)')
+      expect(serialized).toContain('Bash  git diff')
       expect(serialized).toContain('✓')
       // 单行保护属性生效
       const rows = React.Children.toArray(element?.props.children).filter(
@@ -327,7 +334,7 @@ describe('BriefStandalonePreview 组件与防泄漏回归', () => {
     const serialized = JSON.stringify(element)
 
     // 展示最新的 Bash 调用
-    expect(serialized).toContain('Bash(echo third)')
+    expect(serialized).toContain('Bash  echo third')
     // 前面两次同名调用被折叠进 +N more tool use 计数中
     expect(serialized).toContain('more tool use')
   })

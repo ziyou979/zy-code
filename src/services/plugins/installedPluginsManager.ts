@@ -13,15 +13,11 @@
  */
 
 import { dirname, join } from 'node:path'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { errorMessage, isENOENT, toError } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { logError } from '../../services/infra/log.js'
-import {
-  jsonParse,
-  jsonStringify,
-  writeFileSync_DEPRECATED,
-} from '../../services/infra/slowOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonParse, jsonStringify, writeFileSync_DEPRECATED } from '../infra/slowOperations.js'
 import { getPluginsDirectory } from './pluginDirectories.js'
 import {
   type InstalledPlugin,

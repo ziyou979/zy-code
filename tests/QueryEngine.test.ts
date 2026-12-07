@@ -271,4 +271,15 @@ describe('QueryEngine.submitMessage switch 分发', () => {
       }
     }
   })
+
+  test('mock.restore() 后还原 transcript 写盘导出，不泄漏空实现到其他测试', async () => {
+    const transcript = await import('../src/services/session-storage/transcript.js')
+    const mockedRecord = transcript.recordTranscript
+    const mockedFlush = transcript.flushSessionStorage
+
+    mock.restore()
+
+    expect(transcript.recordTranscript).not.toBe(mockedRecord)
+    expect(transcript.flushSessionStorage).not.toBe(mockedFlush)
+  })
 })

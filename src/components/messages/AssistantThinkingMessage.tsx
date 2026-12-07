@@ -5,14 +5,7 @@ import { CtrlOToExpand } from '../CtrlOToExpand.js'
 import { Markdown } from '../Markdown.js'
 
 type Props = {
-  // Accept either full ThinkingBlock/ThinkingBlock or a minimal shape with just type and thinking
-  param:
-    | ThinkingBlock
-    | ThinkingBlock
-    | {
-        type: 'thinking'
-        thinking: string
-      }
+  param: Pick<ThinkingBlock, 'type' | 'thinking'>
   addMargin: boolean
   isTranscriptMode: boolean
   verbose: boolean
@@ -38,8 +31,9 @@ export function AssistantThinkingMessage({
     return (
       <Box marginTop={addMargin ? 1 : 0}>
         {
-          <Text dimColor={true} italic={true}>
-            {`\u2234 ${tSync('assistantThinking.label')}`} <CtrlOToExpand />
+          <Text dimColor>
+            {'▸ '}
+            {tSync('assistantThinking.finished')} <CtrlOToExpand />
           </Text>
         }
       </Box>
@@ -47,11 +41,12 @@ export function AssistantThinkingMessage({
   }
   return (
     <Box flexDirection="column" marginTop={addMargin ? 1 : 0} width="100%">
-      <Box flexDirection="row">
-        <Text dimColor={true} italic={true}>
-          {'\u2234 '}
-        </Text>
-        <Markdown dimColor={true}>{thinking}</Markdown>
+      <Text dimColor>
+        {'▾ '}
+        {tSync('assistantThinking.finished')}
+      </Text>
+      <Box paddingLeft={2} flexDirection="column">
+        <Markdown dimColor>{thinking}</Markdown>
       </Box>
     </Box>
   )

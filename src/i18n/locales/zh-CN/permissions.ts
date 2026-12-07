@@ -233,7 +233,6 @@ export const zhPermissions: TranslationResource = {
   'permission.requestedWriteSuspiciousWindowsPath':
     'ZY 请求写入 {path}，但该路径包含可疑的 Windows 路径模式，需要手动批准。',
   'permission.requiresManualApproval': '需要手动批准',
-  'permission.reviewArtifactApprovalNeeded': 'Zy 需要你批准审核产物',
   'permission.saveFileToContinue': '保存文件以继续…',
   'permission.sedFileDoesNotExist': '文件不存在',
   'permission.sedPatternDidNotMatch': '模式未匹配到任何内容',

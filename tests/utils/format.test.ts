@@ -15,11 +15,10 @@ import {
   formatDurationZh,
   formatFileSize,
   formatNumber,
-  formatRelativeTime,
-  formatRelativeTimeAgo,
   formatSecondsShort,
   formatTokens,
 } from '../../src/utils/format.js'
+import { formatRelativeTime, formatRelativeTimeAgo } from '../../src/i18n/format.js'
 
 describe('format', () => {
   // bun test worker 池复用会使 settings 加载（~/.zy/settings.json 的 language）跨文件

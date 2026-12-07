@@ -16,13 +16,13 @@
 import { promises as fs } from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+} from '../analytics/index.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { getErrnoCode } from '../../utils/errors.js'
 import { execFileNoThrow } from '../shell/execFileNoThrow.js'
 import { getInitialSettings } from '../settings/settings.js'

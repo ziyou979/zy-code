@@ -1,7 +1,7 @@
 import { Suspense, use } from 'react'
 import { useSettings } from '../../../hooks/useSettings.js'
 import { useTerminalSize } from '../../../hooks/useTerminalSize.js'
-import { stringWidth } from '../../../ink/stringWidth.js'
+import { stringWidth } from '../../../utils/stringWidth.js'
 import { Ansi, Box, Text, useTheme } from '../../../ink/index.js'
 import { getCliHighlightPromise } from '../../../services/terminal/cliHighlight.js'
 import { applyMarkdown } from '../../../markdown/markdown.js'

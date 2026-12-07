@@ -2,13 +2,12 @@ import { realpath } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, sep as pathSep, relative } from 'node:path'
 import ignore from 'ignore'
 import memoize from 'lodash-es/memoize.js'
-import { getAdditionalDirectoriesForAgentsMd } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getAdditionalDirectoriesForAgentsMd } from '../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
 } from '../services/analytics/index.js'
-import { parseUserSpecifiedModel } from '../services/model/model.js'
 import { roughTokenCountEstimation } from '../services/tokenEstimation.js'
 import type { Command, PromptCommand } from '../commands/types.js'
 import { parseArgumentNames, substituteArguments } from '../utils/argumentParser.js'
@@ -142,7 +141,7 @@ export function parseSkillFrontmatterFields(
   argumentNames: string[]
   whenToUse: string | undefined
   version: string | undefined
-  model: ReturnType<typeof parseUserSpecifiedModel> | undefined
+  model: string | undefined
   disableModelInvocation: boolean
   userInvocable: boolean
   hooks: HooksSettings | undefined
@@ -161,12 +160,9 @@ export function parseSkillFrontmatterFields(
       ? true
       : parseBooleanFrontmatter(frontmatter['user-invocable'])
 
-  const model =
-    frontmatter.model === 'inherit'
-      ? undefined
-      : frontmatter.model
-        ? parseUserSpecifiedModel(frontmatter.model as string)
-        : undefined
+  // 保留原始档位或模型标识，留到执行期解析以携带对应档位的命名连接。
+  const rawModel = typeof frontmatter.model === 'string' ? frontmatter.model.trim() : ''
+  const model = rawModel && rawModel.toLowerCase() !== 'inherit' ? rawModel : undefined
 
   const effortRaw = frontmatter.effort
   const effort = effortRaw !== undefined ? parseEffortValue(effortRaw) : undefined

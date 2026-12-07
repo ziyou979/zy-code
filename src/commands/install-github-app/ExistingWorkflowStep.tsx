@@ -1,4 +1,4 @@
-import { Select } from 'src/components/CustomSelect/index.js'
+import { Select } from '../../components/CustomSelect/index.js'
 import { Box, Text } from '../../ink/index.js'
 import { tSync } from '../../i18n/index.js'
 

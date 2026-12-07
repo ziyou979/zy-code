@@ -1,6 +1,6 @@
 // 从磁盘加载 transcript / metadata：包含 JSONL 解析、UUID 链修复、
 // session 列表枚举、subagent 子链加载等所有读路径。
-// 写路径（recordTranscript / flushSessionStorage）和 Project 单例仍在 sessionStorage.ts。
+// 写路径由 transcript.ts 管理，Project 单例位于 project.ts。
 
 import { feature } from 'bun:bundle'
 import type { UUID } from 'node:crypto'
@@ -37,13 +37,12 @@ import type {
   UserMessage,
 } from '../../types/message.js'
 import { uniq } from '../../utils/array.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import type { FileHistorySnapshot } from '../file-persistence/fileHistory.js'
 import { getWorktreePaths } from '../worktree/getWorktreePaths.js'
 import { parseJSONL } from '../../utils/json.js'
 import { extractTag, isCompactBoundaryMessage } from '../messages/predicates.js'
-import { sanitizePath } from '../../utils/path.js'
 import {
   extractJsonStringField,
   extractLastJsonStringField,
@@ -51,13 +50,14 @@ import {
   readHeadAndTail,
   readTranscriptForLoad,
   SKIP_PRECOMPACT_THRESHOLD,
+  sanitizePath,
 } from './sessionStoragePortable.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
-import type { ContentReplacementRecord } from '../../services/mcp/toolResultStorage.js'
+import { jsonParse } from '../infra/slowOperations.js'
+import type { ContentReplacementRecord } from '../mcp/toolResultStorage.js'
 import { validateUuid } from '../../utils/uuid.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import { getUserType } from './env.js'
-import { isLegacyProgressEntry, isTranscriptMessage } from './predicates.js'
+import { isLegacyProgressEntry, isTranscriptMessage, isTranscriptUserRoot } from './predicates.js'
 
 type Transcript = (UserMessage | AssistantMessage | AttachmentMessage | SystemMessage)[]
 
@@ -892,10 +892,46 @@ export function walkChainBeforeParse(buf: Buffer): Buffer {
 }
 
 /**
+ * 按原始父链识别压缩边界能准确回溯到的独立用户根。
+ * 在改写 parentUuid 前运行，避免从 JSONL 顺序推断出的连接污染判断。
+ */
+function findAnchoredUserRoots(
+  group: TranscriptMessage[],
+  messages: Map<string, TranscriptMessage>,
+): Set<string> {
+  const roots = new Set<string>()
+  const visited = new Set<string>()
+  for (const boundary of group) {
+    if (!isCompactBoundaryMessage(boundary) || !('logicalParentUuid' in boundary)) {
+      continue
+    }
+    let uuid: unknown = boundary.logicalParentUuid
+    while (typeof uuid === 'string' && !visited.has(uuid)) {
+      const message = messages.get(uuid)
+      if (
+        !message ||
+        message.isSidechain ||
+        message.sessionId !== boundary.sessionId ||
+        isCompactBoundaryMessage(message)
+      ) {
+        break
+      }
+      visited.add(uuid)
+      if (isTranscriptUserRoot(message)) {
+        roots.add(uuid)
+        break
+      }
+      uuid = message.parentUuid
+    }
+  }
+  return roots
+}
+
+/**
  * 修复 transcript messages 中损坏的 parentUuid 链。
  * 正常文件零开销：先快速扫描，没有断链则直接返回。
  * 有断链时按 **JSONL 插入序**（Map 序）逐 session 修复：
- * - parentUuid=null / 指向不存在的 UUID → 挂到上一条链参与者
+ * - 有明确压缩锚点的用户根保持独立；其余空父级或悬挂父级挂到上一条链参与者
  * - compact_boundary 保持 parentUuid=null，但可作为下一条的父节点
  *   （compact 后流式多段 assistant 常再次 parentUuid=null，必须能挂回 CB，
  *   否则 buildConversationChain 只拿到 hot 碎片）
@@ -933,6 +969,7 @@ export function repairBrokenParentUuidChains(messages: Map<string, TranscriptMes
   }
 
   for (const group of bySession.values()) {
+    const anchoredUserRoots = findAnchoredUserRoots(group, messages)
     let prevUuid: UUID | null = null
     for (const msg of group) {
       if (isCompactBoundaryMessage(msg)) {
@@ -940,10 +977,12 @@ export function repairBrokenParentUuidChains(messages: Map<string, TranscriptMes
         prevUuid = msg.uuid as UUID
         continue
       }
-      if (!msg.parentUuid || !messages.has(msg.parentUuid)) {
-        if (prevUuid) {
-          msg.parentUuid = prevUuid
-        }
+      if (
+        prevUuid &&
+        !anchoredUserRoots.has(msg.uuid) &&
+        (!msg.parentUuid || !messages.has(msg.parentUuid))
+      ) {
+        msg.parentUuid = prevUuid
       }
       // 与 insertMessageChain 一致：链参与者推进父游标
       if (
@@ -1183,12 +1222,7 @@ export async function loadTranscriptFile(
     // 文件不存在或无法读取
   }
 
-  repairBrokenParentUuidChains(messages)
-  applyPreservedSegmentRelinks(messages)
-
-  // 加载边界归一:历史 JSONL 里 user/assistant 的 content 可能是 content-block 重构前的
-  // 纯字符串,在此统一转为 [{type:'text',text}],使下游可安全假定 content 恒为数组
-  // （这是删除散落 Array.isArray 守卫的前提）。
+  // 旧 JSONL 可能以纯字符串存储 content，先归一化再修复和重连消息链。
   for (const msg of messages.values()) {
     if (msg.type !== 'user' && msg.type !== 'assistant') {
       continue
@@ -1198,6 +1232,9 @@ export async function loadTranscriptFile(
       ;(msg.message as { content: unknown }).content = [{ type: 'text', text: content }]
     }
   }
+
+  repairBrokenParentUuidChains(messages)
+  applyPreservedSegmentRelinks(messages)
 
   // sidecar 优先:命中则用 sidecar 覆盖从 JSONL 解析出的会话级元数据(sidecar 为权威源;
   // 未命中则保留上面 JSONL 解析的结果 —— 兼容尚未迁移的老文件)。
@@ -1852,7 +1889,15 @@ export async function loadAllSubagentTranscriptsFromDisk(): Promise<{
 // 导出以便 useLogMessages 可以同步计算最后一个可记录的 uuid，
 // 而无需 await recordTranscript 的返回值（无竞争的提示跟踪）。
 export function isLoggableMessage(m: Message): boolean {
-  if (m.type === 'progress') {
+  if (
+    m.type !== 'user' &&
+    m.type !== 'assistant' &&
+    m.type !== 'attachment' &&
+    m.type !== 'system'
+  ) {
+    return false
+  }
+  if (m.type === 'system' && m.subtype === 'tombstone') {
     return false
   }
   // 重要：我们故意为非 ant 用户过滤掉大多数 attachment，因为

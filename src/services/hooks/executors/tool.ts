@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { PromptRequest, PromptResponse } from 'src/types/hooks/index.js'
+import type { PromptRequest, PromptResponse } from '../../../types/hooks/index.js'
 import type {
   PermissionDeniedHookInput,
   PermissionRequestHookInput,
@@ -9,12 +9,12 @@ import type {
   PostToolUseFailureHookInput,
   PostToolUseHookInput,
   PreToolUseHookInput,
-} from 'src/types/index.js'
+} from '../../../types/index.js'
 import { getSessionId } from '../../../bootstrap/runtime/runtimeContext.js'
 import type { ToolUseContext } from '../../../tools/tool.js'
 import type { Message } from '../../../types/message.js'
 import { createAttachmentMessage } from '../../attachments/attachments.js'
-import { createDebugLog } from '../../../services/infra/debug.js'
+import { createDebugLog } from '../../infra/debug.js'
 import { createBaseHookInput, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from '../config.js'
 import { executeHooks } from '../executeEngine.js'
 import { hasHookForEvent } from '../matcher.js'

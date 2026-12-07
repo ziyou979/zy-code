@@ -2,7 +2,7 @@ import * as React from 'react'
 import { filterToolProgressMessages, findToolByName, type Tools } from '../../tools/tool.js'
 import type { ToolResultBlock } from '../../types/llm.js'
 import type { GroupedToolUseMessage } from '../../types/message.js'
-import { buildMessageLookups } from '../../services/messages/./lookups.js'
+import { buildMessageLookups } from '../../services/messages/lookups.js'
 
 type Props = {
   message: GroupedToolUseMessage

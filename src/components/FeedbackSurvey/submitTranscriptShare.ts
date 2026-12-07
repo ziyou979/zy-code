@@ -6,13 +6,15 @@ import { checkAndRefreshOAuthTokenIfNeeded } from '../../services/auth/auth.js'
 import { logForDebugging } from '../../services/infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
 import { getAuthHeaders, getUserAgent } from '../../services/http/http.js'
-import { normalizeMessagesForAPI } from '../../services/messages/./api.js'
+import { normalizeMessagesForAPI } from '../../services/messages/apiNormalize.js'
 import {
   extractAgentIdsFromMessages,
-  getTranscriptPath,
   loadSubagentTranscripts,
+} from '../../services/session-storage/logLoading.js'
+import {
+  getTranscriptPath,
   MAX_TRANSCRIPT_READ_BYTES,
-} from '../../services/sessionStorage.js'
+} from '../../services/session-storage/paths.js'
 import { jsonStringify } from '../../services/infra/slowOperations.js'
 import { redactSensitiveInfo } from '../Feedback.js'
 

@@ -1,4 +1,4 @@
-import type { SuggestionItem } from 'src/components/PromptInput/PromptInputFooterSuggestions.js'
+import type { SuggestionItem } from '../../components/PromptInput/PromptInputFooterSuggestions.js'
 import { logForDebugging } from '../../services/infra/debug.js'
 import * as Shell from '../../services/shell/shell.js'
 import { type ParseEntry, quote, tryParseShellCommand } from './shellQuote.js'

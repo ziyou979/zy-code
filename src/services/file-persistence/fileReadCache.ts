@@ -1,5 +1,5 @@
-import { detectFileEncoding } from '../../services/infra/file.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { detectFileEncoding } from '../infra/file.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { LRUCache } from 'lru-cache'
 
 type CachedFileData = {

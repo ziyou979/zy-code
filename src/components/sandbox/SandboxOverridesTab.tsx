@@ -1,7 +1,8 @@
 import { Box, color, Link, Text, useTheme } from '../../ink/index.js'
 import { SandboxManager } from '../../services/sandbox/sandboxAdapter.js'
 import type { CommandResultDisplay } from '../../commands/types.js'
-import { Select } from '../CustomSelect/select.js'
+import { tSync } from '../../i18n/index.js'
+import { type OptionWithDescription, Select } from '../CustomSelect/select.js'
 import { useTabHeaderFocus } from '../design-system/Tabs.js'
 
 type Props = {
@@ -20,25 +21,21 @@ export function SandboxOverridesTab({ onComplete }: Props) {
   if (!isEnabled) {
     return (
       <Box flexDirection="column" paddingY={1}>
-        <Text color="subtle">
-          Sandbox is not enabled. Enable sandbox to configure override settings.
-        </Text>
+        <Text color="subtle">{tSync('sandbox.override.disabled')}</Text>
       </Box>
     )
   }
   if (isLocked) {
     return (
       <Box flexDirection="column" paddingY={1}>
-        {
-          <Text color="subtle">
-            Override settings are managed by a higher-priority configuration and cannot be changed
-            locally.
-          </Text>
-        }
+        {<Text color="subtle">{tSync('sandbox.override.locked')}</Text>}
         <Box marginTop={1}>
           <Text dimColor={true}>
-            Current setting:{' '}
-            {currentAllowUnsandboxed ? 'Allow unsandboxed fallback' : 'Strict sandbox mode'}
+            {tSync('sandbox.override.currentSetting', {
+              mode: tSync(
+                currentAllowUnsandboxed ? 'sandbox.override.fallback' : 'sandbox.override.strict',
+              ),
+            })}
           </Text>
         </Box>
       </Box>
@@ -52,46 +49,38 @@ export function SandboxOverridesTab({ onComplete }: Props) {
   )
 }
 
-// Split so useTabHeaderFocus() only runs when the Select renders. Calling it
-// above the early returns registers a down-arrow opt-in even when we return
-// static text — pressing ↓ then blurs the header with no way back.
-// biome-ignore lint/suspicious/noExplicitAny: UI 组件动态类型兼容
-function OverridesSelect({ onComplete, currentMode }: any) {
+// 只有实际显示选择器时才登记向下键，避免只读页失去页签焦点后无法返回。
+function OverridesSelect({ onComplete, currentMode }: Props & { currentMode: OverrideMode }) {
   const [theme] = useTheme()
   const { headerFocused, focusHeader } = useTabHeaderFocus()
-  const currentIndicator = color('success', theme)('(current)')
-  const options = [
+  const currentIndicator = color('success', theme)(`(${tSync('sandbox.settings.current')})`)
+  const fallback = tSync('sandbox.override.fallback')
+  const strict = tSync('sandbox.override.strict')
+  const options: OptionWithDescription<OverrideMode>[] = [
     {
-      label:
-        currentMode === 'open'
-          ? `Allow unsandboxed fallback ${currentIndicator}`
-          : 'Allow unsandboxed fallback',
+      label: currentMode === 'open' ? `${fallback} ${currentIndicator}` : fallback,
       value: 'open',
     },
     {
-      label:
-        currentMode === 'closed'
-          ? `Strict sandbox mode ${currentIndicator}`
-          : 'Strict sandbox mode',
+      label: currentMode === 'closed' ? `${strict} ${currentIndicator}` : strict,
       value: 'closed',
     },
   ]
-  const handleSelect = async function handleSelect(value: string) {
-    const mode = value as OverrideMode
+  const handleSelect = async function handleSelect(mode: OverrideMode) {
     await SandboxManager.setSandboxSettings({
       allowUnsandboxedCommands: mode === 'open',
     })
-    const message =
-      mode === 'open'
-        ? '\u2713 Unsandboxed fallback allowed - commands can run outside sandbox when necessary'
-        : '\u2713 Strict sandbox mode - all commands must run in sandbox or be excluded via the `excludedCommands` option'
-    onComplete(message)
+    onComplete(
+      tSync(
+        mode === 'open' ? 'sandbox.override.fallbackEnabled' : 'sandbox.override.strictEnabled',
+      ),
+    )
   }
   return (
     <Box flexDirection="column" paddingY={1}>
       {
         <Box marginBottom={1}>
-          <Text bold={true}>Configure Overrides:</Text>
+          <Text bold={true}>{tSync('sandbox.override.configure')}</Text>
         </Box>
       }
       {
@@ -112,24 +101,21 @@ function OverridesSelect({ onComplete, currentMode }: any) {
           {
             <Text dimColor={true}>
               <Text bold={true} dimColor={true}>
-                Allow unsandboxed fallback:
+                {tSync('sandbox.override.optionHeading', { mode: fallback })}
               </Text>{' '}
-              When a command fails due to sandbox restrictions, Zy can retry with
-              dangerouslyDisableSandbox to run outside the sandbox (falling back to default
-              permissions).
+              {tSync('sandbox.override.fallbackHelp', { setting: 'dangerouslyDisableSandbox' })}
             </Text>
           }
           {
             <Text dimColor={true}>
               <Text bold={true} dimColor={true}>
-                Strict sandbox mode:
+                {tSync('sandbox.override.optionHeading', { mode: strict })}
               </Text>{' '}
-              All bash commands invoked by the model must run in the sandbox unless they are
-              explicitly listed in excludedCommands.
+              {tSync('sandbox.override.strictHelp', { setting: 'excludedCommands' })}
             </Text>
           }
           <Text dimColor={true}>
-            Learn more:{' '}
+            {tSync('sandbox.override.learnMore')}{' '}
             <Link url="https://code.zy.com/docs/en/sandboxing#configure-sandboxing">
               code.zy.com/docs/en/sandboxing#configure-sandboxing
             </Link>

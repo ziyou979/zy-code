@@ -3,7 +3,7 @@ import type { ClickEvent } from '../../ink/events/clickEvent.js'
 // eslint-disable-next-line custom-rules/prefer-use-keybindings -- UP arrow exit not in Attachments bindings
 import { Box, Text, useInput } from '../../ink/index.js'
 import { TerminalSizeContext } from '../../ink/components/TerminalSizeContext.js'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { useKeybinding, useKeybindings } from '../../keybindings/useKeybinding.js'
 import type { PastedContent } from '../../services/config/config.js'
 import { getImageFromClipboard } from '../../services/attachments/imagePaste.js'

@@ -3,8 +3,8 @@ import React, { useEffect } from 'react'
 import {
   getAdditionalDirectoriesForAgentsMd,
   setAdditionalDirectoriesForAgentsMd,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import type { LocalJSXCommandContext } from '../../commands/index.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import type { LocalJSXCommandContext } from '../index.js'
 import { MessageResponse } from '../../components/MessageResponse.js'
 import { AddWorkspaceDirectory } from '../../components/permissions/rules/AddWorkspaceDirectory.js'
 import { POINTER } from '../../constants/figures.js'
@@ -15,7 +15,7 @@ import {
   applyPermissionUpdate,
   persistPermissionUpdate,
 } from '../../services/permissions/permissionUpdate.js'
-import type { PermissionUpdateDestination } from 'src/types/permissions.js'
+import type { PermissionUpdateDestination } from '../../types/permissions.js'
 import { addDirHelpMessage, validateDirectoryForWorkspace } from './validation.js'
 
 function AddDirError({

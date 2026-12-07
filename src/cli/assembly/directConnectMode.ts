@@ -7,15 +7,15 @@ import {
   setCwdState,
   setDirectConnectServerUrl,
   setOriginalCwd,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { exitWithError } from '../../cli/InteractiveHelpers.js'
-import { launchRepl } from '../../cli/ReplLauncher.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { exitWithError } from '../InteractiveHelpers.js'
+import { launchRepl } from '../ReplLauncher.js'
 import {
   createDirectConnectSession,
   DirectConnectError,
 } from '../../server/createDirectConnectSession.js'
 import { gracefulShutdown } from '../../bootstrap/lifecycle/gracefulShutdown.js'
-import { createSystemMessage } from '../../services/messages/./constructors.js'
+import { createSystemMessage } from '../../services/messages/constructors.js'
 import type { AssemblyContext, SessionConfig } from './types.js'
 // 与 cli/argvDispatch.ts:pendingConnect 同形态。
 export type PendingDirectConnect = {

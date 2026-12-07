@@ -1,4 +1,4 @@
-import type { Command } from '../commands/index.js'
+import type { Command } from './index.js'
 import type { ToolUseContext } from '../tools/tool.js'
 import type { ContentBlock } from '../types/llm.js'
 import { isInternalBuild } from '../services/infra/envUtils.js'

@@ -1,5 +1,5 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
-import { WARNING, ARROW_UP } from '../../constants/figures.js'
+import { WARNING } from '../../constants/figures.js'
 import { Box, Text } from '../../ink/index.js'
 import * as React from 'react'
 import {
@@ -12,14 +12,14 @@ import { relative } from 'node:path'
 import { formatNumber } from '../../utils/format.js'
 import { getApiKeyWithSource, getAuthTokenSource } from '../../services/auth/auth.js'
 import { getGlobalConfig } from '../../services/config/config.js'
-import { isAnthropicProvider } from 'src/services/model/providers.js'
-import { getMainLoopModel, getProviderForModel } from 'src/services/model/model.js'
+import { isAnthropicProvider } from '../../services/model/providers.js'
+import { getMainLoopModel, getProviderForModel } from '../../services/model/model.js'
 import type { AgentDefinitionsResult } from '../../tools/AgentTool/loadAgentsDir.js'
 import {
   getAgentDescriptionsTotalTokens,
   AGENT_DESCRIPTIONS_THRESHOLD,
 } from '../../services/status/statusNoticeHelpers.js'
-import { toIDEDisplayName, getTerminalIdeType } from '../../services/ide/ideCatalog.js'
+import { tSync } from '../../i18n/index.js'
 
 // Types
 export type StatusNoticeType = 'warning' | 'info'
@@ -52,34 +52,17 @@ const largeMemoryFilesNotice: StatusNoticeDefinition = {
             <Box key={file.path} flexDirection="row">
               <Text color="warning">{WARNING}</Text>
               <Text color="warning">
-                Large <Text bold>{displayPath}</Text> will impact performance (
-                {formatNumber(file.content.length)} chars &gt;{' '}
-                {formatNumber(MAX_MEMORY_CHARACTER_COUNT)})<Text dimColor> · /memory to edit</Text>
+                {tSync('statusNotice.memorySize', {
+                  path: displayPath,
+                  size: formatNumber(file.content.length),
+                  limit: formatNumber(MAX_MEMORY_CHARACTER_COUNT),
+                })}
+                <Text dimColor>{tSync('statusNotice.editMemory', { command: '/memory' })}</Text>
               </Text>
             </Box>
           )
         })}
       </>
-    )
-  },
-}
-const zyAiSubscriberExternalTokenNotice: StatusNoticeDefinition = {
-  id: 'zy-ai-external-token',
-  type: 'warning',
-  isActive: () => {
-    // No subscription context, so this notice is never active
-    return false
-  },
-  render: () => {
-    const authTokenInfo = getAuthTokenSource()
-    return (
-      <Box flexDirection="row" marginTop={1}>
-        <Text color="warning">{WARNING}</Text>
-        <Text color="warning">
-          Auth conflict: Using {authTokenInfo.source} instead of Zy account subscription token.
-          Either unset {authTokenInfo.source}, or run `zy /logout`.
-        </Text>
-      </Box>
     )
   },
 }
@@ -112,8 +95,10 @@ const apiKeyConflictNotice: StatusNoticeDefinition = {
       <Box flexDirection="row" marginTop={1}>
         <Text color="warning">{WARNING}</Text>
         <Text color="warning">
-          Auth conflict: Using {apiKeySource} instead of Anthropic Console key. Either unset{' '}
-          {apiKeySource}, or run `zy /logout`.
+          {tSync('statusNotice.legacyApiKeyConflict', {
+            source: apiKeySource,
+            command: 'zy /logout',
+          })}
         </Text>
       </Box>
     )
@@ -152,24 +137,35 @@ const bothAuthMethodsNotice: StatusNoticeDefinition = {
         <Box flexDirection="row">
           <Text color="warning">{WARNING}</Text>
           <Text color="warning">
-            Auth conflict: Both a token ({authTokenInfo.source}) and an API key ({apiKeySource}) are
-            set. This may lead to unexpected behavior.
+            {tSync('statusNotice.authConflict', { token: authTokenInfo.source, key: apiKeySource })}
           </Text>
         </Box>
         <Box flexDirection="column" marginLeft={3}>
           <Text color="warning">
-            · Trying to use {authTokenInfo.source === 'oauth' ? 'OAuth' : authTokenInfo.source}?{' '}
-            {apiKeySource === 'settingsApiKey'
-              ? 'Unset the ZY_API_KEY environment variable, or zy /logout then say "No" to the API key approval before login.'
-              : apiKeySource === 'apiKeyHelper'
-                ? 'Remove the apiKeyHelper entry from auth.json.'
-                : 'zy /logout'}
+            {tSync('statusNotice.authSuggestion', {
+              source: authTokenInfo.source === 'oauth' ? 'OAuth' : authTokenInfo.source,
+              action:
+                apiKeySource === 'settingsApiKey'
+                  ? tSync('statusNotice.ignoreApiKey', {
+                      variable: 'ZY_API_KEY',
+                      command: 'zy /logout',
+                    })
+                  : apiKeySource === 'apiKeyHelper'
+                    ? tSync('statusNotice.removeKeyHelper', {
+                        setting: 'apiKeyHelper',
+                        file: 'auth.json',
+                      })
+                    : 'zy /logout',
+            })}
           </Text>
           <Text color="warning">
-            · Trying to use {apiKeySource}?{' '}
-            {authTokenInfo.source === 'oauth'
-              ? 'zy /logout to sign out of your OAuth provider.'
-              : `Unset the ${authTokenInfo.source} environment variable.`}
+            {tSync('statusNotice.authSuggestion', {
+              source: apiKeySource,
+              action:
+                authTokenInfo.source === 'oauth'
+                  ? tSync('statusNotice.signOut', { command: 'zy /logout' })
+                  : tSync('statusNotice.unsetVariable', { variable: authTokenInfo.source }),
+            })}
           </Text>
         </Box>
       </Box>
@@ -189,45 +185,22 @@ const largeAgentDescriptionsNotice: StatusNoticeDefinition = {
       <Box flexDirection="row">
         <Text color="warning">{WARNING}</Text>
         <Text color="warning">
-          Large cumulative agent descriptions will impact performance (~
-          {formatNumber(totalTokens)} tokens &gt; {formatNumber(AGENT_DESCRIPTIONS_THRESHOLD)})
-          <Text dimColor> · /agents to manage</Text>
+          {tSync('statusNotice.agentDescriptionSize', {
+            count: formatNumber(totalTokens),
+            limit: formatNumber(AGENT_DESCRIPTIONS_THRESHOLD),
+          })}
+          <Text dimColor>{tSync('statusNotice.manageAgents', { command: '/agents' })}</Text>
         </Text>
       </Box>
     )
   },
 }
-// 插件安装提示
-const jetbrainsPluginNotice: StatusNoticeDefinition = {
-  id: 'jetbrains-plugin-install',
-  type: 'info',
-  isActive: (_context) => {
-    // todo 暂时未实现插件，临时屏蔽
-    return false
-  },
-  render: () => {
-    const ideType = getTerminalIdeType()
-    const ideName = toIDEDisplayName(ideType)
-    return (
-      <Box flexDirection="row" gap={1} marginLeft={1}>
-        <Text color="ide">{ARROW_UP}</Text>
-        <Text>
-          Install the <Text color="ide">{ideName}</Text> plugin from the JetBrains Marketplace:{' '}
-          <Text bold>https://docs.zy.com/s/zy-code-jetbrains</Text>
-        </Text>
-      </Box>
-    )
-  },
-}
-
 // All notice definitions
 export const statusNoticeDefinitions: StatusNoticeDefinition[] = [
   largeMemoryFilesNotice,
   largeAgentDescriptionsNotice,
-  zyAiSubscriberExternalTokenNotice,
   apiKeyConflictNotice,
   bothAuthMethodsNotice,
-  jetbrainsPluginNotice,
 ]
 
 // Helper functions for external use

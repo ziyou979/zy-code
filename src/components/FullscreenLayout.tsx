@@ -17,6 +17,7 @@ import {
   PromptOverlayProvider,
   usePromptOverlay,
   usePromptOverlayDialog,
+  useStatusbarPopover,
 } from '../context/PromptOverlayContext.js'
 import { useTerminalSize } from '../hooks/useTerminalSize.js'
 import { tSync } from '../i18n/index.js'
@@ -482,6 +483,7 @@ export function FullscreenLayout({
           >
             {<SuggestionsOverlay />}
             {<DialogOverlay />}
+            {<StatusbarPopoverOverlay />}
             <Box flexDirection="column" width="100%" flexGrow={1} overflowY="hidden">
               {bottom}
             </Box>
@@ -726,6 +728,22 @@ function DialogOverlay() {
   return (
     <Box position="absolute" bottom="100%" left={0} right={0} opaque={true}>
       {node}
+    </Box>
+  )
+}
+
+// 从 BuiltInStatusBar portal 出去的胶囊详情浮层卡片，避开 bottom 插槽 overflowY:hidden 裁剪
+function StatusbarPopoverOverlay() {
+  const popover = useStatusbarPopover()
+  const { columns } = useTerminalSize()
+  if (!popover) {
+    return null
+  }
+  const width = Math.min(popover.width, Math.max(24, columns - 2))
+  const left = Math.max(0, Math.min(popover.anchorX, Math.max(0, columns - width)))
+  return (
+    <Box position="absolute" bottom="100%" left={left} width={width} opaque={true}>
+      {popover.node}
     </Box>
   )
 }

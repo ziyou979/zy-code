@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import type { Entry, TranscriptMessage } from '../../types/logs.js'
 import type { Message } from '../../types/message.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { getProjectDir } from './paths.js'
 
 /**
@@ -25,6 +25,15 @@ export function isTranscriptMessage(entry: Entry): entry is TranscriptMessage {
     entry.type === 'attachment' ||
     entry.type === 'system'
   )
+}
+
+/** 普通用户消息可开启独立对话链，压缩摘要和工具回执仍需恢复其上游。 */
+export function isTranscriptUserRoot(message: TranscriptMessage): boolean {
+  if (message.parentUuid !== null || message.type !== 'user' || message.isCompactSummary) {
+    return false
+  }
+  const content = message.message?.content
+  return !Array.isArray(content) || !content.some((block) => block.type === 'tool_result')
 }
 
 /**

@@ -2,8 +2,8 @@
 import type { Theme } from '../environment/theme.js'
 import { feature } from 'bun:bundle'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
-import { getProviderForModel } from 'src/services/model/model.js'
-import { getEffectiveApiFormat, getProviderAttr } from 'src/services/model/providers.js'
+import { getProviderForModel } from '../model/model.js'
+import { getEffectiveApiFormat, getProviderAttr } from '../model/providers.js'
 import {
   probedModelSupportsAdaptiveThinking,
   probedModelSupportsThinking,

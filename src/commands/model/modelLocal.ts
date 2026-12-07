@@ -1,6 +1,5 @@
+import { selectSessionModel } from '../../services/model/sessionModel.js'
 import type { LocalCommandCall } from '../types.js'
-import { resolveEffortForModelSetting } from '../../services/effort/effort.js'
-import { shouldEnableThinkingByDefault } from '../../services/messages/thinking.js'
 import { describeCurrentModel, resolveModelChange } from './performModelChange.js'
 
 /**
@@ -37,15 +36,7 @@ export const call: LocalCommandCall = async (args, context) => {
 
     case 'apply': {
       // 应用模型变更（与 jsx 端 SetModelAndClose useEffect 内的 setModel 完全一致）
-      context.setAppState((prev) => ({
-        ...prev,
-        mainLoopModel: decision.model,
-        mainLoopModelForSession: null,
-        // 切模型时保留用户意图，但必须落到新模型支持的档位内。
-        effortValue: resolveEffortForModelSetting(decision.model, prev.effortValue),
-        // 按新模型能力重置 thinking 开关，避免过期 false 值被保留
-        thinkingEnabled: shouldEnableThinkingByDefault(decision.model ?? undefined),
-      }))
+      context.setAppState((prev) => selectSessionModel(prev, decision.model))
       return { type: 'text', value: decision.message }
     }
   }

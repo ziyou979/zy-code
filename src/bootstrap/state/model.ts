@@ -1,7 +1,7 @@
 // 模型选择相关：mainLoopModel 覆盖 + initialMainLoopModel + sdkBetas + modelStrings。
 
-import type { ModelSetting } from 'src/services/model/model.js'
-import type { ModelStrings } from 'src/services/model/modelStrings.js'
+import type { ModelSetting, SessionModelSelection } from '../../services/model/model.js'
+import type { ModelStrings } from '../../services/model/modelStrings.js'
 import { STATE } from './core.js'
 /**
  * 获取通过 --model CLI 标志设置的模型覆盖，或用户在
@@ -17,6 +17,22 @@ export function getInitialMainLoopModel(): ModelSetting {
 
 export function setMainLoopModelOverride(model: ModelSetting | undefined): void {
   STATE.mainLoopModelOverride = model
+}
+
+export function getStartupModelDefaults(): typeof STATE.startupModelDefaults {
+  return STATE.startupModelDefaults
+}
+
+export function setStartupModelDefaults(defaults: typeof STATE.startupModelDefaults): void {
+  STATE.startupModelDefaults = defaults
+}
+
+export function getSessionModel(): SessionModelSelection | undefined {
+  return STATE.sessionModel
+}
+
+export function setSessionModel(selection: SessionModelSelection | undefined): void {
+  STATE.sessionModel = selection
 }
 
 export function setInitialMainLoopModel(model: ModelSetting): void {

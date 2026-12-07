@@ -1,5 +1,5 @@
-import { Markdown } from 'src/components/Markdown.js'
-import { MessageResponse } from 'src/components/MessageResponse.js'
+import { Markdown } from '../../Markdown.js'
+import { MessageResponse } from '../../MessageResponse.js'
 import { Box, Text } from '../../../ink/index.js'
 import { tSync } from '../../../i18n/index.js'
 

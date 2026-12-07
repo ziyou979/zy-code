@@ -19,7 +19,7 @@ import { getMemoryFiles, type MemoryFileInfo } from '../../services/memory/agent
 import { openPath } from '../../services/browser/browser.js'
 import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
 import { getDisplayPath } from '../../services/infra/file.js'
-import { formatRelativeTimeAgo } from '../../utils/format.js'
+import { formatRelativeTimeAgo } from '../../i18n/format.js'
 import { updateSettingsForSource } from '../../services/settings/settings.js'
 import { Select } from '../CustomSelect/index.js'
 import { ListItem } from '../design-system/ListItem.js'

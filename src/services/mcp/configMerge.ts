@@ -1,4 +1,4 @@
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import type { McpServerConfig, McpStdioServerConfig, ScopedMcpServerConfig } from './types.js'
 
 function getServerCommandArray(config: McpServerConfig): string[] | null {

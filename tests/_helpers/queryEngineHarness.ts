@@ -15,6 +15,7 @@
 import { mock } from 'bun:test'
 import type { WireMessage } from '../../src/types/index.js'
 import type { Message } from '../../src/types/message.js'
+import { spyOnModuleExports } from './spyOnModuleExports.js'
 
 // 由 runEngine 在每次调用前设置，被 fake query() 读取。
 let _script: Message[] = []
@@ -33,34 +34,27 @@ let _processResult: {
 }
 
 /**
- * 注册所有 mock。每个 mock 先 import 真实模块再 spread 覆盖单个导出，
- * 以免破坏被测导入图中用到的其他导出。必须在动态 import QueryEngine 之前调用。
+ * 注册所有 mock。每个真实模块只通过 spyOnModuleExports 临时替换所需导出，
+ * 以便调用方的 afterEach(() => mock.restore()) 彻底恢复原函数，避免跨文件泄漏。
+ * 必须在动态 import QueryEngine 之前调用。
  */
 export async function installQueryEngineMocks(): Promise<void> {
   // bun test（非 bundle）下 bun:bundle 无法解析；feature() 用于死代码消除。
   mock.module('bun:bundle', () => ({ feature: () => false }))
 
-  const queryContext = await import('../../src/services/query/queryContext.js')
-  mock.module('src/services/query/queryContext.js', () => ({
-    ...queryContext,
+  spyOnModuleExports(await import('../../src/services/query/queryContext.js'), {
     fetchSystemPromptParts: async () => ({
       defaultSystemPrompt: [],
       userContext: {},
       systemContext: {},
     }),
-  }))
+  })
 
-  const processUserInputMod = await import(
-    '../../src/services/process-user-input/processUserInput.js'
-  )
-  mock.module('src/services/process-user-input/processUserInput.js', () => ({
-    ...processUserInputMod,
+  spyOnModuleExports(await import('../../src/services/process-user-input/processUserInput.js'), {
     processUserInput: async () => _processResult,
-  }))
+  })
 
-  const queryMod = await import('../../src/query/index.js')
-  mock.module('src/query/index.js', () => ({
-    ...queryMod,
+  spyOnModuleExports(await import('../../src/query/index.js'), {
     // eslint-disable-next-line require-yield
     query: async function* fakeQuery() {
       for (const m of _script) {
@@ -68,39 +62,36 @@ export async function installQueryEngineMocks(): Promise<void> {
       }
       return { kind: 'done' } as never
     },
-  }))
+  })
 
-  const sessionStorage = await import('../../src/services/sessionStorage.js')
-  mock.module('src/services/sessionStorage.js', () => ({
-    ...sessionStorage,
+  spyOnModuleExports(await import('../../src/services/session-storage/transcript.js'), {
     recordTranscript: async () => {},
     flushSessionStorage: async () => {},
-  }))
+  })
 
-  const commands = await import('../../src/commands/index.js')
-  mock.module('src/commands/index.js', () => ({
-    ...commands,
+  spyOnModuleExports(await import('../../src/commands/index.js'), {
     getSlashCommandToolSkills: async () => [],
-  }))
+  })
 
-  const pluginLoader = await import('../../src/services/plugins/pluginLoader.js')
-  mock.module('src/services/plugins/pluginLoader.js', () => ({
-    ...pluginLoader,
-    loadAllPluginsCacheOnly: async () => ({ enabled: [], disabled: [], commands: [], errors: [] }),
-  }))
+  spyOnModuleExports(await import('../../src/services/plugins/pluginLoader.js'), {
+    loadAllPluginsCacheOnly: async () => ({
+      enabled: [],
+      disabled: [],
+      commands: [],
+      errors: [],
+    }),
+  })
 
   // buildSystemInitMessage 引用了 build-time 宏 MACRO.VERSION，bun test 下不可用；
   // 用一条极简 init 消息替代（测试断言会忽略 subtype==='init'）。sdkCompatToolName 保留真实实现。
-  const systemInit = await import('../../src/services/messages/systemInit.js')
-  mock.module('src/services/messages/systemInit.js', () => ({
-    ...systemInit,
+  spyOnModuleExports(await import('../../src/services/messages/systemInit.js'), {
     buildSystemInitMessage: () => ({
       type: 'system',
       subtype: 'init',
       session_id: '',
       uuid: 'init',
     }),
-  }))
+  })
 }
 
 export type RunEngineOptions = {

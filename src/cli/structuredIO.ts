@@ -1,36 +1,36 @@
 import { feature } from 'bun:bundle'
 import { randomUUID } from 'node:crypto'
 import type { ElicitResult, JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
-import type { AssistantMessage } from 'src/types/message.js'
-import type { CanUseToolFn } from 'src/hooks/useCanUseTool.js'
-import type { Tool, ToolUseContext } from 'src/tools/tool.js'
-import { type HookCallback, hookJSONOutputSchema } from 'src/types/hooks/index.js'
+import type { AssistantMessage } from '../types/message.js'
+import type { CanUseToolFn } from '../hooks/useCanUseTool.js'
+import type { Tool, ToolUseContext } from '../tools/tool.js'
+import { type HookCallback, hookJSONOutputSchema } from '../types/hooks/index.js'
 import type {
   HookInput,
   HookJSONOutput,
   PermissionUpdate,
   WireMessage,
   WireUserMessage,
-} from 'src/types/index.js'
+} from '../types/index.js'
 import type {
   StdinMessage,
   StdoutMessage,
   WireControlRequest,
   WireControlResponse,
-} from 'src/types/wire/control.js'
-import { WireControlElicitationResponseSchema } from 'src/types/wire/controlSchemas.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { logForDiagnosticsNoPII } from 'src/services/telemetry/diagLogs.js'
-import { AbortError } from 'src/utils/errors.js'
+} from '../types/wire/control.js'
+import { WireControlElicitationResponseSchema } from '../types/wire/controlSchemas.js'
+import { logForDebugging } from '../services/infra/debug.js'
+import { logForDiagnosticsNoPII } from '../services/telemetry/diagLogs.js'
+import { AbortError } from '../utils/errors.js'
 import {
   type Output as PermissionToolOutput,
   permissionPromptToolResultToPermissionDecision,
   outputSchema as permissionToolOutputSchema,
-} from 'src/services/permissions/permissionPromptToolResultSchema.js'
-import type { PermissionDecision, PermissionDecisionReason } from 'src/types/permissions.js'
-import { hasPermissionsToUseTool } from 'src/services/permissions/permissions.js'
-import { writeToStdout } from 'src/services/shell/process.js'
-import { jsonStringify } from 'src/services/infra/slowOperations.js'
+} from '../services/permissions/permissionPromptToolResultSchema.js'
+import type { PermissionDecision, PermissionDecisionReason } from '../types/permissions.js'
+import { hasPermissionsToUseTool } from '../services/permissions/permissions.js'
+import { writeToStdout } from '../services/shell/process.js'
+import { jsonStringify } from '../services/infra/slowOperations.js'
 import { z } from 'zod/v4'
 import { notifyCommandLifecycle } from '../services/hooks/commandLifecycle.js'
 import { normalizeControlMessageKeys } from '../services/messages/controlMessageCompat.js'

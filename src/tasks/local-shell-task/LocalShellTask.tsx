@@ -12,14 +12,8 @@ import { abortSpeculation } from '../../services/prompt-suggestion/speculation.j
 import { evictTaskOutput, getTaskOutputPath } from '../../services/task-runtime/diskOutput.js'
 import { registerTask, updateTaskState } from '../../services/task-runtime/framework.js'
 import type { AppState } from '../../state/AppStateStore.js'
-import type {
-  LocalShellSpawnInput,
-  SetAppState,
-  Task,
-  TaskContext,
-  TaskHandle,
-} from '../../tasks/task.js'
-import { createTaskStateBase } from '../../tasks/task.js'
+import type { LocalShellSpawnInput, SetAppState, Task, TaskContext, TaskHandle } from '../task.js'
+import { createTaskStateBase } from '../task.js'
 import type { AgentId } from '../../types/ids.js'
 import { registerCleanup } from '../../services/cleanup/cleanupRegistry.js'
 import { tailFile } from '../../services/infra/fsOperations.js'

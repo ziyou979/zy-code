@@ -1,5 +1,5 @@
-import { InterruptedByUser } from 'src/components/InterruptedByUser.js'
-import { MessageResponse } from 'src/components/MessageResponse.js'
+import { InterruptedByUser } from '../../InterruptedByUser.js'
+import { MessageResponse } from '../../MessageResponse.js'
 export function UserToolCanceledMessage() {
   return (
     <MessageResponse height={1}>

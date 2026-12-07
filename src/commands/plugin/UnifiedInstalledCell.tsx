@@ -8,9 +8,15 @@ import {
   WARNING,
 } from '../../constants/figures.js'
 import { Box, color, Text, useTheme } from '../../ink/index.js'
-import { plural } from '../../utils/stringUtils.js'
-// @ts-expect-error
-import type { UnifiedInstalledItem } from './unifiedTypes.js'
+import { tSync } from '../../i18n/index.js'
+import type { UnifiedInstalledItem } from './types.js'
+
+function formatErrorCount(count: number): string {
+  return tSync(
+    count === 1 ? 'managePlugins.installedItem.error' : 'managePlugins.installedItem.errors',
+    { count },
+  )
+}
 
 type Props = {
   item: UnifiedInstalledItem
@@ -19,23 +25,26 @@ type Props = {
 export function UnifiedInstalledCell({ item, isSelected }: Props) {
   const [theme] = useTheme()
   if (item.type === 'plugin') {
-    let statusIcon
-    let statusText
+    let statusIcon: string
+    let statusText: string
     if (item.pendingToggle) {
       statusIcon = color('suggestion', theme)(ARROW_RIGHT)
-      statusText = item.pendingToggle === 'will-enable' ? 'will enable' : 'will disable'
+      statusText = tSync(
+        item.pendingToggle === 'will-enable'
+          ? 'managePlugins.installedItem.willEnable'
+          : 'managePlugins.installedItem.willDisable',
+      )
     } else {
       if (item.errorCount > 0) {
         statusIcon = color('error', theme)(CROSS)
-        const errorLabel = plural(item.errorCount, 'error')
-        statusText = `${item.errorCount} ${errorLabel}`
+        statusText = formatErrorCount(item.errorCount)
       } else {
         if (!item.isEnabled) {
           statusIcon = color('inactive', theme)(RADIO_OFF)
-          statusText = 'disabled'
+          statusText = tSync('managePlugins.disabled')
         } else {
           statusIcon = color('success', theme)(TICK)
-          statusText = 'enabled'
+          statusText = tSync('managePlugins.enabled')
         }
       }
     }
@@ -50,7 +59,11 @@ export function UnifiedInstalledCell({ item, isSelected }: Props) {
         {
           <Text dimColor={!isSelected}>
             {' '}
-            {<Text backgroundColor="userMessageBackground">Plugin</Text>}
+            {
+              <Text backgroundColor="userMessageBackground">
+                {tSync('managePlugins.installedItem.plugin')}
+              </Text>
+            }
           </Text>
         }
         {<Text dimColor={true}> · {item.marketplace}</Text>}
@@ -72,19 +85,24 @@ export function UnifiedInstalledCell({ item, isSelected }: Props) {
         {
           <Text dimColor={!isSelected}>
             {' '}
-            {<Text backgroundColor="userMessageBackground">Plugin</Text>}
+            {
+              <Text backgroundColor="userMessageBackground">
+                {tSync('managePlugins.installedItem.plugin')}
+              </Text>
+            }
           </Text>
         }
         {<Text dimColor={true}> · {item.marketplace}</Text>}
         {<Text dimColor={!isSelected}> · {statusIcon_0} </Text>}
-        {<Text dimColor={!isSelected}>removed</Text>}
+        {<Text dimColor={!isSelected}>{tSync('managePlugins.removed')}</Text>}
       </Box>
     )
   }
   if (item.type === 'failed-plugin') {
     const statusIcon_1 = color('error', theme)(CROSS)
-    const errorLabel = plural(item.errorCount, 'error')
-    const statusText_0 = `failed to load · ${item.errorCount} ${errorLabel}`
+    const statusText_0 = tSync('managePlugins.installedItem.loadFailed', {
+      errors: formatErrorCount(item.errorCount),
+    })
     return (
       <Box>
         {
@@ -96,7 +114,11 @@ export function UnifiedInstalledCell({ item, isSelected }: Props) {
         {
           <Text dimColor={!isSelected}>
             {' '}
-            {<Text backgroundColor="userMessageBackground">Plugin</Text>}
+            {
+              <Text backgroundColor="userMessageBackground">
+                {tSync('managePlugins.installedItem.plugin')}
+              </Text>
+            }
           </Text>
         }
         {<Text dimColor={true}> · {item.marketplace}</Text>}
@@ -105,26 +127,26 @@ export function UnifiedInstalledCell({ item, isSelected }: Props) {
       </Box>
     )
   }
-  let statusIcon_2
-  let statusText_1
+  let statusIcon_2: string
+  let statusText_1: string
   if (item.status === 'connected') {
     statusIcon_2 = color('success', theme)(TICK)
-    statusText_1 = 'connected'
+    statusText_1 = tSync('mcp.connected')
   } else {
     if (item.status === 'disabled') {
       statusIcon_2 = color('inactive', theme)(RADIO_OFF)
-      statusText_1 = 'disabled'
+      statusText_1 = tSync('mcp.disabled')
     } else {
       if (item.status === 'pending') {
         statusIcon_2 = color('inactive', theme)(RADIO_OFF)
-        statusText_1 = 'connecting\u2026'
+        statusText_1 = tSync('mcp.connecting')
       } else {
         if (item.status === 'needs-auth') {
           statusIcon_2 = color('warning', theme)(TRIANGLE_UP_OUTLINE)
-          statusText_1 = 'Enter to auth'
+          statusText_1 = tSync('managePlugins.installedItem.authenticate')
         } else {
           statusIcon_2 = color('error', theme)(CROSS)
-          statusText_1 = 'failed'
+          statusText_1 = tSync('mcp.failed')
         }
       }
     }
@@ -142,7 +164,11 @@ export function UnifiedInstalledCell({ item, isSelected }: Props) {
         {
           <Text dimColor={!isSelected}>
             {' '}
-            {<Text backgroundColor="userMessageBackground">MCP</Text>}
+            {
+              <Text backgroundColor="userMessageBackground">
+                {tSync('managePlugins.installedItem.mcp')}
+              </Text>
+            }
           </Text>
         }
         {<Text dimColor={!isSelected}> · {statusIcon_2} </Text>}
@@ -161,7 +187,11 @@ export function UnifiedInstalledCell({ item, isSelected }: Props) {
       {
         <Text dimColor={!isSelected}>
           {' '}
-          {<Text backgroundColor="userMessageBackground">MCP</Text>}
+          {
+            <Text backgroundColor="userMessageBackground">
+              {tSync('managePlugins.installedItem.mcp')}
+            </Text>
+          }
         </Text>
       }
       {<Text dimColor={!isSelected}> · {statusIcon_2} </Text>}

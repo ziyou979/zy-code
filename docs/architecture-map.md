@@ -54,7 +54,7 @@ replLauncher.tsx → screens/REPL.tsx (1338 行)
 | `BG_SESSIONS` | 后台会话 |
 | `PROACTIVE` | 主动触发 |
 | `WEB_BROWSER_TOOL` | 浏览器工具 |
-| `CHICAGO_MCP` / `UDS_INBOX` | MCP 相关 |
+| `CHICAGO_MCP` | MCP 相关 |
 | `AGENT_MEMORY_SNAPSHOT` | Agent 记忆快照 |
 
 ---

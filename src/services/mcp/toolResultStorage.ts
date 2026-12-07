@@ -4,7 +4,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   BYTES_PER_TOKEN,
   DEFAULT_MAX_RESULT_SIZE_CHARS,
@@ -16,12 +16,12 @@ import { logEvent } from '../analytics/index.js'
 import { sanitizeToolNameForAnalytics } from '../analytics/metadata.js'
 import type { ToolResultBlock } from '../../types/llm.js'
 import type { Message } from '../../types/message.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { getErrnoCode, toError } from '../../utils/errors.js'
 import { formatFileSize } from '../../utils/format.js'
-import { logError } from '../../services/infra/log.js'
-import { getProjectDir } from '../sessionStorage.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { getProjectDir } from '../session-storage/paths.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import type {
   ContentReplacementRecord,
   ContentReplacementState,

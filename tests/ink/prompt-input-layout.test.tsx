@@ -11,7 +11,7 @@ import type { Frame } from '../../src/ink/frame.js'
 import Ink from '../../src/ink/ink.js'
 import { nodeCache } from '../../src/ink/nodeCache.js'
 import { charInCellAt } from '../../src/ink/screen.js'
-import { stringWidth } from '../../src/ink/stringWidth.js'
+import { stringWidth } from '../../src/utils/stringWidth.js'
 import { Cursor } from '../../src/terminal-ui/cursor.js'
 
 function makeStdout(columns: number, rows: number): NodeJS.WriteStream {

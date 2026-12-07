@@ -10,10 +10,10 @@
  */
 
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { withDiagnosticsTiming } from '../telemetry/diagLogs.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { logError } from '../../services/infra/log.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
 import { logEvent } from '../analytics/index.js'
 import {
   clearMarketplacesCache,

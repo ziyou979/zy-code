@@ -6,8 +6,8 @@
 // Always validate against actual API responses before relying on this for production features.
 
 import type { SubscriptionType } from './oauth/types.js'
-import { setMockBillingAccessOverride } from '../services/billing/billing.js'
-import { isInternalBuild } from '../services/infra/envUtils.js'
+import { setMockBillingAccessOverride } from './billing/billing.js'
+import { isInternalBuild } from './infra/envUtils.js'
 import type { OverageDisabledReason } from './zyAiLimits.js'
 
 type MockHeaders = {

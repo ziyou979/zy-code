@@ -1,4 +1,4 @@
-import { logForDebugging } from 'src/services/infra/debug.js'
+import { logForDebugging } from '../services/infra/debug.js'
 import { type DOMElement, markDirty } from './dom.js'
 import type { Frame } from './frame.js'
 import type { Rectangle } from './layout/geometry.js'

@@ -3,14 +3,14 @@
  * 从 BackgroundTasksDialog.tsx 中提取以减少文件体积。
  */
 
-import type { DreamTaskState } from 'src/tasks/dream-task/dreamTask.js'
-import type { InProcessTeammateTaskState } from 'src/tasks/in-process-teammate-task/types.js'
-import type { LocalAgentTaskState } from 'src/tasks/local-agent-task/LocalAgentTask.js'
-import type { LocalShellTaskState } from 'src/tasks/local-shell-task/guards.js'
-import type { LocalWorkflowTaskState } from 'src/tasks/local-workflow-task/localWorkflowTask.js'
-import type { MonitorMcpTaskState } from 'src/tasks/monitor-mcp-task/monitorMcpTask.js'
-import { type BackgroundTaskState, isBackgroundTask, type TaskState } from 'src/tasks/types.js'
-import type { DeepImmutable } from 'src/types/utils.js'
+import type { DreamTaskState } from '../../tasks/dream-task/dreamTask.js'
+import type { InProcessTeammateTaskState } from '../../tasks/in-process-teammate-task/types.js'
+import type { LocalAgentTaskState } from '../../tasks/local-agent-task/LocalAgentTask.js'
+import type { LocalShellTaskState } from '../../tasks/local-shell-task/guards.js'
+import type { LocalWorkflowTaskState } from '../../tasks/local-workflow-task/localWorkflowTask.js'
+import type { MonitorMcpTaskState } from '../../tasks/monitor-mcp-task/monitorMcpTask.js'
+import { type BackgroundTaskState, isBackgroundTask, type TaskState } from '../../tasks/types.js'
+import type { DeepImmutable } from '../../types/utils.js'
 
 /** 后台任务列表展示项的联合类型 */
 export type ListItem =

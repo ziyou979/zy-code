@@ -1,6 +1,6 @@
 import { relative } from 'node:path'
 import React from 'react'
-import { getCwdState } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getCwdState } from '../../bootstrap/runtime/runtimeContext.js'
 import { SandboxSettings } from '../../components/sandbox/SandboxSettings.js'
 import { color } from '../../ink/index.js'
 import { addToExcludedCommands, SandboxManager } from '../../services/sandbox/sandboxAdapter.js'

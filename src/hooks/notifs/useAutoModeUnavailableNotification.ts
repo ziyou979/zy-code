@@ -1,6 +1,6 @@
 import { feature } from 'bun:bundle'
 import { useEffect, useRef } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
+import { useNotifications } from '../../context/notifications.js'
 import { useAppState } from '../../state/AppState.js'
 import type { PermissionMode } from '../../services/permissions/permissionMode.js'
 import {

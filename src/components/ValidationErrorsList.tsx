@@ -2,7 +2,7 @@ import setWith from 'lodash-es/setWith.js'
 import { tSync } from '../i18n/index.js'
 import { Box, Text, useTheme } from '../ink/index.js'
 import type { ValidationError } from '../services/settings/validation.js'
-import { type TreeNode, treeify } from '../utils/treeify.js'
+import { type TreeNode, treeify } from './design-system/treeify.js'
 
 /**
  * Builds a nested tree structure from dot-notation paths

@@ -8,7 +8,7 @@
 // - 注意:ask()（QueryEngine）仍按引用原地 push messages,故那条 "avoid passing around
 //   a mutable array" 的 TODO 尚未完全关闭——彻底封闭需改 ask() 契约,留待后续 Phase。
 
-import type { Message } from 'src/types/message.js'
+import type { Message } from '../../types/message.js'
 
 export type HeadlessSession = {
   /** 会话消息列表。ask() 按引用原地 push;读取/传参直接用此引用。 */

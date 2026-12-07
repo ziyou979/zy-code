@@ -15,11 +15,7 @@ import ts from 'typescript'
  * 校验：bun test tests/api-snapshot/
  */
 
-export const GOD_FILES = [
-  'src/services/hooks.ts',
-  'src/services/sessionStorage.ts',
-  'src/cli/print.ts',
-] as const
+export const GOD_FILES = ['src/cli/print.ts'] as const
 
 export function getSnapshotName(file: string): string {
   return basename(file, '.ts')

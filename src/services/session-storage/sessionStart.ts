@@ -2,13 +2,13 @@ import { getMainThreadAgentType } from '../../bootstrap/runtime/runtimeContext.j
 import type { AggregatedHookResult } from '../hooks/types.js'
 import type { Message } from '../../types/message.js'
 import { createAttachmentMessage } from '../attachments/attachments.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { withDiagnosticsTiming } from '../telemetry/diagLogs.js'
-import { isBareMode } from '../../services/infra/envUtils.js'
+import { isBareMode } from '../infra/envUtils.js'
 import { updateWatchPaths } from '../hooks/fileChangedWatcher.js'
 import { shouldAllowManagedHooksOnly } from '../hooks/hooksConfigSnapshot.js'
-import { executeSessionStartHooks, executeSetupHooks } from '../hooks.js'
-import { logError } from '../../services/infra/log.js'
+import { executeSessionStartHooks, executeSetupHooks } from '../hooks/executors/lifecycle.js'
+import { logError } from '../infra/log.js'
 import { loadPluginHooks } from '../plugins/loadPluginHooks.js'
 
 type SessionStartHooksOptions = {

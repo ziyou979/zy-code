@@ -1,4 +1,4 @@
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import { Text } from '../../ink/index.js'
 import { extractMcpToolDisplayName, getMcpDisplayName } from '../../services/mcp/mcpStringUtils.js'
 import { filterToolsByServer } from '../../services/mcp/utils.js'

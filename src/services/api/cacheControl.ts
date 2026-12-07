@@ -4,11 +4,11 @@ import {
   getDefaultStandardModel,
 } from '../model/model.js'
 import type { TextBlock } from '../../types/llm.js'
-import { splitSysPromptPrefix } from '../../services/api/api.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { splitSysPromptPrefix } from './api.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { getModelPromptCachingMode } from '../settings/localModelCapabilities.js'
 import { getInitialSettings } from '../settings/settings.js'
-import type { SystemPrompt } from '../api/systemPromptType.js'
+import type { SystemPrompt } from './systemPromptType.js'
 
 export function getPromptCachingEnabled(model: string): boolean {
   // 全局禁用优先

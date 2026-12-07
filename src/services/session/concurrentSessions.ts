@@ -1,16 +1,18 @@
 import { feature } from 'bun:bundle'
 import { chmod, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { onSessionSwitch } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { onSessionSwitch } from '../../bootstrap/runtime/runtimeContext.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { errorMessage, isFsInaccessible } from '../../utils/errors.js'
 import { isProcessRunning } from '../shell/genericProcessUtils.js'
 import { getPlatform } from '../shell/platform.js'
-import { jsonParse, jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonParse, jsonStringify } from '../infra/slowOperations.js'
 import { getAgentId } from '../swarm/teammate.js'
+
+let pidFileUpdate = Promise.resolve()
 export type SessionKind = 'interactive' | 'bg' | 'daemon' | 'daemon-worker'
 export type SessionStatus = 'busy' | 'idle' | 'waiting'
 
@@ -63,29 +65,19 @@ export async function registerSession(): Promise<boolean> {
   const dir = getSessionsDir()
   const pidFile = join(dir, `${process.pid}.json`)
 
-  registerCleanup(async () => {
-    try {
-      await unlink(pidFile)
-    } catch {
-      // ENOENT is fine (already deleted or never written)
-    }
-  })
-
   try {
     await mkdir(dir, { recursive: true, mode: 0o700 })
     await chmod(dir, 0o700)
+    const registeredSessionId = getSessionId()
     await writeFile(
       pidFile,
       jsonStringify({
         pid: process.pid,
-        sessionId: getSessionId(),
+        sessionId: registeredSessionId,
         cwd: getOriginalCwd(),
         startedAt: Date.now(),
         kind,
         entrypoint: process.env.ZY_CODE_ENTRYPOINT,
-        ...(feature('UDS_INBOX')
-          ? { messagingSocketPath: process.env.ZY_CODE_MESSAGING_SOCKET }
-          : {}),
         ...(feature('BG_SESSIONS')
           ? {
               name: process.env.ZY_CODE_SESSION_NAME,
@@ -95,12 +87,25 @@ export async function registerSession(): Promise<boolean> {
           : {}),
       }),
     )
-    // --resume / /resume mutates getSessionId() via switchSession. Without
-    // this, the PID file's sessionId goes stale and `zy ps` sparkline
-    // reads the wrong transcript.
-    onSessionSwitch((id) => {
+    const unsubscribe = onSessionSwitch((id) => {
       void updatePidFile({ sessionId: id })
     })
+    registerCleanup(async () => {
+      unsubscribe()
+      await pidFileUpdate
+      try {
+        await unlink(pidFile)
+      } catch (error) {
+        if (!isFsInaccessible(error)) {
+          logForDebugging(`[concurrentSessions] cleanup failed: ${errorMessage(error)}`)
+        }
+      }
+    })
+    // 初始文件写入期间发生的会话切换没有订阅者，由这里补齐。
+    const currentSessionId = getSessionId()
+    if (currentSessionId !== registeredSessionId) {
+      await updatePidFile({ sessionId: currentSessionId })
+    }
     return true
   } catch (e) {
     logForDebugging(`[concurrentSessions] register failed: ${errorMessage(e)}`)
@@ -108,19 +113,19 @@ export async function registerSession(): Promise<boolean> {
   }
 }
 
-/**
- * Update this session's name in its PID registry file so ListPeers
- * can surface it. Best-effort: silently no-op if name is falsy, the
- * file doesn't exist (session not registered), or read/write fails.
- */
-async function updatePidFile(patch: Record<string, unknown>): Promise<void> {
+/** 更新当前会话的 PID 登记文件。登记尚未创建或读写失败时，仅记录调试日志。 */
+function updatePidFile(patch: Record<string, unknown>): Promise<void> {
   const pidFile = join(getSessionsDir(), `${process.pid}.json`)
-  try {
-    const data = jsonParse(await readFile(pidFile, 'utf8')) as Record<string, unknown>
-    await writeFile(pidFile, jsonStringify({ ...data, ...patch }))
-  } catch (e) {
-    logForDebugging(`[concurrentSessions] updatePidFile failed: ${errorMessage(e)}`)
-  }
+  // 名称、活动状态和会话 ID 共用一个文件，串行合并以免并行写入覆盖字段。
+  pidFileUpdate = pidFileUpdate.then(async () => {
+    try {
+      const data = jsonParse(await readFile(pidFile, 'utf8')) as Record<string, unknown>
+      await writeFile(pidFile, jsonStringify({ ...data, ...patch }))
+    } catch (e) {
+      logForDebugging(`[concurrentSessions] updatePidFile failed: ${errorMessage(e)}`)
+    }
+  })
+  return pidFileUpdate
 }
 
 export async function updateSessionName(name: string | undefined): Promise<void> {
@@ -128,16 +133,6 @@ export async function updateSessionName(name: string | undefined): Promise<void>
     return
   }
   await updatePidFile({ name })
-}
-
-/**
- * Record this session's Remote Control session ID so peer enumeration can
- * dedup: a session reachable over both UDS and bridge should only appear
- * once (local wins). Cleared on bridge teardown so stale IDs don't
- * suppress a legitimately-remote session after reconnect.
- */
-export async function updateSessionWireId(bridgeSessionId: string | null): Promise<void> {
-  await updatePidFile({ bridgeSessionId })
 }
 
 /**

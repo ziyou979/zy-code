@@ -1,5 +1,5 @@
 import chalk from 'chalk'
-import type { ModelUsage } from 'src/types/index.js'
+import type { ModelUsage } from '../../types/index.js'
 import {
   addToTotalCostState,
   addToTotalLinesChanged,
@@ -13,24 +13,28 @@ import {
   resetCostState,
   setCostStateForRestore,
   setHasUnknownModelCost,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { getCostCounter, getTokenCounter } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { getCostCounter, getTokenCounter } from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getTotalAPIDuration,
   getTotalAPIDurationWithoutRetries,
   getTotalDecodeMs,
   getTotalDuration,
   getTotalToolDuration,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import {
+  addToTotalUncachedInputTokens,
   getTotalCacheCreationInputTokens,
   getTotalCacheReadInputTokens,
   getTotalInputTokens,
   getTotalOutputTokens,
+  getTotalSteps,
+  getTotalUncachedInputTokens,
   getTotalWebSearchRequests,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { resetStateForTests } from 'src/bootstrap/runtime/runtimeContext.js'
+  incrementTotalSteps,
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { resetStateForTests } from '../../bootstrap/runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
 import { stringWidth } from '../../utils/stringWidth.js'
 import { padVisual } from '../../utils/truncate.js'
@@ -41,10 +45,7 @@ import {
 import type { TokenUsage as Usage } from '../../types/llm.js'
 import type { Message } from '../../types/message.js'
 import { getCurrentProjectConfig, saveCurrentProjectConfig } from '../config/config.js'
-import {
-  getContextWindowForModel,
-  getModelMaxOutputTokens,
-} from '../../services/context/modelContext.js'
+import { getContextWindowForModel, getModelMaxOutputTokens } from '../context/modelContext.js'
 import { formatDuration, formatNumber } from '../../utils/format.js'
 import type { FpsMetrics } from '../../utils/fpsTracker.js'
 import { SYNTHETIC_MODEL } from '../messages/constants.js'
@@ -86,6 +87,20 @@ type StoredCostState = {
   lastDuration: number | undefined
   modelUsage: { [modelName: string]: ModelUsage } | undefined
   totalCostByCurrency?: Record<string, number>
+  totalUncachedInputTokens?: number
+  totalSteps?: number
+}
+
+/**
+ * 提取单次响应的未缓存输入 token 数。
+ * OpenAI/Google 的 inputTokens 已包含缓存读取（带 inputIncludesCache 标记），
+ * Anthropic 的 inputTokens 则仅表示未缓存输入。
+ */
+export function extractUncachedInputTokens(usage: Usage): number {
+  const input = usage.inputTokens ?? 0
+  const cacheRead = usage.cacheReadInputTokens ?? 0
+  const cacheWrite = usage.cacheCreationInputTokens ?? 0
+  return usage.extras?.inputIncludesCache ? Math.max(0, input - cacheRead - cacheWrite) : input
 }
 
 function normalizeUsage(usage: Usage): Usage {
@@ -113,6 +128,8 @@ function createEmptyStoredCostState(): StoredCostState {
     lastDuration: undefined,
     modelUsage: {},
     totalCostByCurrency: { CNY: 0, USD: 0 },
+    totalUncachedInputTokens: 0,
+    totalSteps: 0,
   }
 }
 
@@ -148,6 +165,9 @@ function addUsageToStoredCostState(state: StoredCostState, model: string, rawUsa
   state.totalCost += cost
   state.totalCostByCurrency ??= { CNY: 0, USD: 0 }
   state.totalCostByCurrency[currency] = (state.totalCostByCurrency[currency] ?? 0) + cost
+  state.totalUncachedInputTokens =
+    (state.totalUncachedInputTokens ?? 0) + extractUncachedInputTokens(usage)
+  state.totalSteps = (state.totalSteps ?? 0) + 1
 }
 
 // 相邻消息间隔超过 30 分钟视为离线/挂起空档，不计入历史活跃墙钟时长
@@ -281,40 +301,46 @@ export function getRestorableSessionCosts(
     return messages ? reconstructCostStateFromMessages(messages) : undefined
   }
 
-  // 若历史会话在修复前退出导致持久化的耗时为 0 或缺失，则用 transcript 消息回填耗时与缺失用量
-  if (
-    messages &&
+  // 若历史会话在修复前退出导致持久化的耗时/步数/拆账字段缺失，则用 transcript 消息回填
+  const needsReconstruction =
+    messages !== undefined &&
     (stored.totalAPIDuration <= 0 ||
       !stored.lastDuration ||
       !stored.modelUsage ||
-      Object.keys(stored.modelUsage).length === 0)
-  ) {
-    const reconstructed = reconstructCostStateFromMessages(messages)
-    if (reconstructed) {
-      return {
-        ...stored,
-        totalCost: stored.totalCost > 0 ? stored.totalCost : reconstructed.totalCost,
-        totalCostByCurrency:
-          stored.totalCost > 0 ? stored.totalCostByCurrency : reconstructed.totalCostByCurrency,
-        totalAPIDuration:
-          stored.totalAPIDuration > 0 ? stored.totalAPIDuration : reconstructed.totalAPIDuration,
-        totalAPIDurationWithoutRetries:
-          stored.totalAPIDurationWithoutRetries > 0
-            ? stored.totalAPIDurationWithoutRetries
-            : reconstructed.totalAPIDurationWithoutRetries,
-        lastDuration:
-          stored.lastDuration && stored.lastDuration > 0
-            ? stored.lastDuration
-            : reconstructed.lastDuration,
-        modelUsage:
-          stored.modelUsage && Object.keys(stored.modelUsage).length > 0
-            ? stored.modelUsage
-            : reconstructed.modelUsage,
-      }
-    }
+      Object.keys(stored.modelUsage).length === 0 ||
+      stored.totalUncachedInputTokens === undefined ||
+      stored.totalSteps === undefined)
+  if (!needsReconstruction || !messages) {
+    return stored
   }
 
-  return stored
+  const reconstructed = reconstructCostStateFromMessages(messages)
+  if (!reconstructed) {
+    return stored
+  }
+  return {
+    ...stored,
+    totalCost: stored.totalCost > 0 ? stored.totalCost : reconstructed.totalCost,
+    totalCostByCurrency:
+      stored.totalCost > 0 ? stored.totalCostByCurrency : reconstructed.totalCostByCurrency,
+    totalAPIDuration:
+      stored.totalAPIDuration > 0 ? stored.totalAPIDuration : reconstructed.totalAPIDuration,
+    totalAPIDurationWithoutRetries:
+      stored.totalAPIDurationWithoutRetries > 0
+        ? stored.totalAPIDurationWithoutRetries
+        : reconstructed.totalAPIDurationWithoutRetries,
+    lastDuration:
+      stored.lastDuration && stored.lastDuration > 0
+        ? stored.lastDuration
+        : reconstructed.lastDuration,
+    modelUsage:
+      stored.modelUsage && Object.keys(stored.modelUsage).length > 0
+        ? stored.modelUsage
+        : reconstructed.modelUsage,
+    totalUncachedInputTokens:
+      stored.totalUncachedInputTokens ?? reconstructed.totalUncachedInputTokens,
+    totalSteps: stored.totalSteps ?? reconstructed.totalSteps,
+  }
 }
 
 /**
@@ -422,6 +448,9 @@ export function saveCurrentSessionCosts(fpsMetrics?: FpsMetrics): void {
     ]),
   )
 
+  const uncachedInputTokens = getTotalUncachedInputTokens()
+  const totalSteps = getTotalSteps()
+
   saveCurrentProjectConfig((current) => {
     // 写入多会话存储，超出上限时淘汰最旧的条目
     const sessionCosts = { ...(current.sessionCosts ?? {}) }
@@ -435,6 +464,8 @@ export function saveCurrentSessionCosts(fpsMetrics?: FpsMetrics): void {
       lastDuration: getTotalDuration(),
       lastModelUsage: modelUsageData,
       totalCostByCurrency: getTotalCostByCurrency(),
+      ...(uncachedInputTokens !== null ? { totalUncachedInputTokens: uncachedInputTokens } : {}),
+      totalSteps,
     }
     // 淘汰超出上限的旧条目（按写入顺序，删除最早的）
     const keys = Object.keys(sessionCosts)
@@ -479,6 +510,8 @@ export function saveCurrentSessionCosts(fpsMetrics?: FpsMetrics): void {
         lastDuration: getTotalDuration(),
         modelUsage: modelUsageData,
         totalCostByCurrency: getTotalCostByCurrency(),
+        ...(uncachedInputTokens !== null ? { totalUncachedInputTokens: uncachedInputTokens } : {}),
+        totalSteps,
       },
     })
   } catch {
@@ -616,6 +649,8 @@ export function addToTotalSessionCost(
 ): number {
   const modelUsage = addToTotalModelUsage(cost, usage, model, currency)
   addToTotalCostState(cost, modelUsage, model, currency)
+  addToTotalUncachedInputTokens(extractUncachedInputTokens(usage))
+  incrementTotalSteps()
 
   const attrs = { model }
 

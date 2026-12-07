@@ -4,8 +4,8 @@ import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import { POWERSHELL_TOOL_NAME } from '../../tools/PowerShellTool/toolName.js'
 import type { ToolPermissionContext } from '../../tools/tool.js'
 import { getCwd } from '../environment/cwd.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { createDebugLog } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import type {
   AdditionalWorkingDirectory,
   PermissionRule,

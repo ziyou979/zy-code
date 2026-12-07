@@ -1,8 +1,8 @@
 import { feature } from 'bun:bundle'
 import type { PendingClassifierCheck } from '../../../types/permissions.js'
 import { logError } from '../../../services/infra/log.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../../../types/permissions.js'
+import type { PermissionUpdate } from '../../../types/permissions.js'
 import type { PermissionContext } from '../permissionContext.js'
 
 type CoordinatorPermissionParams = {

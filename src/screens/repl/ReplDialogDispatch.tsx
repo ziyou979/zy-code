@@ -12,7 +12,7 @@
 // AppState 衍生值由组件内部 useAppState 自取，REPL 只传本地 state / refs。
 
 import * as React from 'react'
-import { getTotalInputTokens } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getTotalInputTokens } from '../../bootstrap/runtime/runtimeContext.js'
 import { DesktopUpsellStartup } from '../../components/DesktopUpsell/DesktopUpsellStartup.js'
 import { EffortCallout } from '../../components/EffortCallout.js'
 import { FullscreenUpsellDialog } from '../../components/FullscreenUpsell/FullscreenUpsellDialog.js'

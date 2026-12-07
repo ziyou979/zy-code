@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { useEffect, useMemo } from 'react'
-import { Box, Text } from 'src/ink/index.js'
-import { getDynamicConfig_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
-import { getGlobalConfig, saveGlobalConfig } from 'src/services/config/config.js'
+import { Box, Text } from '../../ink/index.js'
+import { getDynamicConfig_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
+import { getGlobalConfig, saveGlobalConfig } from '../../services/config/config.js'
 
 const CONFIG_NAME = 'tengu-top-of-feed-tip'
 export function EmergencyTip(): React.ReactNode {

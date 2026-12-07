@@ -15,7 +15,7 @@ import {
   stripModulePrefix,
 } from '../../shell-eval/powershell/parser.js'
 import { containsVulnerableUncPath } from '../../shell-eval/shared/readOnlyCommandValidation.js'
-import type { ToolPermissionContext, ToolUseContext } from '../../tools/tool.js'
+import type { ToolPermissionContext, ToolUseContext } from '../tool.js'
 import type {
   PermissionDecisionReason,
   PermissionResult,
@@ -23,7 +23,7 @@ import type {
 } from '../../types/permissions.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { isCurrentDirectoryBareGitRepo } from '../../services/infra/git.js'
-import type { PermissionRule } from 'src/types/permissions.js'
+import type { PermissionRule } from '../../types/permissions.js'
 import {
   createPermissionRequestMessage,
   getRuleByContentsForToolName,

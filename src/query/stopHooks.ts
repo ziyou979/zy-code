@@ -24,20 +24,22 @@ import {
 import { logForDebugging } from '../services/infra/debug.js'
 import { errorMessage } from '../utils/errors.js'
 import type { REPLHookContext } from '../services/hooks/postSamplingHooks.js'
+import { executeStopHooks } from '../services/hooks/executors/lifecycle.js'
 import {
-  executeStopHooks,
   executeTaskCompletedHooks,
   executeTeammateIdleHooks,
+} from '../services/hooks/executors/teammate.js'
+import {
   getStopHookMessage,
   getTaskCompletedHookMessage,
   getTeammateIdleHookMessage,
-} from '../services/hooks.js'
+} from '../services/hooks/messages.js'
 import {
   createStopHookSummaryMessage,
   createSystemMessage,
   createUserInterruptionMessage,
   createUserMessage,
-} from '../services/messages/./constructors.js'
+} from '../services/messages/constructors.js'
 import type { SystemPrompt } from '../services/api/systemPromptType.js'
 import { getTaskListId, listTasks } from '../services/tasks-service/tasks.js'
 import { getAgentName, getTeamName, isTeammate } from '../services/swarm/teammate.js'

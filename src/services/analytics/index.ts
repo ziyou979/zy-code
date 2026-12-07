@@ -40,7 +40,7 @@ export type AnalyticsMetadata_I_VERIFIED_THIS_IS_PII_TAGGED = never
  *
  * 无 _PROTO_ 键时返回原输入 (同一引用)。
  */
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 
 export function stripProtoFields<V>(metadata: Record<string, V>): Record<string, V> {
   let result: Record<string, V> | undefined

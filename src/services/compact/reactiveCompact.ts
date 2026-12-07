@@ -8,17 +8,17 @@ import type {
   Message,
   UserMessage,
 } from '../../types/message.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import type { CacheSafeParams } from '../../services/agent/forkedAgent.js'
-import { runForkedAgent } from '../../services/agent/forkedAgent.js'
-import { logError } from '../../services/infra/log.js'
+import { logForDebugging } from '../infra/debug.js'
+import type { CacheSafeParams } from '../agent/forkedAgent.js'
+import { runForkedAgent } from '../agent/forkedAgent.js'
+import { logError } from '../infra/log.js'
 import { createCompactBoundaryMessage, createUserMessage } from '../messages/constructors.js'
 import { getAssistantMessageText, getLastAssistantMessage } from '../messages/predicates.js'
 import {
   getTokenUsage,
   tokenCountFromLastAPIResponse,
   tokenCountWithEstimation,
-} from '../../services/api/tokens.js'
+} from '../api/tokens.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -37,11 +37,13 @@ import {
   getDeferredToolsDeltaAttachment,
   getMcpInstructionsDeltaAttachment,
 } from '../attachments/attachments.js'
-import { executePostCompactHooks } from '../hooks.js'
+import { executePostCompactHooks } from '../hooks/executors/compact.js'
 import { isAutoCompactEnabled } from './autoCompact.js'
 import type { CompactionResult } from './compact.js'
 import {
   createCompactCanUseTool,
+  filterPersistedChainMessages,
+  loadPersistedSessionUuids,
   stripImagesFromMessages,
   stripReinjectedAttachments,
 } from './compact.js'
@@ -394,7 +396,11 @@ async function buildReactiveCompactionResult({
   const messagesToKeep = groupsRemaining < groups.length ? preservedGroups.flat() : undefined
 
   // 边界标记。
-  const lastMessageUuid = messages.at(-1)?.uuid as UUID | undefined
+  const persistedUuids = await loadPersistedSessionUuids()
+  const lastMessageUuid =
+    (filterPersistedChainMessages(messages, messages, persistedUuids).at(-1)?.uuid as
+      | UUID
+      | undefined) ?? null
   const boundaryMarker = createCompactBoundaryMessage(
     trigger === 'manual' ? 'manual' : 'auto',
     preCompactTokenCount,

@@ -1,4 +1,4 @@
-import type { LocalCommandResult } from '../../commands/index.js'
+import type { LocalCommandResult } from '../index.js'
 import { logEvent } from '../../services/analytics/index.js'
 import { openBrowser } from '../../services/browser/browser.js'
 import { saveGlobalConfig } from '../../services/config/config.js'

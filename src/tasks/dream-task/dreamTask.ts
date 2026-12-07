@@ -4,8 +4,8 @@
 
 import { rollbackConsolidationLock } from '../../services/auto-dream/consolidationLock.js'
 import { registerTask, updateTaskState } from '../../services/task-runtime/framework.js'
-import type { SetAppState, Task, TaskStateBase } from '../../tasks/task.js'
-import { createTaskStateBase, generateTaskId } from '../../tasks/task.js'
+import type { SetAppState, Task, TaskStateBase } from '../task.js'
+import { createTaskStateBase, generateTaskId } from '../task.js'
 
 // 实时展示只保留最近 N 轮。
 const MAX_TURNS = 30

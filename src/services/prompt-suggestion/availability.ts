@@ -1,5 +1,5 @@
 import { getIsNonInteractiveSession } from '../../bootstrap/runtime/runtimeContext.js'
-import { isEnvDefinedFalsy, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvDefinedFalsy, isEnvTruthy } from '../infra/envUtils.js'
 import { isTeammate } from '../swarm/teammate.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {

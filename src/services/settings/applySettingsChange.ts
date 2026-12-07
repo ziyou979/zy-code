@@ -1,6 +1,6 @@
 import type { AppState } from '../../state/AppStateStore.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { updateHooksConfigSnapshot } from '../hooks/hooksConfigSnapshot.js'
 import {
   createDisabledBypassPermissionsContext,
@@ -82,7 +82,11 @@ export function applySettingsChange(
       // prev.settings.effortLevel can be stale (internal writes suppress the
       // watcher that would resync AppState), so effortChanged would
       // be true and we'd wipe a session-scoped value held in effortValue.
-      ...(effortChanged && newEffort !== undefined ? { effortValue: newEffort } : {}),
+      ...((!prev.sessionModel || source === 'flagSettings') &&
+      effortChanged &&
+      newEffort !== undefined
+        ? { effortValue: newEffort }
+        : {}),
     } as AppState
   })
 }

@@ -5,8 +5,8 @@
  * Used by the Teams UI in the footer to show team status.
  */
 
-import { isPaneBackend, type PaneBackendType } from 'src/services/swarm/backends/types.js'
-import { readTeamFile } from 'src/services/swarm/teamHelpers.js'
+import { isPaneBackend, type PaneBackendType } from './backends/types.js'
+import { readTeamFile } from './teamHelpers.js'
 
 export type TeamSummary = {
   name: string
@@ -76,4 +76,4 @@ export function getTeammateStatuses(teamName: string): TeammateStatus[] {
   return statuses
 }
 
-// Note: For time formatting, use formatRelativeTimeAgo from '../../utils/format.js'
+// Note: For time formatting, use formatRelativeTimeAgo from '../../i18n/format.js'

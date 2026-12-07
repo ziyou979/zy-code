@@ -7,8 +7,8 @@
 
 import { E_TOOL_USE_SUMMARY_GENERATION_FAILED } from '../../constants/errorIds.js'
 import { toError } from '../../utils/errors.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { asSystemPrompt } from '../api/systemPromptType.js'
 import { queryCompactModel } from '../api/compactQueries.js'
 

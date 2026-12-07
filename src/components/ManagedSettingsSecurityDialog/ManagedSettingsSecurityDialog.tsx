@@ -1,4 +1,4 @@
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import { useExitOnCtrlCDWithKeybindings } from '../../hooks/useExitOnCtrlCDWithKeybindings.js'
 import { Box, Text } from '../../ink/index.js'
 import { useKeybinding } from '../../keybindings/useKeybinding.js'

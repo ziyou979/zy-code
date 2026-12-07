@@ -4,7 +4,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod/v4'
 import { ensureConnectedClient } from '../../services/mcp/client.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import {
   getBinaryBlobSavedMessage,

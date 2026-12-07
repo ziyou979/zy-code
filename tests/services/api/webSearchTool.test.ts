@@ -110,29 +110,32 @@ describe('WebSearchTool', () => {
     }
   })
 
-  realWebSearchTest('performs a real web search and returns links', async () => {
-    const output = await WebSearchTool.call(
-      { query: 'OpenAI official website' },
-      undefined as never,
-      undefined as never,
-      undefined as never,
-      undefined,
-    )
+  realWebSearchTest(
+    'performs a real web search and returns links',
+    async () => {
+      const output = await WebSearchTool.call(
+        { query: 'OpenAI official website' },
+        undefined as never,
+        undefined as never,
+        undefined as never,
+        undefined,
+      )
 
-    const linkResult = output.data.results.find(
-      (result) =>
-        typeof result === 'object' && result.content.some((item) => /^https?:\/\//.test(item.url)),
-    )
+      const linkResult = output.data.results.find(
+        (result) =>
+          typeof result === 'object' &&
+          result.content.some((item) => /^https?:\/\//.test(item.url)),
+      )
 
-    expect(output.data.query).toBe('OpenAI official website')
-    expect(linkResult).toBeDefined()
+      expect(output.data.query).toBe('OpenAI official website')
+      if (!linkResult || typeof linkResult === 'string') {
+        throw new Error('Expected real web search to return at least one link result')
+      }
 
-    if (!linkResult || typeof linkResult === 'string') {
-      throw new Error('Expected real web search to return at least one link result')
-    }
-
-    expect(linkResult.content.length).toBeGreaterThan(0)
-  })
+      expect(linkResult.content.length).toBeGreaterThan(0)
+    },
+    135_000,
+  )
 
   test('renders links from search results', () => {
     const block = WebSearchTool.mapToolResultToToolResultBlock(

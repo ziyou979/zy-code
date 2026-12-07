@@ -1,8 +1,8 @@
 import { unlink } from 'node:fs/promises'
-import { getMaxOutputLength } from 'src/shell-eval/shared/outputLimits.js'
+import { getMaxOutputLength } from '../../shell-eval/shared/outputLimits.js'
 import { CircularBuffer } from '../../utils/circularBuffer.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { readFileRange, tailFile } from '../../services/infra/fsOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { readFileRange, tailFile } from '../infra/fsOperations.js'
 import { safeJoinLines } from '../../utils/stringUtils.js'
 import { DiskTaskOutput, getTaskOutputPath } from './diskOutput.js'
 

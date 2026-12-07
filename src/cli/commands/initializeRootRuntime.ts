@@ -15,8 +15,8 @@ import chalk from 'chalk'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { setAdditionalDirectoriesForAgentsMd } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../services/analytics/index.js'
+import { setAdditionalDirectoriesForAgentsMd } from '../../bootstrap/runtime/runtimeContext.js'
 import { maybeActivateProactive } from '../activate/proactive.js'
 import { getInputPrompt } from '../bootstrap/inputPrompt.js'
 import { getCommands } from '../../commands/index.js'
@@ -49,7 +49,7 @@ import { getTools, loadExternalTools } from '../../tools/tools.js'
 import { assertMinVersion } from '../../services/updater/autoUpdater.js'
 import { getGlobalConfig } from '../../services/config/config.js'
 import { isBareMode, isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
-import { safeParseJSON } from '../../utils/json.js'
+import { safeParseJSON } from '../../services/infra/json.js'
 import { logError } from '../../services/infra/log.js'
 import { applyConfigEnvironmentVariables } from '../../services/environment/managedEnv.js'
 import { initializeToolPermissionContext } from '../../services/permissions/permissionBootstrap.js'
@@ -59,7 +59,7 @@ import {
   stripDangerousPermissionsForAutoMode,
 } from '../../services/permissions/dangerousPermissionRules.js'
 import { getPlatform } from '../../services/shell/platform.js'
-import { cacheSessionTitle } from '../../services/sessionStorage.js'
+import { cacheSessionTitle } from '../../services/session-storage/sessionMetadata.js'
 import { getInitialSettings } from '../../services/settings/settings.js'
 import { jsonParse } from '../../services/infra/slowOperations.js'
 import { profileCheckpoint } from '../../services/telemetry/startupProfiler.js'
@@ -67,20 +67,23 @@ import { validateUuid } from '../../utils/uuid.js'
 import {
   areMcpConfigsAllowedWithEnterpriseMcpConfig,
   doesEnterpriseMcpConfigExist,
-} from 'src/services/mcp/configLookup.js'
-import { filterMcpServersByPolicy, getZyCodeMcpConfigs } from 'src/services/mcp/configResolution.js'
-import { fetchZyAIMcpConfigsIfEligible } from 'src/services/mcp/zyai.js'
-import { getCwd } from 'src/services/environment/cwd.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { errorMessage } from 'src/utils/errors.js'
-import { writeToStderr } from 'src/services/shell/process.js'
-import { plural } from 'src/utils/stringUtils.js'
-import type { ChannelEntry } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../services/mcp/configLookup.js'
+import {
+  filterMcpServersByPolicy,
+  getZyCodeMcpConfigs,
+} from '../../services/mcp/configResolution.js'
+import { fetchZyAIMcpConfigsIfEligible } from '../../services/mcp/zyai.js'
+import { getCwd } from '../../services/environment/cwd.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import { errorMessage } from '../../utils/errors.js'
+import { writeToStderr } from '../../services/shell/process.js'
+import { plural } from '../../utils/stringUtils.js'
+import type { ChannelEntry } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getIsNonInteractiveSession,
   setUserMsgOptIn,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { setAllowedChannels } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { setAllowedChannels } from '../../bootstrap/runtime/runtimeContext.js'
 import { prepareRootAction } from './prepareRootAction.js'
 export async function initializeRootRuntime(
   context: Awaited<ReturnType<typeof prepareRootAction>>,
@@ -222,9 +225,9 @@ export async function initializeRootRuntime(
   // shipped without incident; chicago places itself correctly.
   if (feature('CHICAGO_MCP') ? getPlatform() === 'macos' && !getIsNonInteractiveSession() : false) {
     try {
-      const { getChicagoEnabled } = await import('src/services/computer-use/gates.js')
+      const { getChicagoEnabled } = await import('../../services/computer-use/gates.js')
       if (getChicagoEnabled()) {
-        const { setupComputerUseMCP } = await import('src/services/computer-use/setup.js')
+        const { setupComputerUseMCP } = await import('../../services/computer-use/setup.js')
         const { mcpConfig, allowedTools: cuTools } = setupComputerUseMCP()
         dynamicMcpConfig = {
           ...dynamicMcpConfig,
@@ -556,19 +559,10 @@ export async function initializeRootRuntime(
 
   const { setup } = await import('../../bootstrap/setup.js')
 
-  const messagingSocketPath = feature('UDS_INBOX') ? options.messagingSocketPath : undefined
-
-  // 并行化 setup() 与命令+代理加载。setup() 的约 28ms 主要是
-  // startUdsMessaging（socket 绑定，约 20ms）—— 不是磁盘绑定的，所以它
-  // 不与 getCommands 的文件读取竞争。在 !worktreeEnabled 门控，
-  // 因为 --worktree 使 setup() 执行 process.chdir()（setup.ts:203），
-  // 而命令/代理需要 post-chdir 的 cwd。
+  // 并行加载命令与代理。使用 --worktree 时，先等 setup 切换到工作树目录。
   const preSetupCwd = getCwd()
 
-  // 在启动 getCommands() 之前注册捆绑的技能/插件 —— 它们是
-  // 纯内存数组推送（<1ms，零 I/O），getBundledSkills()
-  // 同步读取。之前在 setup() 中运行，在约 20ms 的
-  // await 点之后，所以并行的 getCommands() 缓存了一个空列表。
+  // getCommands 会缓存读取结果，必须先注册内置技能与插件。
   if (process.env.ZY_CODE_ENTRYPOINT !== 'local-agent') {
     initBuiltinPlugins()
     initBundledSkills()
@@ -583,14 +577,13 @@ export async function initializeRootRuntime(
     tmuxEnabled,
     sessionId ? validateUuid(sessionId) : undefined,
     worktreePRNumber,
-    messagingSocketPath,
   )
 
   const commandsPromise = worktreeEnabled ? null : getCommands(preSetupCwd)
 
   const agentDefsPromise = worktreeEnabled ? null : getAgentDefinitionsWithOverrides(preSetupCwd)
 
-  // 如果这些在下方约 28ms setupPromise await 期间拒绝，
+  // 如果这些在等待 setupPromise 期间拒绝，
   // 在 Promise.all 连接它们之前抑制瞬态 unhandledRejection。
   commandsPromise?.catch(() => {})
 
@@ -602,18 +595,7 @@ export async function initializeRootRuntime(
 
   profileCheckpoint('action_after_setup')
 
-  // 仅在显式请求 socket 时才将用户消息重放到 stream-json。
-  // 自动生成的 socket 是被动的 —— 它让工具在想要时注入，
-  // 但默认开启会为从未使用它的 SDK 消费者重塑 stream-json。
-  // 注入并希望在流中看到这些注入的调用者
-  // 显式传递 --messaging-socket-path（或 --replay-user-messages）。
-  let effectiveReplayUserMessages = !!options.replayUserMessages
-
-  if (feature('UDS_INBOX')) {
-    if (!effectiveReplayUserMessages && outputFormat === 'stream-json') {
-      effectiveReplayUserMessages = !!options.messagingSocketPath
-    }
-  }
+  const effectiveReplayUserMessages = !!options.replayUserMessages
 
   if (getIsNonInteractiveSession()) {
     // 现在应用完全合并的设置 env（包括项目范围的
@@ -757,7 +739,6 @@ export async function initializeRootRuntime(
     jsonSchema,
     setupStart,
     setup,
-    messagingSocketPath,
     preSetupCwd,
     setupPromise,
     commandsPromise,

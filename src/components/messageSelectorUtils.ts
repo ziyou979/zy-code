@@ -1,7 +1,7 @@
 import type { UUID } from 'node:crypto'
-import type { DiffStats } from 'src/services/file-persistence/fileHistory.js'
-import type { FileEditOutput } from 'src/tools/FileEditTool/types.js'
-import type { Output as FileWriteToolOutput } from 'src/tools/FileWriteTool/FileWriteTool.js'
+import type { DiffStats } from '../services/file-persistence/fileHistory.js'
+import type { FileEditOutput } from '../tools/FileEditTool/types.js'
+import type { Output as FileWriteToolOutput } from '../tools/FileWriteTool/FileWriteTool.js'
 import {
   BASH_STDERR_TAG,
   BASH_STDOUT_TAG,
@@ -11,8 +11,8 @@ import {
   TEAMMATE_MESSAGE_TAG,
   TICK_TAG,
 } from '../constants/xml.js'
-import { isSyntheticMessage } from '../services/messages/./constants.js'
-import { isToolUseResultMessage } from '../services/messages/./predicates.js'
+import { isSyntheticMessage } from '../services/messages/constants.js'
+import { isToolUseResultMessage } from '../services/messages/predicates.js'
 import type { ContentBlock, TextBlock } from '../types/llm.js'
 import type { Message, UserMessage } from '../types/message.js'
 import { count } from '../utils/array.js'

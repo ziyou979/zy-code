@@ -1,5 +1,5 @@
 import type { z } from 'zod/v4'
-import { getOriginalCwd } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { SandboxManager } from '../../services/sandbox/sandboxAdapter.js'
 import {
   extractOutputRedirections,
@@ -20,7 +20,7 @@ import {
 import { getCwd } from '../../services/environment/cwd.js'
 import { isInternalBuild } from '../../services/infra/envUtils.js'
 import { isCurrentDirectoryBareGitRepo } from '../../services/infra/git.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import { getPlatform } from '../../services/shell/platform.js'
 import type { BashTool } from './BashTool.js'
 import { isNormalizedGitCommand } from './bashCommandDetection.js'

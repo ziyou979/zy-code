@@ -1,4 +1,4 @@
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { Box, Text } from '../../ink/index.js'
 import { tSync } from '../../i18n/index.js'
 import {
@@ -239,6 +239,8 @@ export function renderPromptInput(context: ReturnType<typeof usePromptInputViewM
     handleThinkingCancel,
     thinkingToggleElement,
     autoModeOptInDialog,
+    hasStatusbarPopover,
+    getStatusbarToolUseContext,
   } = context
 
   // Show loop mode menu when requested (ant-only, eliminated from external builds)
@@ -277,7 +279,7 @@ export function renderPromptInput(context: ReturnType<typeof usePromptInputViewM
     columns: textWrapColumns,
     maxVisibleLines,
     disableCursorMovementForUpDownKeys: suggestions.length > 0 || !!footerItemSelected,
-    disableEscapeDoublePress: suggestions.length > 0,
+    disableEscapeDoublePress: suggestions.length > 0 || hasStatusbarPopover,
     cursorOffset,
     onChangeCursorOffset: setCursorOffset,
     onPaste: onTextPaste,
@@ -464,6 +466,13 @@ export function renderPromptInput(context: ReturnType<typeof usePromptInputViewM
         setHistoryQuery={setHistoryQuery}
         historyFailedMatch={historyFailedMatch}
         onOpenTasksDialog={isFullscreenEnvEnabled() ? handleOpenTasksDialog : undefined}
+        onOpenModelPicker={handleModelPicker}
+        onCycleMode={handleCycleMode}
+        getToolUseContext={getStatusbarToolUseContext}
+        hasInput={input.length > 0}
+        suppressStatusbarPopover={
+          suggestions.length > 0 || showAutoModeOptIn || showModelPicker || helpOpen
+        }
       />
       {isFullscreenEnvEnabled() ? null : autoModeOptInDialog}
       {isFullscreenEnvEnabled() ? (
@@ -486,7 +495,7 @@ export function renderPromptInput(context: ReturnType<typeof usePromptInputViewM
         <Box
           position="absolute"
           marginTop={briefOwnsGap ? -2 : -1}
-          height={suggestions.length === 0 && !showAutoModeOptIn ? 1 : 0}
+          height={suggestions.length === 0 && !showAutoModeOptIn && !hasStatusbarPopover ? 1 : 0}
           width="100%"
           paddingLeft={2}
           paddingRight={1}

@@ -14,22 +14,23 @@ import type { logs } from '@opentelemetry/api-logs'
 import type { LoggerProvider } from '@opentelemetry/sdk-logs'
 import type { MeterProvider } from '@opentelemetry/sdk-metrics'
 import type { BasicTracerProvider } from '@opentelemetry/sdk-trace-base'
-import type { ModelSetting } from 'src/services/model/model.js'
-import type { ModelStrings } from 'src/services/model/modelStrings.js'
-import type { AgentColorName } from 'src/tools/AgentTool/agentColorManager.js'
-import type { HookCallbackMatcher } from 'src/types/hooks/index.js'
-import type { SessionId } from 'src/types/ids.js'
-import type { HookEvent, ModelUsage } from 'src/types/index.js'
+import type { ModelSetting } from '../../services/model/model.js'
+import type { EffortLevel } from '../../services/effort/effortTypes.js'
+import type { ModelStrings } from '../../services/model/modelStrings.js'
+import type { AgentColorName } from '../../tools/AgentTool/agentColorManager.js'
+import type { HookCallbackMatcher } from '../../types/hooks/index.js'
+import type { SessionId } from '../../types/ids.js'
+import type { HookEvent, ModelUsage } from '../../types/index.js'
 // 浏览器 SDK 构建的间接引用（package.json 的 "browser" 字段会替换
 // crypto.ts 为 crypto.browser.ts）。纯叶子节点重新导出 node:crypto —
 // 零循环依赖风险。路径别名导入绕过了 bootstrap-isolation 检查
 //（该规则仅检查 ./ 和 / 前缀）；显式禁用说明了意图。
 // eslint-disable-next-line custom-rules/bootstrap-isolation
-import { randomUUID } from 'src/utils/crypto.js'
+import { randomUUID } from '../../utils/crypto.js'
 import type { SettingSource } from '../../services/settings/constants.js'
 import type { PluginHookMatcher } from '../../services/settings/types.js'
-import { createSignal } from 'src/utils/signal.js'
-import { createSessionId } from 'src/utils/uuid.js'
+import { createSignal } from '../../utils/signal.js'
+import { createSessionId } from '../../utils/uuid.js'
 import type { CreateParams } from '../../types/llm.js'
 
 // 已注册钩子的联合类型 — 可以是 SDK 回调或原生插件钩子
@@ -98,10 +99,16 @@ export type State = {
   lastInteractionTime: number
   totalLinesAdded: number
   totalLinesRemoved: number
+  /** 未缓存输入 token 累计（null 表示旧会话恢复且未拆账，由展示层回退估算） */
+  totalUncachedInputTokens: number | null
+  /** 已完成的非合成模型响应步数 */
+  totalSteps: number
   hasUnknownModelCost: boolean
   cwd: string
   modelUsage: { [modelName: string]: ModelUsage }
   mainLoopModelOverride: ModelSetting | undefined
+  startupModelDefaults: { model?: string; effort?: EffortLevel }
+  sessionModel: import('../../services/model/model.js').SessionModelSelection | undefined
   initialMainLoopModel: ModelSetting
   modelStrings: ModelStrings | null
   isInteractive: boolean
@@ -192,8 +199,6 @@ export type State = {
   needsPlanModeExitAttachment: boolean
   // 追踪是否需要显示自动模式退出附件（一次性通知）
   needsAutoModeExitAttachment: boolean
-  // 追踪本会话中是否已显示 LSP 插件推荐（仅显示一次）
-  lspRecommendationShownThisSession: boolean
   // SDK init 事件状态 - 结构化输出的 jsonSchema
   initJsonSchema: Record<string, unknown> | null
   // 已注册的钩子 — SDK 回调和插件原生钩子
@@ -306,10 +311,14 @@ function getInitialState(): State {
     lastInteractionTime: Date.now(),
     totalLinesAdded: 0,
     totalLinesRemoved: 0,
+    totalUncachedInputTokens: 0,
+    totalSteps: 0,
     hasUnknownModelCost: false,
     cwd: resolvedCwd,
     modelUsage: {},
     mainLoopModelOverride: undefined,
+    startupModelDefaults: {},
+    sessionModel: undefined,
     initialMainLoopModel: null,
     modelStrings: null,
     isInteractive: false,
@@ -382,8 +391,6 @@ function getInitialState(): State {
     needsPlanModeExitAttachment: false,
     // 追踪是否需要显示自动模式退出附件
     needsAutoModeExitAttachment: false,
-    // 追踪本会话中是否已显示 LSP 插件推荐
-    lspRecommendationShownThisSession: false,
     // SDK init 事件状态
     initJsonSchema: null,
     registeredHooks: null,
@@ -431,14 +438,14 @@ function getInitialState(): State {
 // 这里也是 — 修改前三思
 export const STATE: State = getInitialState()
 
-// session 切换 signal — 在 session.ts 中通过 switchSession 触发。
+// 会话切换 signal 由 session.ts 在恢复或新建会话时触发。
 // 暴露 emit/clear/subscribe，避免域模块各自重新创建 signal。
 const sessionSwitched = createSignal<[id: SessionId]>()
 export const emitSessionSwitched: (id: SessionId) => void = sessionSwitched.emit
 export const clearSessionSwitched: () => void = sessionSwitched.clear
 /**
- * 注册一个回调，在 switchSession 更改活跃
- * sessionId 时触发。bootstrap 无法直接导入监听器（DAG 叶子节点），
+ * 注册一个回调，在恢复或新建会话后触发。
+ * bootstrap 无法直接导入监听器（DAG 叶子节点），
  * 因此调用者自行注册。concurrentSessions.ts 使用此功能使
  * PID 文件的 sessionId 与 --resume 保持同步。
  */

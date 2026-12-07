@@ -2,7 +2,7 @@
  * Effort 选择器数据结构计算。
  * 根据当前模型支持的 effort 档位，计算可视化选择器的布局参数。
  */
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { tSync } from '../../i18n/index.js'
 import {
   EFFORT_LEVEL_ORDER,

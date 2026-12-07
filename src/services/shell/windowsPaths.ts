@@ -2,7 +2,7 @@ import * as path from 'node:path'
 import * as pathWin32 from 'node:path/win32'
 import memoize from 'lodash-es/memoize.js'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { execSync_DEPRECATED } from './execSyncWrapper.js'
 import { memoizeWithLRU } from '../../utils/memoize.js'
 import { getPlatform } from './platform.js'
@@ -56,6 +56,7 @@ function findExecutable(executable: string): string | null {
     const paths = result.split('\r\n').filter(Boolean)
     const cwd = getCwd().toLowerCase()
 
+    const safeCandidates: string[] = []
     for (const candidatePath of paths) {
       // Normalize and compare paths to ensure we're not in current directory
       const normalizedPath = path.resolve(candidatePath).toLowerCase()
@@ -69,11 +70,20 @@ function findExecutable(executable: string): string | null {
         continue
       }
 
-      // Return the first valid path that's not in the current directory
-      return candidatePath
+      safeCandidates.push(candidatePath)
     }
 
-    return null
+    // Git Bash 会将 mingw64/bin 等内部工具目录排在 PATH 首位；优先选择标准入口目录。
+    if (executable === 'git') {
+      const preferred = safeCandidates.find(
+        (candidate) => !/[\\/](?:mingw32|mingw64|clangarm64|usr)[\\/]bin[\\/]/i.test(candidate),
+      )
+      if (preferred) {
+        return preferred
+      }
+    }
+
+    return safeCandidates[0] ?? null
   } catch {
     return null
   }
@@ -110,9 +120,15 @@ export const findGitBashPath = memoize((): string => {
 
   const gitPath = findExecutable('git')
   if (gitPath) {
-    const bashPath = pathWin32.join(gitPath, '..', '..', 'bin', 'bash.exe')
-    if (checkPathExists(bashPath)) {
-      return bashPath
+    // 兼容 cmd\git.exe（上溯两级）与 PATH 仅含 mingw64\bin\git.exe（上溯三级）两种目录层级。
+    for (const relativeBash of [
+      ['..', '..', 'bin', 'bash.exe'],
+      ['..', '..', '..', 'bin', 'bash.exe'],
+    ]) {
+      const bashPath = pathWin32.join(gitPath, ...relativeBash)
+      if (checkPathExists(bashPath)) {
+        return bashPath
+      }
     }
   }
 

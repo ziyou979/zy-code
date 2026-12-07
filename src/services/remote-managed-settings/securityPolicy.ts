@@ -1,10 +1,7 @@
 import { gracefulShutdownSync } from '../../bootstrap/lifecycle/gracefulShutdown.js'
-import {
-  DANGEROUS_SHELL_SETTINGS,
-  SAFE_ENV_VARS,
-} from '../../services/environment/managedEnvConstants.js'
+import { DANGEROUS_SHELL_SETTINGS, SAFE_ENV_VARS } from '../environment/managedEnvConstants.js'
 import type { SettingsJson } from '../settings/types.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 
 type DangerousShellSetting = (typeof DANGEROUS_SHELL_SETTINGS)[number]
 

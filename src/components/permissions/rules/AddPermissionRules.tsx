@@ -1,4 +1,4 @@
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../../i18n/index.js'
 import { Select } from '../../CustomSelect/select.js'
 import { Box, Text } from '../../../ink/index.js'
 import { SandboxManager } from '../../../services/sandbox/sandboxAdapter.js'
@@ -7,7 +7,7 @@ import type {
   PermissionBehavior,
   PermissionRule,
   PermissionRuleValue,
-} from 'src/types/permissions.js'
+} from '../../../types/permissions.js'
 import {
   applyPermissionUpdate,
   persistPermissionUpdate,

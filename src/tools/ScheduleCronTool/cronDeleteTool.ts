@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
-import type { ValidationResult } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { ValidationResult } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import {
   getCronFilePath,
   listAllCronTasks,

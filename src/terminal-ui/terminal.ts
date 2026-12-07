@@ -1,7 +1,7 @@
 import chalk from 'chalk'
 import { ctrlOToExpand } from '../components/CtrlOToExpand.js'
-import { stringWidth } from '../ink/stringWidth.js'
-import sliceAnsi from '../terminal-ui/sliceAnsi.js'
+import { stringWidth } from '../utils/stringWidth.js'
+import sliceAnsi from './sliceAnsi.js'
 
 // 终端文本渲染工具。
 const MAX_LINES_TO_SHOW = 3

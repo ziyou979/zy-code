@@ -1,7 +1,7 @@
 // Tab 展开，灵感来自 Ghostty 的 Tabstops.zig
 // 使用 8 列间隔（POSIX 默认值，Ghostty 等终端中硬编码）
 
-import { stringWidth } from './stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import { createTokenizer } from './termio/tokenize.js'
 
 const DEFAULT_TAB_INTERVAL = 8

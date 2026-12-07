@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import type { CommandResultDisplay } from 'src/commands/index.js'
-import { tSync } from 'src/i18n/index.js'
-import { logEvent } from 'src/services/analytics/index.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
+import type { CommandResultDisplay } from '../commands/index.js'
+import { tSync } from '../i18n/index.js'
+import { logEvent } from '../services/analytics/index.js'
+import { logForDebugging } from '../services/infra/debug.js'
 import { Box, Text } from '../ink/index.js'
 import { execFileNoThrow } from '../services/shell/execFileNoThrow.js'
 import { getPlansDirectory } from '../services/plans/plans.js'
@@ -18,12 +18,12 @@ import { Dialog } from './design-system/Dialog.js'
 import { Spinner } from './Spinner.js'
 
 // 内联 require 打破此文件会形成的循环：
-// sessionStorage → commands → exit → ExitFlow → 此处。所有调用点
+// session-storage/sessionMetadata → commands → exit → ExitFlow → 此处。所有调用点
 // 都在回调内，所以延迟 require 永远不会看到未定义的导入。
 function recordWorktreeExit(): void {
   /* eslint-disable @typescript-eslint/no-require-imports */
   ;(
-    require('../services/sessionStorage.js') as typeof import('../services/sessionStorage.js')
+    require('../services/session-storage/sessionMetadata.js') as typeof import('../services/session-storage/sessionMetadata.js')
   ).saveWorktreeState(null)
   /* eslint-enable @typescript-eslint/no-require-imports */
 }

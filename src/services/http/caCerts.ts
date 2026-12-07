@@ -1,7 +1,7 @@
 import memoize from 'lodash-es/memoize.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { hasNodeOption } from '../../services/infra/envUtils.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { hasNodeOption } from '../infra/envUtils.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { tSync } from '../../i18n/index.js'
 import { errorMessage } from '../../utils/errors.js'
 

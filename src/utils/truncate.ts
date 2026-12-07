@@ -1,6 +1,6 @@
 // Width-aware truncation/wrapping — needs ink/stringWidth (not leaf-safe).
 
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from './stringWidth.js'
 import { getGraphemeSegmenter } from './intl.js'
 
 /**
@@ -30,7 +30,7 @@ export function truncatePathMiddle(path: string, maxLength: number): string {
   }
 
   // Find the filename (last path segment)
-  const lastSlash = path.lastIndexOf('/')
+  const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
   // Include the leading slash in filename for display
   const filename = lastSlash >= 0 ? path.slice(lastSlash) : path
   const directory = lastSlash >= 0 ? path.slice(0, lastSlash) : ''

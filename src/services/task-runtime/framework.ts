@@ -11,7 +11,7 @@ import type { AppState } from '../../state/AppStateStore.js'
 import { isTerminalTaskStatus, type TaskStatus, type TaskType } from '../../tasks/task.js'
 import type { TaskState } from '../../tasks/types.js'
 import { enqueueSdkEvent } from './sdkEventQueue.js'
-import { enqueuePendingNotification } from '../../services/input/messageQueueManager.js'
+import { enqueuePendingNotification } from '../input/messageQueueManager.js'
 import { getTaskOutputDelta, getTaskOutputPath } from './diskOutput.js'
 
 // Standard polling interval for all tasks

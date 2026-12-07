@@ -12,7 +12,7 @@ import { createCronScheduler } from '../services/jobs/cronScheduler.js'
 import { removeCronTasks } from '../services/jobs/cronTasks.js'
 import { logForDebugging } from '../services/infra/debug.js'
 import { enqueuePendingNotification } from '../services/input/messageQueueManager.js'
-import { createScheduledTaskFireMessage } from '../services/messages/./constructors.js'
+import { createScheduledTaskFireMessage } from '../services/messages/constructors.js'
 import { WORKLOAD_CRON } from '../services/swarm/workloadContext.js'
 
 type Props = {

@@ -1,5 +1,5 @@
 import { HookEvent } from 'commander'
-import { Message, ProgressMessage } from 'src/types/message.js'
+import { Message, ProgressMessage } from '../../../types/message.js'
 import { findToolByName, Tools } from '../../../tools/tool.js'
 
 export function useGetToolFromMessages(

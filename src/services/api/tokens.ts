@@ -8,7 +8,7 @@ import { SYNTHETIC_MESSAGES, SYNTHETIC_MODEL } from '../messages/constants.js'
 import { isCompactBoundaryMessage } from '../messages/predicates.js'
 import { getHotContextMessages, getLiveApiUsageMessages } from '../messages/projections.js'
 import { getInitialSettings } from '../settings/settings.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 
 export function getTokenUsage(message: Message): Usage | undefined {
   if (

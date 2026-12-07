@@ -1,7 +1,7 @@
 import { type StructuredPatchHunk } from 'diff'
-import { logError } from 'src/services/infra/log.js'
-import { expandPath } from 'src/utils/path.js'
-import { countCharInString } from 'src/utils/stringUtils.js'
+import { logError } from '../../services/infra/log.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
+import { countCharInString } from '../../utils/stringUtils.js'
 import {
   DIFF_TIMEOUT_MS,
   getPatchForDisplay,

@@ -8,7 +8,7 @@ import Text from '../../../src/ink/components/Text.js'
 import type { Frame } from '../../../src/ink/frame.js'
 import Ink from '../../../src/ink/ink.js'
 import { charInCellAt } from '../../../src/ink/screen.js'
-import { stringWidth } from '../../../src/ink/stringWidth.js'
+import { stringWidth } from '../../../src/utils/stringWidth.js'
 import { AppStateProvider } from '../../../src/state/AppState.js'
 
 describe('SubmitQuestionsView', () => {

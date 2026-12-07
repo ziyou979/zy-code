@@ -25,11 +25,11 @@
 
 import { posix } from 'node:path'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { toError } from '../../utils/errors.js'
-import { execFileNoThrow } from '../shell/execFileNoThrow.js'
-import { logError } from '../../services/infra/log.js'
-import { getPlatform } from '../shell/platform.js'
+import { execFileNoThrow } from './execFileNoThrow.js'
+import { logError } from '../infra/log.js'
+import { getPlatform } from './platform.js'
 
 // Constants for tmux socket management
 const TMUX_COMMAND = 'tmux'

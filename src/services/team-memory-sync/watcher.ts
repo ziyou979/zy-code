@@ -13,9 +13,9 @@ import { mkdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getTeamMemPath, isTeamMemoryEnabled } from '../../memdir/teamMemPaths.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
-import { getGithubRepo } from '../../services/infra/git.js'
+import { getGithubRepo } from '../infra/git.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

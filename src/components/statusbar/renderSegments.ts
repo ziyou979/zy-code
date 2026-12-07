@@ -8,30 +8,36 @@
  */
 
 import { basename } from 'node:path'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
+import { truncateToWidth } from '../../utils/truncate.js'
 import {
   CIRCLE_ALL_BUT_UPPER_LEFT,
   CIRCLE_FILLED,
   CIRCLE_RIGHT_HALF,
   CIRCLE_UPPER_RIGHT,
+  CLOCKWISE_ARROWS,
   FORK_GLYPH,
   RADIO_OFF,
   RADIO_ON,
   SLASHED_CIRCLE,
 } from '../../constants/figures.js'
-import { getAverageTTFTMs } from '../../bootstrap/runtime/runtimeContext.js'
+import {
+  getAverageTTFTMs,
+  getTotalSteps,
+  getTotalToolDuration,
+  getTotalUncachedInputTokens,
+} from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getTotalAPIDuration,
   getTotalCacheCreationInputTokens,
   getTotalCacheReadInputTokens,
-  getTotalCost,
   getTotalCostByCurrency,
   getTotalDecodeMs,
   getTotalInputTokens,
   getTotalOutputTokens,
 } from '../../services/cost/costTracker.js'
 import { tSync } from '../../i18n/index.js'
-import type { ModelName } from '../../services/model/model.js'
+import { renderModelName, type ModelName } from '../../services/model/model.js'
 import type { Currency } from '../../types/currency.js'
 import { CURRENCY_SYMBOLS, getCurrencySymbol } from '../../types/currency.js'
 import type { Message } from '../../types/message.js'
@@ -53,9 +59,51 @@ import {
   type ModuleId,
 } from './statusbarModuleDefaults.js'
 
+export type StatusbarPopoverId = 'session' | 'tokens' | 'context'
+
+export type StatusbarAction = { kind: 'model' } | { kind: 'popover'; popoverId: StatusbarPopoverId }
+
 export type Segment = {
+  id?: string
   text: string
   /** Theme token name (e.g. 'success', 'rainbow_blue_shimmer') */
+  colorToken: string
+  action?: StatusbarAction
+}
+
+export type SessionStatsSummary = {
+  turns: number
+  steps: number
+  apiDurationMs: number
+  toolDurationMs: number
+  avgTTFTMs: number | null
+  tokensPerSecond: number | null
+  memoryRss: number
+}
+
+export type CurrencyCostEntry = {
+  currency: Currency
+  amount: number
+  symbol: string
+}
+
+export type TokenUsageSummary = {
+  uncachedInput: number
+  cacheRead: number
+  cacheCreation: number
+  output: number
+  totalInput: number
+  totalTokens: number
+  cacheHitRate: number | null
+  costsByCurrency: CurrencyCostEntry[]
+}
+
+export type ContextSummary = {
+  usedTokens: number
+  maxTokens: number
+  usedPct: number
+  hasUsage: boolean
+  ringGlyph: string
   colorToken: string
 }
 
@@ -67,6 +115,8 @@ export type Segment = {
 export type StatusbarContext = {
   messages: Message[]
   mainLoopModel: ModelName
+  threadLabel?: string
+  isAgentThread?: boolean
   effortValue: unknown
   thinkingEnabled: boolean
   branch: string | null
@@ -152,6 +202,115 @@ function countHumanTurns(messages: readonly Message[]): number {
   return n
 }
 
+const MODULE_ACTIONS: Partial<
+  Record<ModuleId, (ctx: StatusbarContext) => StatusbarAction | undefined>
+> = {
+  model: (ctx) => (ctx.isAgentThread ? undefined : { kind: 'model' }),
+  turns: () => ({ kind: 'popover', popoverId: 'session' }),
+  speed: () => ({ kind: 'popover', popoverId: 'session' }),
+  tokens: () => ({ kind: 'popover', popoverId: 'tokens' }),
+  cache: () => ({ kind: 'popover', popoverId: 'tokens' }),
+  cost: () => ({ kind: 'popover', popoverId: 'tokens' }),
+  context: () => ({ kind: 'popover', popoverId: 'context' }),
+}
+
+export function collectSessionStatsSummary(ctx: StatusbarContext): SessionStatsSummary {
+  return {
+    turns: countHumanTurns(ctx.messages),
+    steps: getTotalSteps(),
+    apiDurationMs: getTotalAPIDuration(),
+    toolDurationMs: getTotalToolDuration(),
+    avgTTFTMs: ctx.avgTTFTMs,
+    tokensPerSecond: ctx.tokensPerSecond,
+    memoryRss: ctx.memoryRss,
+  }
+}
+
+export function collectTokenUsageSummary(): TokenUsageSummary {
+  const cacheRead = getTotalCacheReadInputTokens()
+  const cacheCreation = getTotalCacheCreationInputTokens()
+  const output = getTotalOutputTokens()
+  const trackedUncached = getTotalUncachedInputTokens()
+  const rawInput = getTotalInputTokens()
+  // 旧会话未记录 totalUncachedInputTokens 时按总输入是否覆盖缓存量做向后兼容估算
+  const uncachedInput =
+    trackedUncached !== null
+      ? trackedUncached
+      : rawInput >= cacheRead + cacheCreation
+        ? rawInput - cacheRead - cacheCreation
+        : rawInput
+  const totalInput = uncachedInput + cacheRead + cacheCreation
+  const totalTokens = totalInput + output
+  const cacheHitRate =
+    totalInput > 0 && cacheRead + cacheCreation > 0
+      ? Math.round((cacheRead / totalInput) * 100)
+      : null
+
+  const costsByCurrency: CurrencyCostEntry[] = Object.entries(getTotalCostByCurrency())
+    .filter(([k, v]) => v > 0 && k in CURRENCY_SYMBOLS)
+    .sort(([, a], [, b]) => b - a)
+    .map(([currency, amount]) => ({
+      currency: currency as Currency,
+      amount,
+      symbol: getCurrencySymbol(currency as Currency),
+    }))
+
+  return {
+    uncachedInput,
+    cacheRead,
+    cacheCreation,
+    output,
+    totalInput,
+    totalTokens,
+    cacheHitRate,
+    costsByCurrency,
+  }
+}
+
+function resolveRingGlyph(usedPct: number): string {
+  if (usedPct <= 0) return RADIO_OFF
+  if (usedPct <= 25) return CIRCLE_UPPER_RIGHT
+  if (usedPct <= 55) return CIRCLE_RIGHT_HALF
+  if (usedPct <= 85) return CIRCLE_ALL_BUT_UPPER_LEFT
+  return CIRCLE_FILLED
+}
+
+export function collectContextSummary(
+  ctx: StatusbarContext,
+  baseColorToken = 'success',
+): ContextSummary | null {
+  if (!ctx.mainLoopModel) {
+    return null
+  }
+  const maxTokens = getContextWindowForModel(ctx.mainLoopModel)
+  const currentUsage = getDisplayContextUsage(ctx.messages)
+  if (!currentUsage) {
+    return {
+      usedTokens: 0,
+      maxTokens,
+      usedPct: 0,
+      hasUsage: false,
+      ringGlyph: RADIO_OFF,
+      colorToken: baseColorToken,
+    }
+  }
+  const percentages = calculateContextPercentages(currentUsage, maxTokens)
+  const usedTokens =
+    currentUsage.inputTokens +
+    currentUsage.cacheCreationInputTokens +
+    currentUsage.cacheReadInputTokens
+  const usedPct = percentages.used ?? 0
+  const colorToken = usedPct >= 75 ? 'error' : usedPct >= 50 ? 'warning' : baseColorToken
+  return {
+    usedTokens,
+    maxTokens,
+    usedPct,
+    hasUsage: true,
+    ringGlyph: resolveRingGlyph(usedPct),
+    colorToken,
+  }
+}
+
 type Renderer = (module: ModuleConfig, ctx: StatusbarContext) => Segment | null
 
 const RENDERERS: Record<ModuleId, Renderer> = {
@@ -172,24 +331,36 @@ const RENDERERS: Record<ModuleId, Renderer> = {
 
   model(module, ctx) {
     const icon = effectiveIcon(module)
+    const threadPrefix =
+      ctx.isAgentThread && ctx.threadLabel ? truncateToWidth(ctx.threadLabel, 24) : null
+    if (!ctx.mainLoopModel) {
+      return threadPrefix
+        ? { text: withIcon(icon, threadPrefix), colorToken: effectiveColor(module) }
+        : null
+    }
+    const modelName = renderModelName(ctx.mainLoopModel)
+    const modelLabel = threadPrefix ? `${threadPrefix} · ${modelName}` : modelName
     // effort 强度仅在模型真正支持 effort 档位时显示(对齐 getModelEffortLevels
     // 这一单一事实源)。dashscope 的 qwen 等只支持 enable_thinking 开关、不支持
     // effort 强度的模型,即便 thinking 已开启也只显示模型名,不显示假的 high 档。
     // 不依赖 ctx.thinkingEnabled：effort 档位本身编码了 thinking 开关状态
     // （off=关闭, balanced=开启均衡等），单独 checking 会导致 thinkingEnabled
     // 因其他路径（如 /clear）变成 false 后 effort 被错误隐藏。
-    if (modelSupportsEffort(ctx.mainLoopModel)) {
+    if (!ctx.isAgentThread && modelSupportsEffort(ctx.mainLoopModel)) {
       const level = getDisplayedEffortLevel(ctx.mainLoopModel, ctx.effortValue as never)
       const effortGlyph = EFFORT_ICONS[level] ?? CIRCLE_RIGHT_HALF
       const i18nKey = EFFORT_I18N_KEYS[level] ?? 'effort.balanced'
       const levelName = tSync(i18nKey as never)
-      const body = `${ctx.mainLoopModel} · ${effortGlyph} ${levelName}`
+      const body = `${modelLabel} · ${effortGlyph} ${levelName}`
       return { text: withIcon(icon, body), colorToken: effectiveColor(module) }
     }
-    return { text: withIcon(icon, String(ctx.mainLoopModel)), colorToken: effectiveColor(module) }
+    return { text: withIcon(icon, modelLabel), colorToken: effectiveColor(module) }
   },
 
   context(module, ctx) {
+    if (!ctx.mainLoopModel) {
+      return null
+    }
     const icon = effectiveIcon(module)
     // 必须用 getDisplayContextUsage：压缩后 full messages 仍含边界前旧 usage，
     // 直接 getCurrentUsage 会导致 statusline 比例「压缩后不变」。
@@ -342,10 +513,38 @@ export function renderStatusbarSegments(
     }
     const seg = renderer(module, ctx)
     if (seg) {
-      out.push(seg)
+      const action = MODULE_ACTIONS[module.id]?.(ctx)
+      out.push({
+        ...seg,
+        id: module.id,
+        ...(action ? { action } : {}),
+      })
     }
   }
   return out
+}
+
+/** 线程信息优先，第二行保留会话汇总并按现有配置顺序展示。 */
+export function renderStatusbarRows(
+  modules: readonly ModuleConfig[],
+  session: StatusbarContext,
+  columns: number,
+  thread = session,
+): Segment[][] {
+  const threadModules = modules
+    .filter((module) => module.id === 'model' || module.id === 'context')
+    .sort((a, b) => Number(b.id === 'model') - Number(a.id === 'model'))
+  const sessionModules = modules.filter(
+    (module) =>
+      module.id !== 'model' &&
+      module.id !== 'context' &&
+      (columns >= 100 ||
+        (module.id !== 'speed' && module.id !== 'cache' && module.id !== 'tokens')),
+  )
+  return [
+    ...layoutStatusbarRows(renderStatusbarSegments(threadModules, thread), columns, 1),
+    ...layoutStatusbarRows(renderStatusbarSegments(sessionModules, session), columns, 1),
+  ]
 }
 
 /** 段间分隔符 ' │ ' 的显示宽度，与渲染侧保持同一事实源。 */
@@ -392,4 +591,208 @@ export function layoutStatusbarRows(
     rows.push(current)
   }
   return rows
+}
+
+function formatPillTurnsAndSteps(turns: number, steps: number): string | null {
+  if (turns > 0 && steps > 0) {
+    return tSync('statusline.pill.turnsAndSteps', { turns, steps })
+  }
+  if (turns > 0) {
+    return tSync('statusline.pill.turnsOnly', { turns })
+  }
+  if (steps > 0) {
+    return tSync('statusline.pill.stepsOnly', { steps })
+  }
+  return null
+}
+
+function buildCompactSessionPill(
+  byId: ReadonlyMap<ModuleId, ModuleConfig>,
+  session: StatusbarContext,
+): Segment | null {
+  const turnsMod = byId.get('turns')
+  const speedMod = byId.get('speed')
+  if (!turnsMod?.visible && !speedMod?.visible) {
+    return null
+  }
+  const summary = collectSessionStatsSummary(session)
+  const parts: string[] = []
+  const countText = formatPillTurnsAndSteps(summary.turns, summary.steps)
+  if (countText) {
+    parts.push(countText)
+  }
+  if (summary.tokensPerSecond !== null) {
+    const tps =
+      summary.tokensPerSecond >= 1000
+        ? `${(summary.tokensPerSecond / 1000).toFixed(1)}k`
+        : `${Math.round(summary.tokensPerSecond)}`
+    parts.push(`${tps} tok/s`)
+  }
+  if (parts.length === 0) {
+    return null
+  }
+  const colorToken = speedMod?.visible
+    ? effectiveColor(speedMod)
+    : turnsMod
+      ? effectiveColor(turnsMod)
+      : 'text'
+  return {
+    id: 'pill-session',
+    text: `${CLOCKWISE_ARROWS} ${parts.join(' · ')}`,
+    colorToken,
+    action: { kind: 'popover', popoverId: 'session' },
+  }
+}
+
+function buildCompactTokenPill(
+  byId: ReadonlyMap<ModuleId, ModuleConfig>,
+  includeCacheDetail: boolean,
+): Segment | null {
+  const tokensMod = byId.get('tokens')
+  const cacheMod = byId.get('cache')
+  const costMod = byId.get('cost')
+  if (!tokensMod?.visible && !cacheMod?.visible && !costMod?.visible) {
+    return null
+  }
+  const summary = collectTokenUsageSummary()
+  if (summary.totalTokens === 0) {
+    return null
+  }
+  const parts = [`${formatTokens(summary.totalTokens)} tok`]
+  if (includeCacheDetail && summary.cacheHitRate !== null) {
+    parts.push(tSync('statusline.pill.cacheHit', { rate: summary.cacheHitRate }))
+  }
+  const icon = tokensMod?.icon || '⛁'
+  const colorToken = tokensMod?.visible
+    ? effectiveColor(tokensMod)
+    : cacheMod?.visible
+      ? effectiveColor(cacheMod)
+      : 'suggestion'
+  return {
+    id: 'pill-tokens',
+    text: withIcon(icon, parts.join(' · ')),
+    colorToken,
+    action: { kind: 'popover', popoverId: 'tokens' },
+  }
+}
+
+function buildCompactContextPill(
+  byId: ReadonlyMap<ModuleId, ModuleConfig>,
+  thread: StatusbarContext,
+): Segment | null {
+  const ctxMod = byId.get('context')
+  if (!ctxMod?.visible) {
+    return null
+  }
+  const summary = collectContextSummary(thread, effectiveColor(ctxMod))
+  if (!summary) {
+    return null
+  }
+  return {
+    id: 'pill-context',
+    text: `${summary.ringGlyph} ${summary.usedPct}%`,
+    colorToken: summary.colorToken,
+    action: { kind: 'popover', popoverId: 'context' },
+  }
+}
+
+/** 计算同一行内由 ' │ ' 分隔的总宽度 */
+function measureJoinedWidth(segments: readonly Segment[]): number {
+  if (segments.length === 0) {
+    return 0
+  }
+  const textWidth = segments.reduce((sum, s) => sum + stringWidth(s.text), 0)
+  return textWidth + (segments.length - 1) * STATUSBAR_SEPARATOR_WIDTH
+}
+
+function collectCompactEnvSegments(
+  byId: ReadonlyMap<ModuleId, ModuleConfig>,
+  session: StatusbarContext,
+  thread: StatusbarContext,
+): Segment[] {
+  const out: Segment[] = []
+  const modelMod = byId.get('model')
+  if (modelMod?.visible) {
+    const modelSeg = RENDERERS.model(modelMod, thread)
+    if (modelSeg) {
+      const clickable = !thread.isAgentThread
+      out.push({
+        ...modelSeg,
+        id: 'model',
+        ...(clickable ? { action: { kind: 'model' } } : {}),
+      })
+    }
+  }
+  const dirMod = byId.get('directory')
+  if (dirMod?.visible) {
+    const dirSeg = RENDERERS.directory(dirMod, session)
+    if (dirSeg) {
+      out.push({ ...dirSeg, id: 'directory' })
+    }
+  }
+  return out
+}
+
+function collectCompactPills(
+  byId: ReadonlyMap<ModuleId, ModuleConfig>,
+  session: StatusbarContext,
+  thread: StatusbarContext,
+  includeCacheDetail: boolean,
+): Segment[] {
+  const list: Segment[] = []
+  const sessionPill = buildCompactSessionPill(byId, session)
+  const tokenPill = buildCompactTokenPill(byId, includeCacheDetail)
+  const contextPill = buildCompactContextPill(byId, thread)
+  if (sessionPill) list.push(sessionPill)
+  if (tokenPill) list.push(tokenPill)
+  if (contextPill) list.push(contextPill)
+  return list
+}
+
+function trimPillsToWidth(
+  byId: ReadonlyMap<ModuleId, ModuleConfig>,
+  session: StatusbarContext,
+  thread: StatusbarContext,
+  columns: number,
+): Segment[] {
+  let pills = collectCompactPills(byId, session, thread, true)
+  if (measureJoinedWidth(pills) > columns) {
+    pills = collectCompactPills(byId, session, thread, false)
+  }
+  while (pills.length > 1 && measureJoinedWidth(pills) > columns) {
+    pills.pop()
+  }
+  return pills
+}
+
+/**
+ * 渲染精简胶囊布局（方案 A）：
+ * - 宽屏优先将「模型 · 目录 · 聚合胶囊」排入单行；
+ * - 窄屏自动拆成两行（第一行环境，第二行聚合胶囊），并按需省略或裁剪尾部。
+ */
+export function renderCompactStatusbarRows(
+  modules: readonly ModuleConfig[],
+  session: StatusbarContext,
+  columns: number,
+  thread = session,
+): Segment[][] {
+  const byId = new Map(modules.map((m) => [m.id, m]))
+  const envCandidates = collectCompactEnvSegments(byId, session, thread)
+
+  const fullSingleRow = [...envCandidates, ...collectCompactPills(byId, session, thread, true)]
+  if (fullSingleRow.length === 0) {
+    return []
+  }
+  if (measureJoinedWidth(fullSingleRow) <= columns) {
+    return [fullSingleRow]
+  }
+
+  const trimmedSingleRow = [...envCandidates, ...collectCompactPills(byId, session, thread, false)]
+  if (measureJoinedWidth(trimmedSingleRow) <= columns) {
+    return [trimmedSingleRow]
+  }
+
+  const envRow = layoutStatusbarRows(envCandidates, columns, 1)[0] ?? []
+  const pillRow = trimPillsToWidth(byId, session, thread, columns)
+  return [envRow, pillRow].filter((row) => row.length > 0)
 }

@@ -1,9 +1,6 @@
 // Project singleton：transcript 文件状态、内存缓冲、flush 调度、session metadata 缓存。
 // 所有 record*/save* 通过 getProject() 访问其状态。
 
-// 临时回环：appendEntryToFile / readFileTailSync 仍在 sessionStorage.ts。
-// 一旦 transcript.ts 抽出，可改为从那里 import。
-
 import type { UUID } from 'node:crypto'
 import {
   appendFile as fsAppendFile,
@@ -18,6 +15,7 @@ import {
   getPlanSlugCache,
   getPromptId,
   getSessionId,
+  getSessionModel,
   isSessionPersistenceDisabled,
 } from '../../bootstrap/runtime/runtimeContext.js'
 import { type AgentId, asAgentId } from '../../types/ids.js'
@@ -38,18 +36,18 @@ import type {
 import type { QueueOperationMessage } from '../../types/messageQueueTypes.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { isFsInaccessible } from '../../utils/errors.js'
 import type { FileHistorySnapshot } from '../file-persistence/fileHistory.js'
 import { formatFileSize } from '../../utils/format.js'
-import { getBranch } from '../../services/infra/git.js'
-import { logError } from '../../services/infra/log.js'
+import { getBranch } from '../infra/git.js'
+import { logError } from '../infra/log.js'
 import { isCompactBoundaryMessage } from '../messages/predicates.js'
 import { extractLastJsonStringField, LITE_READ_BUF_SIZE } from './sessionStoragePortable.js'
 import { getInitialSettings } from '../settings/settings.js'
-import { jsonParse, jsonStringify } from '../../services/infra/slowOperations.js'
-import type { ContentReplacementRecord } from '../../services/mcp/toolResultStorage.js'
+import { jsonParse, jsonStringify } from '../infra/slowOperations.js'
+import type { ContentReplacementRecord } from '../mcp/toolResultStorage.js'
 import { getFirstMeaningfulUserMessageTextContent } from './chain.js'
 import { getEntrypoint, getNodeEnv, getUserType } from './env.js'
 import { getSessionMessages, MAX_TOMBSTONE_REWRITE_BYTES } from './logLoading.js'
@@ -360,6 +358,7 @@ class Project {
       agentSetting: this.currentSessionAgentSetting,
       mode: this.currentSessionMode,
       permissionMode: this.currentSessionPermissionMode,
+      sessionModel: getSessionModel(),
       worktreeState: this.currentSessionWorktree,
       prLink,
     })

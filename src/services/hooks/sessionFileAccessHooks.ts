@@ -4,7 +4,7 @@
  * Also tracks memdir file access via Read, Grep, Glob, Edit, and Write tools.
  */
 import { feature } from 'bun:bundle'
-import { registerHookCallbacks } from 'src/bootstrap/runtime/runtimeContext.js'
+import { registerHookCallbacks } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
@@ -12,7 +12,7 @@ import {
 import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
 import { inputSchema as editInputSchema } from '../../tools/FileEditTool/types.js'
 import { FileReadTool } from '../../tools/FileReadTool/FileReadTool.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { FileWriteTool } from '../../tools/FileWriteTool/FileWriteTool.js'
 import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
 import { GlobTool } from '../../tools/GlobTool/GlobTool.js'
@@ -40,7 +40,7 @@ const memoryShapeTelemetry = feature('MEMORY_SHAPE_TELEMETRY')
   : null
 
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { getSubagentLogName } from '../../services/agent/agentContext.js'
+import { getSubagentLogName } from '../agent/agentContext.js'
 
 /**
  * Extract the file path from a tool input for memdir detection.

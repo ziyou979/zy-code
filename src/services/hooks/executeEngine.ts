@@ -4,11 +4,11 @@ import {
   isAsyncHookJSONOutput,
   isSyncHookJSONOutput,
   type SyncHookJSONOutput,
-} from 'src/types/hooks/index.js'
+} from '../../types/hooks/index.js'
 import { createAttachmentMessage } from '../attachments/attachments.js'
 import { createCombinedAbortSignal } from '../../utils/abortController.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import { execCommandHook } from './commandRunner.js'
 import { emitHookResponse, emitHookStarted } from './hookEvents.js'
 import { getHookDisplayText } from './hooksSettings.js'
@@ -38,8 +38,8 @@ function getHookDefinitionsForTelemetry(
   })
 }
 
-import type { PromptRequest, PromptResponse } from 'src/types/hooks/index.js'
-import type { HookInput } from 'src/types/index.js'
+import type { PromptRequest, PromptResponse } from '../../types/hooks/index.js'
+import type { HookInput } from '../../types/index.js'
 import {
   addToTurnHookDuration,
   getSessionId,
@@ -53,11 +53,11 @@ import { logOTelEvent } from '../telemetry/events.js'
 import { endHookSpan, isBetaTracingEnabled, startHookSpan } from '../telemetry/sessionTracing.js'
 import type { ToolUseContext } from '../../tools/tool.js'
 import type { AttachmentMessage, HookResultMessage, Message } from '../../types/message.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
 import { all } from '../../utils/generators.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { shouldSkipHookDueToTrust, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from './config.js'
 import { execAgentHook } from './execAgentHook.js'
 import { execHttpHook } from './execHttpHook.js'

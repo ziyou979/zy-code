@@ -3,7 +3,7 @@ import type { UUID } from 'node:crypto'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../analytics/index.js'
 import {
   extractMcpToolDetails,
   extractSkillName,
@@ -11,8 +11,8 @@ import {
   isToolDetailsLoggingEnabled,
   mcpToolDetailsForAnalytics,
   sanitizeToolNameForAnalytics,
-} from 'src/services/analytics/metadata.js'
-import type { HookProgress } from 'src/types/hooks/index.js'
+} from '../analytics/metadata.js'
+import type { HookProgress } from '../../types/hooks/index.js'
 import {
   addToToolDuration,
   getCodeEditToolDecisionCounter,
@@ -43,7 +43,7 @@ import type { BashToolInput } from '../../tools/BashTool/BashTool.js'
 import { startSpeculativeClassifierCheck } from '../../tools/BashTool/bashPermissions.js'
 import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
 import { isDeferredTool, TOOL_SEARCH_TOOL_NAME } from '../../tools/ToolSearchTool/prompt.js'
 import { getAllBaseTools } from '../../tools/tools.js'
@@ -55,9 +55,9 @@ import type {
   StopHookInfo,
 } from '../../types/message.js'
 import { count } from '../../utils/array.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
-import { logError } from '../../services/infra/log.js'
+import { createDebugLog } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
+import { logError } from '../infra/log.js'
 import { CANCEL_MESSAGE } from '../messages/constants.js'
 import {
   createProgressMessage,
@@ -66,17 +66,17 @@ import {
   createUserMessage,
 } from '../messages/constructors.js'
 import { withMemoryCorrectionHint } from '../messages/predicates.js'
-import type { PermissionDecisionReason, PermissionResult } from 'src/types/permissions.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import type { PermissionDecisionReason, PermissionResult } from '../../types/permissions.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import { Stream } from '../../utils/stream.js'
-import { formatZodValidationError } from '../tool-runtime/toolErrors.js'
+import { formatZodValidationError } from './toolErrors.js'
 import {
   extractDiscoveredToolNames,
   isToolSearchEnabledOptimistic,
   isToolSearchToolAvailable,
-} from '../tool-runtime/toolSearch.js'
+} from './toolSearch.js'
 import { createAttachmentMessage } from '../attachments/attachments.js'
-import { executePermissionDeniedHooks } from '../hooks.js'
+import { executePermissionDeniedHooks } from '../hooks/executors/tool.js'
 import { mcpInfoFromString } from '../mcp/mcpStringUtils.js'
 import { normalizeNameForMCP } from '../mcp/normalization.js'
 import type { MCPServerConnection } from '../mcp/types.js'

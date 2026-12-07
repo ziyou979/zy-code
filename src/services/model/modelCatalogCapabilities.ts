@@ -30,6 +30,49 @@ export function removeThinkingEffortOverride(
   return Object.keys(thinking).length > 0 ? thinking : undefined
 }
 
+function isGenericOnEffort(effort: ThinkingCapabilityConfig['effort']): boolean {
+  if (Array.isArray(effort)) {
+    return effort.length === 1 && effort[0] === 'on'
+  }
+  if (effort && typeof effort === 'object') {
+    return (
+      effort.levels.length === 1 &&
+      effort.levels[0] === 'on' &&
+      (!effort.map || Object.keys(effort.map).length === 0)
+    )
+  }
+  return false
+}
+
+/**
+ * 合并自动发现能力（公共目录 / 缓存 + 平台目录）：
+ * 平台字段整体优先，但当平台目录仅凭 reasoning / max_reasoning_token_length
+ * 返回泛化思考标记 ['on']，而公共目录/缓存已声明具体思考档位或 ['off','on'] 时，
+ * 不允许泛化 ['on'] 降级覆盖掉具体档位配置。
+ */
+export function mergeAutomaticModelCatalogCapabilities(
+  base: ModelCatalogCapability | undefined,
+  providerCatalog: ModelCatalogCapability | undefined,
+): ModelCatalogCapability {
+  const merged = mergeModelCatalogCapabilities(base, providerCatalog)
+  const baseEffort = base?.capabilities.thinking?.effort
+  const providerThinking = providerCatalog?.capabilities.thinking
+  if (
+    providerThinking &&
+    isGenericOnEffort(providerThinking.effort) &&
+    getModelThinkingSupport(base?.capabilities.thinking) === true &&
+    baseEffort &&
+    !isGenericOnEffort(baseEffort) &&
+    merged.capabilities.thinking
+  ) {
+    merged.capabilities.thinking = {
+      ...merged.capabilities.thinking,
+      effort: baseEffort,
+    }
+  }
+  return merged
+}
+
 /** 统一字段级合并，右侧的明确声明优先；缺项仍保留左侧结果。 */
 export function mergeModelCatalogCapabilities(
   base: ModelCatalogCapability | undefined,

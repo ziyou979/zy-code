@@ -8,7 +8,7 @@
  * external binaries with the same argv syntax).
  */
 
-import { getCommitCounter, getPrCounter } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getCommitCounter, getPrCounter } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
@@ -213,19 +213,21 @@ export function trackGitOperations(command: string, exitCode: number, stdout?: s
       const prInfo = findPrInStdout(stdout)
       if (prInfo) {
         // Import is done dynamically to avoid circular dependency
-        void import('../../services/sessionStorage.js').then(({ linkSessionToPR }) => {
-          void import('../../bootstrap/runtime/runtimeContext.js').then(({ getSessionId }) => {
-            const sessionId = getSessionId()
-            if (sessionId) {
-              void linkSessionToPR(
-                sessionId as `${string}-${string}-${string}-${string}-${string}`,
-                prInfo.prNumber,
-                prInfo.prUrl,
-                prInfo.prRepository,
-              )
-            }
-          })
-        })
+        void import('../../services/session-storage/sessionMetadata.js').then(
+          ({ linkSessionToPR }) => {
+            void import('../../bootstrap/runtime/runtimeContext.js').then(({ getSessionId }) => {
+              const sessionId = getSessionId()
+              if (sessionId) {
+                void linkSessionToPR(
+                  sessionId as `${string}-${string}-${string}-${string}-${string}`,
+                  prInfo.prNumber,
+                  prInfo.prUrl,
+                  prInfo.prRepository,
+                )
+              }
+            })
+          },
+        )
       }
     }
   }

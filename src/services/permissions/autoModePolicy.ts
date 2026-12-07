@@ -16,15 +16,15 @@ import {
   hasTrustedDefaultModeAuto,
 } from '../settings/settings.js'
 import type { ToolPermissionContext } from '../../tools/tool.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
-import { getMainLoopModel } from 'src/services/model/model.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
+import { getMainLoopModel } from '../model/model.js'
 import { getAutoModeModelAuthorization, isAutoModeModelEligible } from './autoModeQualification.js'
 import { getClassifierModel } from './classifierTranscript.js'
 import {
   getDynamicConfig_BLOCKS_ON_INIT,
   getFeatureValue_CACHED_MAY_BE_STALE,
-} from 'src/services/analytics/growthbook.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+} from '../analytics/growthbook.js'
+import { createDebugLog } from '../infra/debug.js'
 import { applyPermissionUpdate } from './permissionUpdate.js'
 import { restoreDangerousPermissions } from './dangerousPermissionRules.js'
 

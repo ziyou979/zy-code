@@ -1,7 +1,48 @@
 import { describe, expect, test } from 'bun:test'
 import { computeAgentKey } from '../../../src/tools/WorkflowTool/runtime/journal.js'
+import { createAgentFunction } from '../../../src/tools/WorkflowTool/runtime/agentApi.js'
+import { createMutableBudget } from '../../../src/tools/WorkflowTool/runtime/budget.js'
+import { WorkflowSemaphore } from '../../../src/tools/WorkflowTool/runtime/concurrency.js'
+import type { ToolUseContext } from '../../../src/tools/tool.js'
 
 describe('WorkflowJournal', () => {
+  test('子任务在结果写入完成后才向父任务返回', async () => {
+    const signal = new AbortController().signal
+    const persisted = Promise.withResolvers<void>()
+    const writing = Promise.withResolvers<void>()
+    const steps: string[] = []
+    const agent = createAgentFunction({
+      toolUseContext: {} as ToolUseContext,
+      semaphore: new WorkflowSemaphore(signal),
+      budget: createMutableBudget(null),
+      progressCtx: { taskId: 'workflow', setAppState: () => {}, outputFile: '' },
+      abortSignal: signal,
+      journal: {
+        async appendStarted() {
+          steps.push('started')
+        },
+        async appendResult() {
+          steps.push('writing')
+          writing.resolve()
+          await persisted.promise
+        },
+      },
+      async executeAgent() {
+        steps.push('executed')
+        return 'done'
+      },
+    })
+    const result = agent('fixture').then((value) => {
+      steps.push('returned')
+      return value
+    })
+    await writing.promise
+    expect(steps).toEqual(['started', 'executed', 'writing'])
+    persisted.resolve()
+    expect(await result).toBe('done')
+    expect(steps.at(-1)).toBe('returned')
+  })
+
   describe('computeAgentKey', () => {
     test('相同输入产生相同 key', () => {
       const key1 = computeAgentKey('hello', { model: 'opus' }, '')

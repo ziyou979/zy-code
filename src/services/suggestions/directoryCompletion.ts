@@ -1,10 +1,10 @@
 import { basename, dirname, join, sep } from 'node:path'
 import { LRUCache } from 'lru-cache'
-import type { SuggestionItem } from 'src/services/suggestions/types.js'
-import { getCwd } from 'src/services/environment/cwd.js'
-import { getFsImplementation } from 'src/services/infra/fsOperations.js'
-import { logError } from 'src/services/infra/log.js'
-import { expandPath } from 'src/utils/path.js'
+import type { SuggestionItem } from './types.js'
+import { getCwd } from '../environment/cwd.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
+import { expandPath } from '../environment/pathResolution.js'
 // Types
 export type DirectoryEntry = {
   name: string

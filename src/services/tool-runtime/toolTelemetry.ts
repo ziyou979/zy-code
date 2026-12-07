@@ -1,19 +1,19 @@
 import {
   getFileExtensionForAnalytics,
   getFileExtensionsFromBashCommand,
-} from 'src/services/analytics/metadata.js'
+} from '../analytics/metadata.js'
 import type { Tool, ToolResult } from '../../tools/tool.js'
 import type { BashToolInput } from '../../tools/BashTool/BashTool.js'
 import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
 import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
 import { NOTEBOOK_EDIT_TOOL_NAME } from '../../tools/NotebookEditTool/constants.js'
 import { POWERSHELL_TOOL_NAME } from '../../tools/PowerShellTool/toolName.js'
 import { parseGitCommitId } from '../../tools/shared/gitOperationTracking.js'
-import { isToolDetailsLoggingEnabled } from 'src/services/analytics/metadata.js'
+import { isToolDetailsLoggingEnabled } from '../analytics/metadata.js'
 import { addToolContentEvent } from '../telemetry/sessionTracing.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const toolLog = createDebugLog('tools')
 

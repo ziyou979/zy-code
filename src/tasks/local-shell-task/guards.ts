@@ -2,7 +2,7 @@
 // 从 LocalShellTask.tsx 中提取，避免非 React 调用方（如 print.ts 间接调用的 stopTask.ts）
 // 将 React/Ink 引入模块依赖图。
 
-import type { TaskStateBase } from '../../tasks/task.js'
+import type { TaskStateBase } from '../task.js'
 import type { AgentId } from '../../types/ids.js'
 import type { ShellCommand } from '../../services/shell/shellCommand.js'
 

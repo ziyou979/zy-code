@@ -1,7 +1,7 @@
-import { tSync } from 'src/i18n/index.js'
-import { Text } from 'src/ink/index.js'
-import type { TaskStatus } from 'src/tasks/task.js'
-import type { Theme } from 'src/services/environment/theme.js'
+import { tSync } from '../../i18n/index.js'
+import { Text } from '../../ink/index.js'
+import type { TaskStatus } from '../../tasks/task.js'
+import type { Theme } from '../../services/environment/theme.js'
 
 type TaskStatusTextProps = {
   status: TaskStatus

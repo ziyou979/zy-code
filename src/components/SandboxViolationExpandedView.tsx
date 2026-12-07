@@ -7,7 +7,7 @@ import { formatTimestamp12h } from '../utils/formatTimestamp.js'
 // "h:mm:ssa" 时间戳收敛到 utils/formatTimestamp.ts（同样避免引入 date-fns）
 const formatTime = (date: Date): string => formatTimestamp12h(date)
 
-import { getPlatform } from 'src/services/shell/platform.js'
+import { getPlatform } from '../services/shell/platform.js'
 export function SandboxViolationExpandedView() {
   // biome-ignore lint/suspicious/noExplicitAny: UI 组件动态类型兼容
   const [violations, setViolations] = useState<any[]>([])

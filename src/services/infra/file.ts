@@ -12,7 +12,7 @@ import {
   resolve,
   sep,
 } from 'node:path'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../analytics/index.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import { getCwd } from '../environment/cwd.js'
 import { logForDebugging } from './debug.js'
@@ -25,7 +25,7 @@ import {
 import { fileReadCache } from '../file-persistence/fileReadCache.js'
 import { getFsImplementation, safeResolvePath } from './fsOperations.js'
 import { logError } from './log.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../environment/pathResolution.js'
 import { getPlatform } from '../shell/platform.js'
 export type File = {
   filename: string

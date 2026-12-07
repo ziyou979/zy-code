@@ -1,5 +1,12 @@
 import { Command, InvalidArgumentError, Option } from '@commander-js/extra-typings'
 
+const CLI_EFFORT_LEVELS = new Map([
+  ['low', 'light'],
+  ['medium', 'balanced'],
+  ['high', 'thorough'],
+  ['max', 'extreme'],
+])
+
 /**
  * 模型/agent 相关选项：--model、--effort、--agent、--betas、--fallback-model、--workload（隐藏）。
  */
@@ -17,10 +24,11 @@ export function applyModelOptions(cmd: Command<any, any>): Command<any, any> {
           '--effort <level>',
           `Effort level for the current session (low, medium, high, max)`,
         ).argParser((rawValue: string) => {
-          const value = rawValue.toLowerCase()
-          const allowed = ['low', 'medium', 'high', 'max']
-          if (!allowed.includes(value)) {
-            throw new InvalidArgumentError(`It must be one of: ${allowed.join(', ')}`)
+          const value = CLI_EFFORT_LEVELS.get(rawValue.toLowerCase())
+          if (!value) {
+            throw new InvalidArgumentError(
+              `It must be one of: ${[...CLI_EFFORT_LEVELS.keys()].join(', ')}`,
+            )
           }
           return value
         }),

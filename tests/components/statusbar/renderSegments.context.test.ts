@@ -3,6 +3,7 @@
  */
 import { describe, expect, test } from 'bun:test'
 import {
+  renderStatusbarRows,
   renderStatusbarSegments,
   type StatusbarContext,
 } from '../../../src/components/statusbar/renderSegments.js'
@@ -50,6 +51,33 @@ const contextModule: ModuleConfig = {
 }
 
 describe('statusline context after compact', () => {
+  test('窄屏优先显示正在查看的线程，工作区汇总独占一行', () => {
+    const session = baseCtx([])
+    const rows = renderStatusbarRows(
+      [
+        { ...contextModule, id: 'directory' },
+        { ...contextModule, id: 'speed' },
+        contextModule,
+        { ...contextModule, id: 'model' },
+      ],
+      { ...session, tokensPerSecond: 123 },
+      56,
+      {
+        ...session,
+        isAgentThread: true,
+        threadLabel: '会话恢复检查',
+        mainLoopModel: 'agent-model',
+      },
+    )
+    expect(rows).toHaveLength(2)
+    expect(rows[0]?.[0]?.text).toContain('会话恢复检查 · agent-model')
+    expect(
+      rows
+        .flat()
+        .map((segment) => segment.text)
+        .join(' '),
+    ).not.toContain('123')
+  })
   test('压缩后 context 段使用 postTokens，不再显示压缩前高用量', () => {
     const pre = makeAssistantWithUsage(160_000)
     const boundary = createCompactBoundaryMessage('manual', 160_000)

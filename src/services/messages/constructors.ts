@@ -1,5 +1,5 @@
 import { randomUUID, type UUID } from 'node:crypto'
-import type { WireAssistantMessageError } from 'src/types/index.js'
+import type { WireAssistantMessageError } from '../../types/index.js'
 import { getNoContentMessage } from '../../constants/messages.js'
 import {
   COMMAND_ARGS_TAG,
@@ -42,9 +42,9 @@ import type {
   UserMessage,
 } from '../../types/message.js'
 import type { PermissionMode } from '../../types/permissions.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { formatTokens } from '../../utils/format.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 import {
   CANCEL_MESSAGE,
   INTERRUPT_MESSAGE,
@@ -641,7 +641,7 @@ export function createCommandInputMessage(content: string): SystemLocalCommandMe
 export function createCompactBoundaryMessage(
   trigger: 'manual' | 'auto',
   preTokens: number,
-  lastPreCompactMessageUuid?: UUID,
+  lastPreCompactMessageUuid?: UUID | null,
   userContext?: string,
   messagesSummarized?: number,
 ): SystemCompactBoundaryMessage {
@@ -659,7 +659,7 @@ export function createCompactBoundaryMessage(
       userContext,
       messagesSummarized,
     },
-    ...(lastPreCompactMessageUuid && {
+    ...(lastPreCompactMessageUuid !== undefined && {
       logicalParentUuid: lastPreCompactMessageUuid,
     }),
   }

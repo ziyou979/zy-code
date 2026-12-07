@@ -1,4 +1,4 @@
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { which } from '../shell/which.js'
 
 // 会话级缓存，避免重复检查

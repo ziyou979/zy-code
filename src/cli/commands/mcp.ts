@@ -5,7 +5,7 @@ import {
   setCwdState,
   setDirectConnectServerUrl,
   setOriginalCwd,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { registerMcpAddCommand } from '../../commands/mcp/addCommand.js'
 import { registerMcpXaaIdpCommand } from '../../commands/mcp/xaaIdpCommand.js'
 import {

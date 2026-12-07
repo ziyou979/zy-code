@@ -1,6 +1,6 @@
 import type { Message } from '../../types/message.js'
-import { getContextWindowForModel } from '../../services/context/modelContext.js'
-import { tokenCountWithEstimation } from '../../services/api/tokens.js'
+import { getContextWindowForModel } from '../context/modelContext.js'
+import { tokenCountWithEstimation } from '../api/tokens.js'
 
 export type ResumeReturnPrompt = {
   sessionAgeMinutes: number

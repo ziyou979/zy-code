@@ -171,12 +171,8 @@ export function ContextVisualization({ data }: Props) {
     model,
     memoryFiles,
     mcpTools,
-    deferredBuiltinTools,
-    systemTools,
-    systemPromptSections,
     agents,
     skills,
-    messageBreakdown,
   } = data
   const visibleCategories = categories.filter(
     (cat) =>
@@ -186,7 +182,6 @@ export function ContextVisualization({ data }: Props) {
       !cat.isDeferred,
   )
   const hasDeferredMcpTools = categories.some((cat) => cat.isDeferred && cat.name.includes('MCP'))
-  const hasDeferredBuiltinTools = (deferredBuiltinTools ?? []).length > 0
   const autocompactCategory = categories.find((cat) => cat.name === RESERVED_CATEGORY_NAME)
   const gridRowElements = gridRows.map((row, rowIndex) => (
     <Box key={rowIndex} flexDirection="row" marginLeft={-1}>
@@ -213,16 +208,16 @@ export function ContextVisualization({ data }: Props) {
       })}
     </Box>
   ))
-  const _gridBox = (
-    <Box flexDirection="column" flexShrink={0}>
-      {gridRowElements}
-    </Box>
-  )
   const totalTokensFormatted = formatTokens(totalTokens)
   const maxTokensFormatted = formatTokens(rawMaxTokens)
   const modelInfoText = (
     <Text dimColor={true}>
-      {model} · {totalTokensFormatted}/{maxTokensFormatted} tokens ({percentage}%)
+      {tSync('contextVis.usage', {
+        model,
+        used: totalTokensFormatted,
+        limit: maxTokensFormatted,
+        percentage,
+      })}
     </Text>
   )
   const collapseStatus = <CollapseStatus />
@@ -238,26 +233,23 @@ export function ContextVisualization({ data }: Props) {
     return (
       <Box key={index}>
         <Text color={cat.color}>{symbol}</Text>
-        <Text> {displayName}: </Text>
+        <Text> {tSync('contextVis.label', { name: displayName })}</Text>
         <Text dimColor={true}>
-          {tokenDisplay} tokens ({percentDisplay})
+          {tSync('contextVis.tokenShare', { count: tokenDisplay, share: percentDisplay })}
         </Text>
       </Box>
     )
   })
-  const freeSpaceItem = (categories.find((cat) => cat.name === FREE_CATEGORY_NAME)?.tokens ?? 0) >
-    0 && (
+  const freeTokens = categories.find((cat) => cat.name === FREE_CATEGORY_NAME)?.tokens ?? 0
+  const freeSpaceItem = freeTokens > 0 && (
     <Box>
       <Text dimColor={true}>⛶</Text>
-      <Text> {tSync('contextVis.freeSpace')}: </Text>
+      <Text> {tSync('contextVis.label', { name: tSync('contextVis.freeSpace') })}</Text>
       <Text dimColor={true}>
-        {formatTokens(categories.find((cat) => cat.name === FREE_CATEGORY_NAME)?.tokens || 0)} (
-        {(
-          ((categories.find((cat) => cat.name === FREE_CATEGORY_NAME)?.tokens || 0) /
-            rawMaxTokens) *
-          100
-        ).toFixed(1)}
-        %)
+        {tSync('contextVis.freeShare', {
+          count: formatTokens(freeTokens),
+          percentage: ((freeTokens / rawMaxTokens) * 100).toFixed(1),
+        })}
       </Text>
     </Box>
   )
@@ -265,12 +257,17 @@ export function ContextVisualization({ data }: Props) {
     <Box flexDirection="column" marginTop={1}>
       <Box>
         <Text bold={true}>{tSync('contextVis.memoryFiles')}</Text>
-        <Text dimColor={true}> · /memory</Text>
+        <Text dimColor={true}>{tSync('contextVis.commandHint', { command: '/memory' })}</Text>
       </Box>
       {memoryFiles.map((file, index) => (
         <Box key={index}>
-          <Text>└ {getDisplayPath(file.path)}: </Text>
-          <Text dimColor={true}>{formatTokens(file.tokens)} tokens</Text>
+          <Text>
+            {'└ '}
+            {tSync('contextVis.label', { name: getDisplayPath(file.path) })}
+          </Text>
+          <Text dimColor={true}>
+            {tSync('contextVis.tokenCount', { count: formatTokens(file.tokens) })}
+          </Text>
         </Box>
       ))}
     </Box>
@@ -282,8 +279,8 @@ export function ContextVisualization({ data }: Props) {
           <Box>
             <Text bold={true}>{tSync('contextVis.mcpTools')}</Text>
             <Text dimColor={true}>
-              {' '}
-              · /mcp{hasDeferredMcpTools ? tSync('contextVis.mcpLoadedOnDemand') : ''}
+              {tSync('contextVis.commandHint', { command: '/mcp' })}
+              {hasDeferredMcpTools ? tSync('contextVis.mcpLoadedOnDemand') : ''}
             </Text>
           </Box>
           {mcpTools.some((tool) => tool.isLoaded) && (
@@ -293,8 +290,13 @@ export function ContextVisualization({ data }: Props) {
                 .filter((tool) => tool.isLoaded)
                 .map((tool, index) => (
                   <Box key={index}>
-                    <Text>└ {tool.name}: </Text>
-                    <Text dimColor={true}>{formatTokens(tool.tokens)} tokens</Text>
+                    <Text>
+                      {'└ '}
+                      {tSync('contextVis.label', { name: tool.name })}
+                    </Text>
+                    <Text dimColor={true}>
+                      {tSync('contextVis.tokenCount', { count: formatTokens(tool.tokens) })}
+                    </Text>
                   </Box>
                 ))}
             </Box>
@@ -314,65 +316,22 @@ export function ContextVisualization({ data }: Props) {
           {!hasDeferredMcpTools &&
             mcpTools.map((tool, index) => (
               <Box key={index}>
-                <Text>└ {tool.name}: </Text>
-                <Text dimColor={true}>{formatTokens(tool.tokens)} tokens</Text>
+                <Text>
+                  {'└ '}
+                  {tSync('contextVis.label', { name: tool.name })}
+                </Text>
+                <Text dimColor={true}>
+                  {tSync('contextVis.tokenCount', { count: formatTokens(tool.tokens) })}
+                </Text>
               </Box>
             ))}
-        </Box>
-      )}
-      {((systemTools && systemTools.length > 0) || hasDeferredBuiltinTools) && false && (
-        <Box flexDirection="column" marginTop={1}>
-          <Box>
-            <Text bold={true}>[INNER-ONLY] System tools</Text>
-            {hasDeferredBuiltinTools && <Text dimColor={true}> (some loaded on-demand)</Text>}
-          </Box>
-          <Box flexDirection="column" marginTop={1}>
-            <Text dimColor={true}>Loaded</Text>
-            {systemTools?.map((tool, index) => (
-              <Box key={`sys-${index}`}>
-                <Text>└ {tool.name}: </Text>
-                <Text dimColor={true}>{formatTokens(tool.tokens)} tokens</Text>
-              </Box>
-            ))}
-            {deferredBuiltinTools!
-              .filter((tool) => tool.isLoaded)
-              .map((tool, index) => (
-                <Box key={`def-${index}`}>
-                  <Text>└ {tool.name}: </Text>
-                  <Text dimColor={true}>{formatTokens(tool.tokens)} tokens</Text>
-                </Box>
-              ))}
-          </Box>
-          {hasDeferredBuiltinTools && deferredBuiltinTools!.some((tool) => !tool.isLoaded) && (
-            <Box flexDirection="column" marginTop={1}>
-              <Text dimColor={true}>Available</Text>
-              {deferredBuiltinTools!
-                .filter((tool) => !tool.isLoaded)
-                .map((tool, index) => (
-                  <Box key={index}>
-                    <Text dimColor={true}>└ {tool.name}</Text>
-                  </Box>
-                ))}
-            </Box>
-          )}
-        </Box>
-      )}
-      {systemPromptSections && systemPromptSections.length > 0 && false && (
-        <Box flexDirection="column" marginTop={1}>
-          <Text bold={true}>[INNER-ONLY] System prompt sections</Text>
-          {systemPromptSections!.map((section, index) => (
-            <Box key={index}>
-              <Text>└ {section.name}: </Text>
-              <Text dimColor={true}>{formatTokens(section.tokens)} tokens</Text>
-            </Box>
-          ))}
         </Box>
       )}
       {agents.length > 0 && (
         <Box flexDirection="column" marginTop={1}>
           <Box>
             <Text bold={true}>{tSync('contextVis.customAgents')}</Text>
-            <Text dimColor={true}> · /agents</Text>
+            <Text dimColor={true}>{tSync('contextVis.commandHint', { command: '/agents' })}</Text>
           </Box>
           {Array.from(groupBySource(agents).entries()).map((groupEntry) => {
             const [sourceDisplay, sourceAgents] = groupEntry
@@ -381,8 +340,13 @@ export function ContextVisualization({ data }: Props) {
                 <Text dimColor={true}>{translateSourceName(sourceDisplay)}</Text>
                 {sourceAgents.map((agent, index) => (
                   <Box key={index}>
-                    <Text>└ {agent.agentType}: </Text>
-                    <Text dimColor={true}>{formatTokens(agent.tokens)} tokens</Text>
+                    <Text>
+                      {'└ '}
+                      {tSync('contextVis.label', { name: agent.agentType })}
+                    </Text>
+                    <Text dimColor={true}>
+                      {tSync('contextVis.tokenCount', { count: formatTokens(agent.tokens) })}
+                    </Text>
                   </Box>
                 ))}
               </Box>
@@ -395,7 +359,7 @@ export function ContextVisualization({ data }: Props) {
         <Box flexDirection="column" marginTop={1}>
           <Box>
             <Text bold={true}>{tSync('contextVis.skills')}</Text>
-            <Text dimColor={true}> · /skills</Text>
+            <Text dimColor={true}>{tSync('contextVis.commandHint', { command: '/skills' })}</Text>
           </Box>
           {Array.from(groupBySource(skills.skillFrontmatter).entries()).map((groupEntry) => {
             const [sourceDisplay, sourceSkills] = groupEntry
@@ -404,68 +368,18 @@ export function ContextVisualization({ data }: Props) {
                 <Text dimColor={true}>{translateSourceName(sourceDisplay)}</Text>
                 {sourceSkills.map((skill, index) => (
                   <Box key={index}>
-                    <Text>└ {skill.name}: </Text>
-                    <Text dimColor={true}>{formatTokens(skill.tokens)} tokens</Text>
+                    <Text>
+                      {'└ '}
+                      {tSync('contextVis.label', { name: skill.name })}
+                    </Text>
+                    <Text dimColor={true}>
+                      {tSync('contextVis.tokenCount', { count: formatTokens(skill.tokens) })}
+                    </Text>
                   </Box>
                 ))}
               </Box>
             )
           })}
-        </Box>
-      )}
-      {messageBreakdown && false && (
-        <Box flexDirection="column" marginTop={1}>
-          <Text bold={true}>[INNER-ONLY] Message breakdown</Text>
-          <Box flexDirection="column" marginLeft={1}>
-            <Box>
-              <Text>{tSync('ctxVis.toolCalls')} </Text>
-              <Text dimColor={true}>{formatTokens(messageBreakdown!.toolCallTokens)} tokens</Text>
-            </Box>
-            <Box>
-              <Text>{tSync('ctxVis.toolResults')} </Text>
-              <Text dimColor={true}>{formatTokens(messageBreakdown!.toolResultTokens)} tokens</Text>
-            </Box>
-            <Box>
-              <Text>{tSync('ctxVis.attachments')} </Text>
-              <Text dimColor={true}>{formatTokens(messageBreakdown!.attachmentTokens)} tokens</Text>
-            </Box>
-            <Box>
-              <Text>{tSync('ctxVis.assistantMessages')} </Text>
-              <Text dimColor={true}>
-                {formatTokens(messageBreakdown!.assistantMessageTokens)} tokens
-              </Text>
-            </Box>
-            <Box>
-              <Text>{tSync('ctxVis.userMessages')} </Text>
-              <Text dimColor={true}>
-                {formatTokens(messageBreakdown!.userMessageTokens)} tokens
-              </Text>
-            </Box>
-          </Box>
-          {messageBreakdown!.toolCallsByType.length > 0 && (
-            <Box flexDirection="column" marginTop={1}>
-              <Text bold={true}>[INNER-ONLY] Top tools</Text>
-              {messageBreakdown!.toolCallsByType.slice(0, 5).map((tool, index) => (
-                <Box key={index} marginLeft={1}>
-                  <Text>└ {tool.name}: </Text>
-                  <Text dimColor={true}>
-                    calls {formatTokens(tool.callTokens)}, results {formatTokens(tool.resultTokens)}
-                  </Text>
-                </Box>
-              ))}
-            </Box>
-          )}
-          {messageBreakdown!.attachmentsByType.length > 0 && (
-            <Box flexDirection="column" marginTop={1}>
-              <Text bold={true}>[INNER-ONLY] Top attachments</Text>
-              {messageBreakdown!.attachmentsByType.slice(0, 5).map((attachment, index) => (
-                <Box key={index} marginLeft={1}>
-                  <Text>└ {attachment.name}: </Text>
-                  <Text dimColor={true}>{formatTokens(attachment.tokens)} tokens</Text>
-                </Box>
-              ))}
-            </Box>
-          )}
         </Box>
       )}
     </Box>
@@ -495,10 +409,15 @@ export function ContextVisualization({ data }: Props) {
     infoRows.push(
       <Box key="autocompact">
         <Text color={autocompactCategory.color}>⛝</Text>
-        <Text dimColor={true}> {tSync('contextVis.autocompactBuffer')}: </Text>
         <Text dimColor={true}>
-          {formatTokens(autocompactCategory.tokens)} tokens (
-          {((autocompactCategory.tokens / rawMaxTokens) * 100).toFixed(1)}%)
+          {' '}
+          {tSync('contextVis.label', { name: tSync('contextVis.autocompactBuffer') })}
+        </Text>
+        <Text dimColor={true}>
+          {tSync('contextVis.tokenShare', {
+            count: formatTokens(autocompactCategory.tokens),
+            share: `${((autocompactCategory.tokens / rawMaxTokens) * 100).toFixed(1)}%`,
+          })}
         </Text>
       </Box>,
     )

@@ -3,9 +3,9 @@ import {
   execFileNoThrowWithCwd,
   execSyncWithDefaults_DEPRECATED,
 } from '../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { getPlatform } from '../shell/platform.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import type { IdeType } from './ideTypes.js'
 
 export const EXTENSION_ID = isInternalBuild() ? 'anthropic.zy-code-internal' : 'anthropic.zy-code'

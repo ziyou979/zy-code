@@ -17,14 +17,14 @@ import {
   getSessionCronTasks,
   getProjectRoot,
   removeSessionCronTasks,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { computeNextCronRun, parseCronExpression } from '../../utils/cron.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { isFsInaccessible } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { safeParseJSON } from '../../utils/json.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { safeParseJSON } from '../infra/json.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 
 export type CronTask = {
   id: string

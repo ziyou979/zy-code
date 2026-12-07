@@ -1,12 +1,12 @@
 import { homedir } from 'node:os'
 import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getProjectRoot } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsNonInteractiveSession } from '../bootstrap/runtime/runtimeContext.js'
+import { getProjectRoot } from '../bootstrap/runtime/runtimeContext.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
 import { getZyConfigHomeDir, isEnvDefinedFalsy, isEnvTruthy } from '../services/infra/envUtils.js'
 import { findCanonicalGitRoot } from '../services/infra/git.js'
-import { sanitizePath } from '../utils/path.js'
+import { sanitizePath } from '../services/session-storage/sessionStoragePortable.js'
 import { getInitialSettings, getSettingsForSource } from '../services/settings/settings.js'
 
 /**

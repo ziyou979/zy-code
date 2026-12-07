@@ -9,13 +9,9 @@
 import { createHash } from 'node:crypto'
 import { chmodSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { getErrnoCode } from '../../utils/errors.js'
-import {
-  jsonParse,
-  jsonStringify,
-  writeFileSync_DEPRECATED,
-} from '../../services/infra/slowOperations.js'
+import { jsonParse, jsonStringify, writeFileSync_DEPRECATED } from '../infra/slowOperations.js'
 import type { SettingsJson } from '../settings/types.js'
 
 export type ModelChainFailoverReason =

@@ -5,7 +5,7 @@
  * 从 argumentSubstitution.ts 提取，无业务语义、无 IO。
  */
 
-import { tryParseShellCommand } from 'src/shell-eval/bash/shellQuote.js'
+import { tryParseShellCommand } from '../shell-eval/bash/shellQuote.js'
 
 /**
  * Parse an arguments string into an array of individual arguments.

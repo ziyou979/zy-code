@@ -1,4 +1,4 @@
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from './stringWidth.js'
 import { getGraphemeSegmenter } from './intl.js'
 
 export const SHIMMER_INTERVAL_MS = 150

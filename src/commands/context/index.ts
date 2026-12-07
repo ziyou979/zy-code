@@ -1,5 +1,5 @@
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { Command } from '../../commands/index.js'
+import { getIsNonInteractiveSession } from '../../bootstrap/runtime/runtimeContext.js'
+import type { Command } from '../index.js'
 
 export const context: Command = {
   name: 'context',

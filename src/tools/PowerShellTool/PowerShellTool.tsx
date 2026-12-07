@@ -1,9 +1,9 @@
 import { feature } from 'bun:bundle'
 import { copyFile, stat as fsStat, truncate as fsTruncate, link } from 'node:fs/promises'
-import type { CanUseToolFn } from 'src/hooks/useCanUseTool.js'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
+import type { AppState } from '../../state/AppStateStore.js'
 import { z } from 'zod/v4'
-import { getKairosActive } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getKairosActive } from '../../bootstrap/runtime/runtimeContext.js'
 import { TOOL_SUMMARY_MAX_LENGTH } from '../../constants/toolLimits.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
@@ -14,8 +14,8 @@ import { getTaskOutputPath } from '../../services/task-runtime/diskOutput.js'
 import { TaskOutput } from '../../services/task-runtime/taskOutput.js'
 import { getCachedPowerShellPath } from '../../shell-eval/shared/powershellDetection.js'
 import { tSync } from '../../i18n/index.js'
-import type { SetToolJSXFn, Tool, ToolCallProgress, ValidationResult } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { SetToolJSXFn, Tool, ToolCallProgress, ValidationResult } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import {
   backgroundExistingForegroundTask,
   markTaskNotified,
@@ -31,7 +31,7 @@ import { errorMessage as getErrorMessage, ShellError } from '../../utils/errors.
 import { truncate } from '../../utils/truncate.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import { logError } from '../../services/infra/log.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import { getPlatform } from '../../services/shell/platform.js'
 import { maybeRecordPluginHint } from '../../services/plugins/hintRecommendation.js'
 import { exec } from '../../services/shell/shell.js'

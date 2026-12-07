@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../../i18n/index.js'
 import TextInput from '../../TextInput.js'
 import { useExitOnCtrlCDWithKeybindings } from '../../../hooks/useExitOnCtrlCDWithKeybindings.js'
 import { useTerminalSize } from '../../../hooks/useTerminalSize.js'
@@ -7,7 +7,7 @@ import { Box, Newline, Text } from '../../../ink/index.js'
 import { useKeybinding } from '../../../keybindings/useKeybinding.js'
 import { BashTool } from '../../../tools/BashTool/BashTool.js'
 import { WebFetchTool } from '../../../tools/WebFetchTool/WebFetchTool.js'
-import type { PermissionBehavior, PermissionRuleValue } from 'src/types/permissions.js'
+import type { PermissionBehavior, PermissionRuleValue } from '../../../types/permissions.js'
 import {
   permissionRuleValueFromString,
   permissionRuleValueToString,

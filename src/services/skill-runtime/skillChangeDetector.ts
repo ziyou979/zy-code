@@ -13,9 +13,10 @@ import {
 } from '../../skills/loadSkillsDir.js'
 import { resetSentSkillNames } from '../attachments/attachments.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { executeConfigChangeHooks, hasBlockingResult } from '../hooks.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { executeConfigChangeHooks } from '../hooks/executors/config.js'
+import { hasBlockingResult } from '../hooks/outsideRepl.js'
 import { createSignal } from '../../utils/signal.js'
 
 /**

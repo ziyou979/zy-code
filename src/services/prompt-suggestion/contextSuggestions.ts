@@ -1,9 +1,9 @@
 import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { GREP_TOOL_NAME } from '../../tools/GrepTool/prompt.js'
 import { WEB_FETCH_TOOL_NAME } from '../../tools/WebFetchTool/prompt.js'
-import type { ContextData } from '../../services/compact/analyzeContext.js'
-import { getDisplayPath } from '../../services/infra/file.js'
+import type { ContextData } from '../compact/analyzeContext.js'
+import { getDisplayPath } from '../infra/file.js'
 import { formatTokens } from '../../utils/format.js'
 
 // --

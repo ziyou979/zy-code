@@ -1,11 +1,11 @@
 import { basename } from 'node:path'
-import { DEFAULT_HOOK_SHELL } from 'src/shell-eval/shared/shellProvider.js'
-import type { HookCallback, HookCallbackMatcher } from 'src/types/hooks/index.js'
-import type { HookEvent, HookInput } from 'src/types/index.js'
+import { DEFAULT_HOOK_SHELL } from '../../shell-eval/shared/shellProvider.js'
+import type { HookCallback, HookCallbackMatcher } from '../../types/hooks/index.js'
+import type { HookEvent, HookInput } from '../../types/index.js'
 import { getRegisteredHooks } from '../../bootstrap/runtime/runtimeContext.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import { findToolByName, type Tools } from '../../tools/tool.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 import {
   getLegacyToolNames,
   normalizeLegacyToolName,

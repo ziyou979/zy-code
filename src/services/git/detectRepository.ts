@@ -1,6 +1,6 @@
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getRemoteUrl } from '../../services/infra/git.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getRemoteUrl } from '../infra/git.js'
 
 export type ParsedRepository = {
   host: string

@@ -1,73 +1,74 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { feature } from 'bun:bundle'
 import { dirname } from 'node:path'
-import { downloadUserSettings } from 'src/services/settings-sync/index.js'
-import { StructuredIO } from 'src/cli/structuredIO.js'
-import { type Command, formatDescriptionWithSource, getCommandName } from 'src/commands/index.js'
-import { createStreamlinedTransformer } from 'src/services/compact/streamlinedTransform.js'
-import { installStreamJsonStdoutGuard } from 'src/services/telemetry/streamJsonStdoutGuard.js'
-import type { ToolPermissionContext } from 'src/tools/tool.js'
-import type { ThinkingConfig } from 'src/services/messages/thinking.js'
-import { assembleToolPool, filterToolsByDenyRules } from 'src/tools/tools.js'
+import { initializeSessionModel, selectSessionModel } from '../services/model/sessionModel.js'
+import { downloadUserSettings } from '../services/settings-sync/index.js'
+import { StructuredIO } from './structuredIO.js'
+import { type Command, formatDescriptionWithSource, getCommandName } from '../commands/index.js'
+import { createStreamlinedTransformer } from '../services/compact/streamlinedTransform.js'
+import { installStreamJsonStdoutGuard } from '../services/telemetry/streamJsonStdoutGuard.js'
+import type { ToolPermissionContext } from '../tools/tool.js'
+import type { ThinkingConfig } from '../services/messages/thinking.js'
+import { assembleToolPool, filterToolsByDenyRules } from '../tools/tools.js'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { mergeAndFilterTools } from 'src/services/tool-runtime/toolPool.js'
+import { mergeAndFilterTools } from '../services/tool-runtime/toolPool.js'
 import {
   logEvent,
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-} from 'src/services/analytics/index.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { logForDiagnosticsNoPII } from 'src/services/telemetry/diagLogs.js'
-import { toolMatchesName, type Tool, type Tools } from 'src/tools/tool.js'
+} from '../services/analytics/index.js'
+import { logForDebugging } from '../services/infra/debug.js'
+import { logForDiagnosticsNoPII } from '../services/telemetry/diagLogs.js'
+import { toolMatchesName, type Tool, type Tools } from '../tools/tool.js'
 import {
   type AgentDefinition,
   isBuiltInAgent,
   parseAgentsFromJson,
-} from 'src/tools/AgentTool/loadAgentsDir.js'
-import type { Message, MessageOrigin, UserMessage } from 'src/types/message.js'
-import type { QueuedCommand } from 'src/types/textInputTypes.js'
+} from '../tools/AgentTool/loadAgentsDir.js'
+import type { Message, MessageOrigin, UserMessage } from '../types/message.js'
+import type { QueuedCommand } from '../types/textInputTypes.js'
 import {
   enqueue,
   subscribeToCommandQueue,
   getCommandsByMaxPriority,
-} from 'src/services/input/messageQueueManager.js'
+} from '../services/input/messageQueueManager.js'
 import {
   getSessionState,
   notifySessionStateChanged,
   setPermissionModeChangedListener,
   type RequiresActionDetails,
-} from 'src/services/session-state/sessionState.js'
-import { logError, logMCPDebug } from 'src/services/infra/log.js'
-import { writeToStdout, registerProcessOutputErrorHandlers } from 'src/services/shell/process.js'
-import type { Stream } from 'src/utils/stream.js'
-import { EMPTY_USAGE } from 'src/services/api/logging.js'
+} from '../services/session-state/sessionState.js'
+import { logError, logMCPDebug } from '../services/infra/log.js'
+import { writeToStdout, registerProcessOutputErrorHandlers } from '../services/shell/process.js'
+import type { Stream } from '../utils/stream.js'
+import { EMPTY_USAGE } from '../services/api/logging.js'
 import {
   loadConversationForResume,
   type TurnInterruptionState,
-} from 'src/services/session-storage/conversationRecovery.js'
+} from '../services/session-storage/conversationRecovery.js'
 import type {
   MCPServerConnection,
   McpSdkServerConfig,
   ScopedMcpServerConfig,
-} from 'src/services/mcp/types.js'
+} from '../services/mcp/types.js'
 import {
   ChannelMessageNotificationSchema,
   gateChannelServer,
   wrapChannelMessage,
   findChannelEntry,
-} from 'src/services/mcp/channelNotification.js'
-import { parsePluginIdentifier } from 'src/services/plugins/pluginIdentifier.js'
-import { validateUuid } from 'src/utils/uuid.js'
-import { fromArray } from 'src/utils/generators.js'
-import type { PermissionPromptTool } from 'src/services/query/queryHelpers.js'
+} from '../services/mcp/channelNotification.js'
+import { parsePluginIdentifier } from '../services/plugins/pluginIdentifier.js'
+import { validateUuid } from '../utils/uuid.js'
+import { fromArray } from '../utils/generators.js'
+import type { PermissionPromptTool } from '../services/query/queryHelpers.js'
 import {
   createFileStateCacheWithSizeLimit,
   READ_FILE_STATE_CACHE_SIZE,
-} from 'src/services/file-persistence/fileStateCache.js'
-import { extractReadFilesFromMessages } from 'src/services/query/queryHelpers.js'
-import { registerHookEventHandler } from 'src/services/hooks/hookEvents.js'
-import { gracefulShutdown, gracefulShutdownSync } from 'src/bootstrap/lifecycle/gracefulShutdown.js'
-import { registerCleanup } from 'src/services/cleanup/cleanupRegistry.js'
-import { createIdleTimeoutManager } from 'src/services/session/idleTimeout.js'
+} from '../services/file-persistence/fileStateCache.js'
+import { extractReadFilesFromMessages } from '../services/query/queryHelpers.js'
+import { registerHookEventHandler } from '../services/hooks/hookEvents.js'
+import { gracefulShutdown, gracefulShutdownSync } from '../bootstrap/lifecycle/gracefulShutdown.js'
+import { registerCleanup } from '../services/cleanup/cleanupRegistry.js'
+import { createIdleTimeoutManager } from '../services/session/idleTimeout.js'
 import type {
   WireStatus,
   ModelInfo,
@@ -78,119 +79,119 @@ import type {
   PermissionResult,
   McpServerConfigForProcessTransport,
   RewindFilesResult,
-} from 'src/types/index.js'
+} from '../types/index.js'
 import type {
   StdoutMessage,
   WireControlInitializeRequest,
   WireControlInitializeResponse,
   WireControlResponse,
   WireControlMcpSetServersResponse,
-} from 'src/types/wire/control.js'
+} from '../types/wire/control.js'
 // @ts-expect-error
 import type { PermissionMode } from '@zy-ai/agent-sdk'
-import type { PermissionMode as InternalPermissionMode } from 'src/types/permissions.js'
+import type { PermissionMode as InternalPermissionMode } from '../types/permissions.js'
 import { cwd } from 'node:process'
-import { getCwd } from 'src/services/environment/cwd.js'
-import { isPolicyAllowed } from 'src/services/policy-limits/index.js'
-import type { CanUseToolFn } from 'src/hooks/useCanUseTool.js'
-import { hasPermissionsToUseTool } from 'src/services/permissions/permissions.js'
-import { safeParseJSON } from 'src/utils/json.js'
+import { getCwd } from '../services/environment/cwd.js'
+import { isPolicyAllowed } from '../services/policy-limits/index.js'
+import type { CanUseToolFn } from '../hooks/useCanUseTool.js'
+import { hasPermissionsToUseTool } from '../services/permissions/permissions.js'
+import { safeParseJSON } from '../services/infra/json.js'
 import {
   outputSchema as permissionToolOutputSchema,
   permissionPromptToolResultToPermissionDecision,
-} from 'src/services/permissions/permissionPromptToolResultSchema.js'
-import { createCombinedAbortSignal } from 'src/utils/abortController.js'
+} from '../services/permissions/permissionPromptToolResultSchema.js'
+import { createCombinedAbortSignal } from '../utils/abortController.js'
 import {
   processSessionStartHooks,
   processSetupHooks,
   takeInitialUserMessage,
-} from 'src/services/session-storage/sessionStart.js'
-import { DEFAULT_OUTPUT_STYLE_NAME, getAllOutputStyles } from 'src/constants/outputStyles.js'
-import { TICK_TAG } from 'src/constants/xml.js'
-import { getInitialSettings } from 'src/services/settings/settings.js'
-import { settingsChangeDetector } from 'src/services/settings/changeDetector.js'
-import { applySettingsChange } from 'src/services/settings/applySettingsChange.js'
+} from '../services/session-storage/sessionStart.js'
+import { DEFAULT_OUTPUT_STYLE_NAME, getAllOutputStyles } from '../constants/outputStyles.js'
+import { TICK_TAG } from '../constants/xml.js'
+import { getInitialSettings } from '../services/settings/settings.js'
+import { settingsChangeDetector } from '../services/settings/changeDetector.js'
+import { applySettingsChange } from '../services/settings/applySettingsChange.js'
 import {
   isAutoModeGateEnabled,
   getAutoModeUnavailableNotification,
   getAutoModeUnavailableReason,
-} from 'src/services/permissions/autoModePolicy.js'
-import { isBypassPermissionsModeDisabled } from 'src/services/permissions/bypassPermissionPolicy.js'
-import { transitionPermissionMode } from 'src/services/permissions/permissionModeTransitions.js'
-import { type PromptVariant } from 'src/services/prompt-suggestion/promptSuggestion.js'
-import { getAccountInformation } from 'src/services/auth/auth.js'
-import { getAPIProvider } from 'src/services/model/providers.js'
-import type { HookCallbackMatcher } from 'src/types/hooks/index.js'
-import { AwsAuthStatusManager } from 'src/services/api/awsAuthStatusManager.js'
-import type { HookEvent } from 'src/types/index.js'
+} from '../services/permissions/autoModePolicy.js'
+import { isBypassPermissionsModeDisabled } from '../services/permissions/bypassPermissionPolicy.js'
+import { transitionPermissionMode } from '../services/permissions/permissionModeTransitions.js'
+import { type PromptVariant } from '../services/prompt-suggestion/promptSuggestion.js'
+import { getAccountInformation } from '../services/auth/auth.js'
+import { getAPIProvider } from '../services/model/providers.js'
+import type { HookCallbackMatcher } from '../types/hooks/index.js'
+import { AwsAuthStatusManager } from '../services/api/awsAuthStatusManager.js'
+import type { HookEvent } from '../types/index.js'
 import {
   registerHookCallbacks,
   setInitJsonSchema,
   getInitJsonSchema,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { createSyntheticOutputTool } from 'src/tools/SyntheticOutputTool/SyntheticOutputTool.js'
-import { parseSessionIdentifier } from 'src/services/session-storage/sessionUrl.js'
+} from '../bootstrap/runtime/runtimeContext.js'
+import { createSyntheticOutputTool } from '../tools/SyntheticOutputTool/SyntheticOutputTool.js'
+import { parseSessionIdentifier } from '../services/session-storage/sessionUrl.js'
+import { resetSessionFilePointer } from '../services/session-storage/transcript.js'
+import { findUnresolvedToolUse } from '../services/session-storage/logLoading.js'
 import {
-  resetSessionFilePointer,
-  findUnresolvedToolUse,
   saveAgentSetting,
   saveMode,
   restoreSessionMetadata,
-} from 'src/services/sessionStorage.js'
+} from '../services/session-storage/sessionMetadata.js'
 import {
   connectToServer,
   clearServerCache,
   fetchToolsForClient,
   areMcpConfigsEqual,
-} from 'src/services/mcp/client.js'
-import { filterMcpServersByPolicy } from 'src/services/mcp/configResolution.js'
-import { toSDKRateLimitInfo } from 'src/services/messages/mappers.js'
-import { createModelSwitchBreadcrumbs } from 'src/services/messages/constructors.js'
-import { LOCAL_COMMAND_STDOUT_TAG } from 'src/constants/xml.js'
-import { statusListeners, type ZyAILimits } from 'src/services/zyAiLimits.js'
+} from '../services/mcp/client.js'
+import { filterMcpServersByPolicy } from '../services/mcp/configResolution.js'
+import { toSDKRateLimitInfo } from '../services/messages/mappers.js'
+import { createModelSwitchBreadcrumbs } from '../services/messages/constructors.js'
+import { LOCAL_COMMAND_STDOUT_TAG } from '../constants/xml.js'
+import { statusListeners, type ZyAILimits } from '../services/zyAiLimits.js'
 import {
   getDefaultMainLoopModel,
   modelDisplayString,
   parseUserSpecifiedModel,
-} from 'src/services/model/model.js'
-import { getModelOptions } from 'src/services/model/modelOptions.js'
-import { getModelEffortLevels } from 'src/services/effort/effort.js'
-import { modelSupportsAdaptiveThinking } from 'src/services/messages/thinking.js'
+} from '../services/model/model.js'
+import { getModelOptions } from '../services/model/modelOptions.js'
+import { getModelEffortLevels } from '../services/effort/effort.js'
+import { modelSupportsAdaptiveThinking } from '../services/messages/thinking.js'
 import { isAutoModeModelEligible } from '../services/permissions/autoModeQualification.js'
 import { getClassifierModel } from '../services/permissions/classifierTranscript.js'
-import { ensureModelStringsInitialized } from 'src/services/model/modelStrings.js'
-import { getSessionId, switchSession } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setMainLoopModelOverride } from 'src/bootstrap/runtime/runtimeContext.js'
+import { ensureModelStringsInitialized } from '../services/model/modelStrings.js'
+import { getSessionId, switchSession } from '../bootstrap/runtime/runtimeContext.js'
+import { isModelAllowed } from '../services/model/modelAllowlist.js'
 import {
   setMainThreadAgentType,
   getMainThreadAgentType,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { isSessionPersistenceDisabled } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getAllowedChannels, setAllowedChannels } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { ChannelEntry } from 'src/bootstrap/runtime/runtimeContext.js'
-import { WORKLOAD_CRON } from 'src/services/swarm/workloadContext.js'
+} from '../bootstrap/runtime/runtimeContext.js'
+import { isSessionPersistenceDisabled } from '../bootstrap/runtime/runtimeContext.js'
+import { getAllowedChannels, setAllowedChannels } from '../bootstrap/runtime/runtimeContext.js'
+import type { ChannelEntry } from '../bootstrap/runtime/runtimeContext.js'
+import { WORKLOAD_CRON } from '../services/swarm/workloadContext.js'
 import type { UUID } from 'node:crypto'
 import { randomUUID } from 'node:crypto'
 import type { UserContentBlock } from '../types/llm.js'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { AppState } from '../state/AppStateStore.js'
 import {
   fileHistoryRewind,
   fileHistoryCanRestore,
   fileHistoryEnabled,
   fileHistoryGetDiffStats,
-} from 'src/services/file-persistence/fileHistory.js'
+} from '../services/file-persistence/fileHistory.js'
 import {
   restoreAgentFromSession,
   restoreSessionStateFromLog,
-} from 'src/services/session-storage/sessionRestore.js'
-import { SandboxManager } from 'src/services/sandbox/sandboxAdapter.js'
+} from '../services/session-storage/sessionRestore.js'
+import { SandboxManager } from '../services/sandbox/sandboxAdapter.js'
 import {
   headlessProfilerStartTurn,
   headlessProfilerCheckpoint,
   headlessProfilerMemorySample,
   logHeadlessProfilerTurn,
-} from 'src/services/analytics/headlessProfiler.js'
-import { asSessionId } from 'src/types/ids.js'
+} from '../services/analytics/headlessProfiler.js'
+import { asSessionId } from '../types/ids.js'
 import { jsonStringify } from '../services/infra/slowOperations.js'
 import { skillChangeDetector } from '../services/skill-runtime/skillChangeDetector.js'
 import { getCommands, clearCommandsCache } from '../commands/index.js'
@@ -324,6 +325,7 @@ export async function runHeadless(
     systemPrompt: string | undefined
     appendSystemPrompt: string | undefined
     userSpecifiedModel: string | undefined
+    effortOverride?: boolean
     fallbackModel: string | undefined
     replayUserMessages: boolean | undefined
     includePartialMessages: boolean | undefined
@@ -498,6 +500,13 @@ export async function runHeadless(
     forkSession: options.forkSession,
     outputFormat: options.outputFormat,
     sessionStartHooksPromise: options.sessionStartHooksPromise,
+    modelOverride: options.userSpecifiedModel,
+    effort: appState.effortValue,
+    effortOverride: options.effortOverride,
+    getRestoredAgentModel:
+      !options.agent && !getMainThreadAgentType()
+        ? (agentType) => agents.find((agent) => agent.agentType === agentType)?.model
+        : undefined,
   })
 
   // SessionStart hook 可发送 initialUserMessage，作为 headless orchestrator 会话的首个用户 turn。
@@ -1125,18 +1134,6 @@ function runHeadlessStreaming(
   }
   run = () => runTurnLoop(turnLoopDeps)
 
-  // 注册 UDS 收件箱回调，使 headless 模式通过 UDS socket 收到消息时启动查询循环。
-  if (feature('UDS_INBOX')) {
-    /* eslint-disable @typescript-eslint/no-require-imports */
-    const { setOnEnqueue } = require('../services/bridge/udsMessaging.js')
-    /* eslint-enable @typescript-eslint/no-require-imports */
-    setOnEnqueue(() => {
-      if (!loopState.inputClosed) {
-        void run()
-      }
-    })
-  }
-
   // Cron 调度器：在 SDK/-p 模式下执行 scheduled_tasks.json 中的任务。
   // 行为与 REPL 的 useScheduledTasks hook 对齐。触发的提示词入队后会直接启动 run()；
   // 与 REPL 不同，此处没有在空闲入队时负责消费队列的订阅者。run() 的互斥机制保证
@@ -1370,7 +1367,7 @@ export async function handleInitializeRequest(
     [key: string]: unknown
   },
   agents: AgentDefinition[],
-  _getAppState: () => AppState,
+  setAppState: (f: (prev: AppState) => AppState) => void,
 ): Promise<void> {
   if (initialized) {
     output.enqueue({
@@ -1427,8 +1424,10 @@ export async function handleInitializeRequest(
         mainThreadAgent.model &&
         mainThreadAgent.model !== 'inherit'
       ) {
-        const agentModel = parseUserSpecifiedModel(mainThreadAgent.model)
-        setMainLoopModelOverride(agentModel)
+        const agentModel = mainThreadAgent.model
+        if (isModelAllowed(parseUserSpecifiedModel(agentModel))) {
+          setAppState((prev) => selectSessionModel(prev, agentModel))
+        }
       }
 
       // SDK 定义的 agents 通过 init 到达，因此 main.tsx 查找时无法看到。
@@ -1876,6 +1875,10 @@ async function loadInitialMessages(
     forkSession: boolean | undefined
     outputFormat: string | undefined
     sessionStartHooksPromise?: ReturnType<typeof processSessionStartHooks>
+    modelOverride?: string
+    effort?: AppState['effortValue']
+    effortOverride?: boolean
+    getRestoredAgentModel?: (agentType: string | undefined) => AgentDefinition['model']
   },
 ): Promise<LoadInitialMessagesResult> {
   const persistSession = !isSessionPersistenceDisabled()
@@ -1925,6 +1928,13 @@ async function loadInitialMessages(
           }
         }
         restoreSessionStateFromLog(result, setAppState)
+        const modelState = initializeSessionModel(options.effort, {
+          transcriptPath: result.fullPath,
+          modelOverride: options.modelOverride,
+          effortOverride: options.effortOverride,
+          agentModel: options.getRestoredAgentModel?.(result.agentSetting),
+        })
+        setAppState((prev) => ({ ...prev, ...modelState }))
 
         // 恢复会话元数据，以便退出时由 reAppendSessionMetadata 重新追加。
         restoreSessionMetadata(
@@ -2034,6 +2044,13 @@ async function loadInitialMessages(
         }
       }
       restoreSessionStateFromLog(result, setAppState)
+      const modelState = initializeSessionModel(options.effort, {
+        transcriptPath: result.fullPath,
+        modelOverride: options.modelOverride,
+        effortOverride: options.effortOverride,
+        agentModel: options.getRestoredAgentModel?.(result.agentSetting),
+      })
+      setAppState((prev) => ({ ...prev, ...modelState }))
 
       // 恢复会话元数据，以便退出时由 reAppendSessionMetadata 重新追加。
       restoreSessionMetadata(

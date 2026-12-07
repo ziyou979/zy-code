@@ -5,7 +5,7 @@ import type {
   PrimitiveSchemaDefinition,
 } from '@modelcontextprotocol/sdk/types.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import {
   ARROW_DOWN,
   ARROW_UP,

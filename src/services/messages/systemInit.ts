@@ -1,10 +1,9 @@
-import { feature } from 'bun:bundle'
 import { randomUUID } from 'node:crypto'
-import { getSdkBetas } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { DEFAULT_OUTPUT_STYLE_NAME } from 'src/constants/outputStyles.js'
-import { AGENT_TOOL_NAME, LEGACY_AGENT_TOOL_NAME } from 'src/tools/AgentTool/constants.js'
-import type { ApiKeySource, PermissionMode, WireMessage } from 'src/types/index.js'
+import { getSdkBetas } from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
+import { DEFAULT_OUTPUT_STYLE_NAME } from '../../constants/outputStyles.js'
+import { AGENT_TOOL_NAME, LEGACY_AGENT_TOOL_NAME } from '../../tools/AgentTool/constants.js'
+import type { ApiKeySource, PermissionMode, WireMessage } from '../../types/index.js'
 import { getApiKeyWithSource } from '../auth/auth.js'
 import { getCwd } from '../environment/cwd.js'
 import { getInitialSettings } from '../settings/settings.js'
@@ -71,13 +70,6 @@ export function buildSystemInitMessage(inputs: SystemInitInputs): WireMessage {
       source: plugin.source,
     })),
     uuid: randomUUID(),
-  }
-  // Hidden from public SDK types — ant-only UDS messaging socket path
-  if (feature('UDS_INBOX')) {
-    /* eslint-disable @typescript-eslint/no-require-imports */
-    ;(initMessage as unknown as Record<string, unknown>).messaging_socket_path =
-      require('../../services/bridge/udsMessaging.js').getUdsMessagingSocketPath()
-    /* eslint-enable @typescript-eslint/no-require-imports */
   }
   return initMessage
 }

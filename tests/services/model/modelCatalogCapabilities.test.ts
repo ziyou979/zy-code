@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   getModelThinkingSupport,
+  mergeAutomaticModelCatalogCapabilities,
   mergeModelCatalogCapabilities,
   removeThinkingEffortOverride,
   extractModelCatalogCapability,
@@ -141,4 +142,27 @@ test('明确不支持思考时不继承 preserve/adaptive，部分或未知覆�
     adaptive: true,
     effort: ['off', 'on'],
   })
+})
+
+test('自动目录合并时，平台泛化 on 不得覆盖公共目录的具体档位', () => {
+  const registry = extractRegistryModelCapability({
+    reasoning: true,
+    reasoning_options: [{ type: 'effort', values: ['none', 'low', 'medium', 'high'] }],
+  })
+  const genericProvider = extractModelCatalogCapability({
+    token_limits: { context_window: 128000, max_reasoning_token_length: 16384 },
+  })
+  const merged = mergeAutomaticModelCatalogCapabilities(registry, genericProvider)
+  expect(merged.capabilities.thinking?.effort).toEqual({
+    levels: ['off', 'light', 'balanced', 'thorough'],
+    map: { light: 'low', balanced: 'medium', thorough: 'high' },
+  })
+  expect(merged.tokens?.contextWindow).toBe(128000)
+
+  // 平台明确否定思考或明确提供自定义档位时仍以平台优先
+  expect(
+    mergeAutomaticModelCatalogCapabilities(registry, {
+      capabilities: { thinking: { effort: ['off'] } },
+    }).capabilities.thinking?.effort,
+  ).toEqual(['off'])
 })

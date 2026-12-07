@@ -14,14 +14,14 @@ import {
   type HeapSpaceInfo,
 } from 'node:v8'
 import type { HeapStats as BunHeapStats } from 'bun:jsc'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { logEvent } from '../analytics/index.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { toError } from '../../utils/errors.js'
-import { getDesktopPath } from '../../services/infra/file.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { logError } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { getDesktopPath } from '../infra/file.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 export type HeapDumpResult = {
   success: boolean
   heapPath?: string

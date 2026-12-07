@@ -1,18 +1,18 @@
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import { feature } from 'bun:bundle'
-import { toolMatchesName, type Tool, type Tools } from '../tools/tool.js'
-import type { ToolPermissionContext } from '../tools/tool.js'
+import { toolMatchesName, type Tool, type Tools } from './tool.js'
+import type { ToolPermissionContext } from './tool.js'
 import { isEnvTruthy, isInternalBuild } from '../services/infra/envUtils.js'
-import { toolRegistry } from '../tools/registry.js'
+import { toolRegistry } from './registry.js'
 export {
   loadExternalTools,
   hasExternalToolOverride,
   getLoadGeneration,
-} from '../tools/externalToolLoader.js'
+} from './externalToolLoader.js'
 import uniqBy from 'lodash-es/uniqBy.js'
 import { getDenyRuleForTool } from '../services/permissions/permissionRuleQueries.js'
-import { REPL_TOOL_NAME, REPL_ONLY_TOOLS, isReplModeEnabled } from '../tools/REPLTool/constants.js'
-import { SYNTHETIC_OUTPUT_TOOL_NAME } from '../tools/SyntheticOutputTool/SyntheticOutputTool.js'
+import { REPL_TOOL_NAME, REPL_ONLY_TOOLS, isReplModeEnabled } from './REPLTool/constants.js'
+import { SYNTHETIC_OUTPUT_TOOL_NAME } from './SyntheticOutputTool/SyntheticOutputTool.js'
 export { REPL_ONLY_TOOLS }
 export {
   ALL_AGENT_DISALLOWED_TOOLS,
@@ -22,11 +22,11 @@ export {
 } from '../constants/tools.js'
 
 // ─── Value imports: getTools() 简单模式直接引用的工具 ───────────────
-import { AgentTool } from '../tools/AgentTool/AgentTool.js'
-import { BashTool } from '../tools/BashTool/BashTool.js'
-import { FileReadTool } from '../tools/FileReadTool/FileReadTool.js'
-import { FileEditTool } from '../tools/FileEditTool/FileEditTool.js'
-import { TaskStopTool } from '../tools/TaskStopTool/TaskStopTool.js'
+import { AgentTool } from './AgentTool/AgentTool.js'
+import { BashTool } from './BashTool/BashTool.js'
+import { FileReadTool } from './FileReadTool/FileReadTool.js'
+import { FileEditTool } from './FileEditTool/FileEditTool.js'
+import { TaskStopTool } from './TaskStopTool/TaskStopTool.js'
 
 // ─── Side-effect imports: 触发模块加载 → 自注册到 toolRegistry ──────
 import './SkillTool/SkillTool.js'
@@ -58,56 +58,50 @@ import './testing/TestingPermissionTool.js'
 
 // ─── DCE 条件加载: 仅触发模块加载（自注册），不提取值 ─────────────
 /* eslint-disable custom-rules/no-process-env-top-level, @typescript-eslint/no-require-imports */
-const REPLTool = isInternalBuild() ? require('../tools/REPLTool/REPLTool.js').REPLTool : null
+const REPLTool = isInternalBuild() ? require('./REPLTool/REPLTool.js').REPLTool : null
 if (isInternalBuild()) {
-  require('../tools/SuggestBackgroundPRTool/SuggestBackgroundPRTool.js')
-  require('../tools/ConfigTool/ConfigTool.js')
-  require('../tools/TungstenTool/TungstenTool.js')
+  require('./SuggestBackgroundPRTool/SuggestBackgroundPRTool.js')
+  require('./ConfigTool/ConfigTool.js')
+  require('./TungstenTool/TungstenTool.js')
 }
 if (feature('PROACTIVE') || feature('KAIROS')) {
-  require('../tools/SleepTool/SleepTool.js')
+  require('./SleepTool/SleepTool.js')
 }
 if (feature('AGENT_TRIGGERS')) {
-  require('../tools/ScheduleCronTool/cronCreateTool.js')
-  require('../tools/ScheduleCronTool/cronDeleteTool.js')
-  require('../tools/ScheduleCronTool/cronListTool.js')
-  require('../tools/ScheduleWakeupTool/ScheduleWakeupTool.js')
+  require('./ScheduleCronTool/cronCreateTool.js')
+  require('./ScheduleCronTool/cronDeleteTool.js')
+  require('./ScheduleCronTool/cronListTool.js')
+  require('./ScheduleWakeupTool/ScheduleWakeupTool.js')
 }
 if (feature('MONITOR_TOOL')) {
-  require('../tools/MonitorTool/MonitorTool.js')
+  require('./MonitorTool/MonitorTool.js')
 }
 if (feature('KAIROS')) {
-  require('../tools/SendUserFileTool/SendUserFileTool.js')
+  require('./SendUserFileTool/SendUserFileTool.js')
 }
 if (feature('KAIROS') || feature('KAIROS_PUSH_NOTIFICATION')) {
-  require('../tools/PushNotificationTool/PushNotificationTool.js')
-}
-if (feature('KAIROS_GITHUB_WEBHOOKS')) {
-  require('../tools/SubscribePRTool/SubscribePRTool.js')
+  require('./PushNotificationTool/PushNotificationTool.js')
 }
 if (feature('OVERFLOW_TEST_TOOL')) {
-  require('../tools/OverflowTestTool/OverflowTestTool.js')
+  require('./OverflowTestTool/OverflowTestTool.js')
 }
 if (feature('CONTEXT_COLLAPSE')) {
-  require('../tools/CtxInspectTool/CtxInspectTool.js')
-}
-if (feature('UDS_INBOX')) {
-  require('../tools/ListPeersTool/ListPeersTool.js')
+  require('./CtxInspectTool/CtxInspectTool.js')
 }
 if (feature('WORKFLOW_SCRIPTS')) {
-  require('../tools/WorkflowTool/bundled/index.js').initBundledWorkflows()
-  require('../tools/WorkflowTool/WorkflowTool.js')
+  require('./WorkflowTool/bundled/index.js').initBundledWorkflows()
+  require('./WorkflowTool/WorkflowTool.js')
 }
 if (process.env.ZY_CODE_VERIFY_PLAN === 'true') {
-  require('../tools/VerifyPlanExecutionTool/VerifyPlanExecutionTool.js')
+  require('./VerifyPlanExecutionTool/VerifyPlanExecutionTool.js')
 }
 const coordinatorModeModule = feature('COORDINATOR_MODE')
   ? (require('../coordinator/coordinatorMode.js') as typeof import('../coordinator/coordinatorMode.js'))
   : null
 // 延迟 require 以打破循环依赖
 const getSendMessageTool = () =>
-  require('../tools/SendMessageTool/SendMessageTool.js')
-    .SendMessageTool as typeof import('../tools/SendMessageTool/SendMessageTool.js').SendMessageTool
+  require('./SendMessageTool/SendMessageTool.js')
+    .SendMessageTool as typeof import('./SendMessageTool/SendMessageTool.js').SendMessageTool
 // TeamCreateTool/TeamDeleteTool 通过 side-effect import 触发 → 自注册带条件
 /* eslint-enable custom-rules/no-process-env-top-level, @typescript-eslint/no-require-imports */
 

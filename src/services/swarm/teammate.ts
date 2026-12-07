@@ -23,7 +23,7 @@ export {
 } from './teammateContext.js'
 
 import type { AppState } from '../../state/AppStateStore.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { getTeammateContext } from './teammateContext.js'
 
 export function getParentSessionId(): string | undefined {

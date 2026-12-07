@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import { satisfies } from 'src/utils/semver.js'
+import { satisfies } from '../utils/semver.js'
 import { isRunningWithBun } from '../services/environment/bundledMode.js'
 import { getPlatform } from '../services/shell/platform.js'
 import type { KeybindingBlock } from './types.js'

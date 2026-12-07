@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 
 /**
  * Get the Magic Docs update prompt template

@@ -2,8 +2,8 @@ import { feature } from 'bun:bundle'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { sanitizeToolNameForAnalytics } from 'src/services/analytics/metadata.js'
+} from '../../services/analytics/index.js'
+import { sanitizeToolNameForAnalytics } from '../../services/analytics/metadata.js'
 import type { ToolUseConfirm } from '../../components/permissions/PermissionRequest.js'
 import type { ToolPermissionContext, Tool as ToolType, ToolUseContext } from '../../tools/tool.js'
 import { awaitClassifierAutoApproval } from '../../tools/BashTool/bashPermissions.js'
@@ -18,21 +18,21 @@ import type {
 } from '../../types/permissions.js'
 import { setClassifierApproval } from '../../services/permissions/classifierApprovals.js'
 import { logForDebugging } from '../../services/infra/debug.js'
-import { executePermissionRequestHooks } from '../../services/hooks.js'
+import { executePermissionRequestHooks } from '../../services/hooks/executors/tool.js'
 import {
   REJECT_MESSAGE,
   REJECT_MESSAGE_WITH_REASON_PREFIX,
   SUBAGENT_REJECT_MESSAGE,
   SUBAGENT_REJECT_MESSAGE_WITH_REASON_PREFIX,
-} from '../../services/messages/./constants.js'
-import { withMemoryCorrectionHint } from '../../services/messages/./predicates.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+} from '../../services/messages/constants.js'
+import { withMemoryCorrectionHint } from '../../services/messages/predicates.js'
+import type { PermissionDecision } from '../../types/permissions.js'
 import {
   applyPermissionUpdates,
   persistPermissionUpdates,
   supportsPersistence,
 } from '../../services/permissions/permissionUpdate.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionUpdate } from '../../types/permissions.js'
 import { logPermissionDecision, type PermissionDecisionArgs } from './permissionLogging.js'
 
 type PermissionApprovalSource =

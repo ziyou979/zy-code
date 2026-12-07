@@ -1,4 +1,4 @@
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 
 export function hasEmbeddedSearchTools(): boolean {
   if (!isEnvTruthy(process.env.EMBEDDED_SEARCH_TOOLS)) {

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { isAPIError } from '../types/llm.js'
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsNonInteractiveSession } from '../bootstrap/runtime/runtimeContext.js'
 import { verifyApiKey } from '../services/api/apiHelpers.js'
 import {
   getApiKeyFromApiKeyHelper,

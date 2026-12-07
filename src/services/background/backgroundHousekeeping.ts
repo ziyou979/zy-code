@@ -8,20 +8,20 @@ const extractMemoriesModule = feature('EXTRACT_MEMORIES')
   ? (require('../extract-memories/extractMemories.js') as typeof import('../extract-memories/extractMemories.js'))
   : null
 const registerProtocolModule = feature('LODESTONE')
-  ? (require('src/services/deep-link/registerProtocol.js') as typeof import('src/services/deep-link/registerProtocol.js'))
+  ? (require('../deep-link/registerProtocol.js') as typeof import('../deep-link/registerProtocol.js'))
   : null
 
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-import { cleanupOldVersions } from 'src/services/native-installer/index.js'
-import { getIsInteractive } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getLastInteractionTime } from 'src/bootstrap/runtime/runtimeContext.js'
+import { cleanupOldVersions } from '../native-installer/index.js'
+import { getIsInteractive } from '../../bootstrap/runtime/runtimeContext.js'
+import { getLastInteractionTime } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   cleanupNpmCacheForAnthropicPackages,
   cleanupOldMessageFilesInBackground,
   cleanupOldVersionsThrottled,
 } from '../cleanup/cleanup.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { autoUpdateMarketplacesAndPluginsInBackground } from '../plugins/pluginAutoupdate.js'
 
 // 24 hours in milliseconds

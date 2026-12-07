@@ -1,6 +1,6 @@
 // client 领域的运行时状态访问器。
 
-import type { AgentColorName } from 'src/tools/AgentTool/agentColorManager.js'
+import type { AgentColorName } from '../../tools/AgentTool/agentColorManager.js'
 import { STATE } from './core.js'
 
 export function getIsNonInteractiveSession(): boolean {

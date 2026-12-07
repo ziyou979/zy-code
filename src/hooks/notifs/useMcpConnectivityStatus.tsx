@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
+import { useNotifications } from '../../context/notifications.js'
 import { tSync } from '../../i18n/index.js'
 import { Text } from '../../ink/index.js'
 import type { MCPServerConnection } from '../../services/mcp/types.js'

@@ -12,15 +12,15 @@
  * 设置 ZY_CODE_PROFILE_STARTUP=1 可获取详细日志输出。
  */
 
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsNonInteractiveSession } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from '../analytics/index.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+} from './index.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { getPerformance } from '../telemetry/profilerBase.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 // 详细分析模式 - 与 startupProfiler 同一环境变量
 // eslint-disable-next-line custom-rules/no-process-env-top-level
 const DETAILED_PROFILING = isEnvTruthy(process.env.ZY_CODE_PROFILE_STARTUP)

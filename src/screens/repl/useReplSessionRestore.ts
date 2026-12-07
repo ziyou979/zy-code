@@ -10,15 +10,17 @@ import type { UUID } from 'node:crypto'
 import { dirname } from 'node:path'
 import type React from 'react'
 import { useCallback, useEffect } from 'react'
-import { setCostStateForRestore } from 'src/bootstrap/runtime/runtimeContext.js'
-import { switchSession } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOriginalCwd, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { setCostStateForRestore } from '../../bootstrap/runtime/runtimeContext.js'
+import { switchSession } from '../../bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   getRestorableSessionCosts,
   resetCostState,
   saveCurrentSessionCosts,
 } from '../../services/cost/costTracker.js'
 import { useMainLoopModel } from '../../hooks/useMainLoopModel.js'
+import { initializeSessionModel } from '../../services/model/sessionModel.js'
+import { resolveInitialEffortSetting } from '../../services/effort/effort.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
@@ -26,6 +28,10 @@ import {
 import {
   clearSessionMetadata,
   restoreSessionMetadata,
+  cacheSessionTitle,
+  getCurrentSessionTitle,
+  saveAiGeneratedTitle,
+  saveWorktreeState,
 } from '../../services/session-storage/sessionMetadata.js'
 import {
   adoptResumedSessionFile,
@@ -41,8 +47,9 @@ import type { Message as MessageType } from '../../types/message.js'
 import { updateSessionName } from '../../services/session/concurrentSessions.js'
 import { deserializeMessages } from '../../services/session-storage/conversationRecovery.js'
 import { copyFileHistoryForResume } from '../../services/file-persistence/fileHistory.js'
-import { executeSessionEndHooks, getSessionEndHookTimeoutMs } from '../../services/hooks.js'
-import { createSystemMessage } from '../../services/messages/./constructors.js'
+import { executeSessionEndHooks } from '../../services/hooks/executors/lifecycle.js'
+import { getSessionEndHookTimeoutMs } from '../../services/hooks/config.js'
+import { createSystemMessage } from '../../services/messages/constructors.js'
 import { copyPlanForFork, copyPlanForResume } from '../../services/plans/plans.js'
 import {
   computeStandaloneAgentContext,
@@ -52,12 +59,6 @@ import {
   restoreWorktreeForResume,
 } from '../../services/session-storage/sessionRestore.js'
 import { processSessionStartHooks } from '../../services/session-storage/sessionStart.js'
-import {
-  cacheSessionTitle,
-  getCurrentSessionTitle,
-  saveAiGeneratedTitle,
-  saveWorktreeState,
-} from '../../services/sessionStorage.js'
 import { generateSessionTitle } from '../../services/session-storage/sessionTitle.js'
 import { reconstructContentReplacementState } from '../../services/mcp/toolResultStorage.js'
 import { getCurrentWorktreeSession } from '../../services/worktree/worktree.js'
@@ -194,6 +195,12 @@ export function useReplSessionRestore({
 
         clearSessionMetadata()
         restoreSessionMetadata(log)
+        const modelState = initializeSessionModel(resolveInitialEffortSetting(), {
+          transcriptPath: log.fullPath,
+          useStartupDefaults: true,
+          agentModel: restoredAgent?.model,
+        })
+        setAppState((prev) => ({ ...prev, ...modelState }))
         if (getCurrentSessionTitle(getSessionId())) {
           replStore.mutable.titleGenerationAttempted = true
         } else {
@@ -226,7 +233,7 @@ export function useReplSessionRestore({
 
         if (feature('COORDINATOR_MODE')) {
           /* eslint-disable @typescript-eslint/no-require-imports */
-          const { saveMode } = require('../../services/sessionStorage.js')
+          const { saveMode } = require('../../services/session-storage/sessionMetadata.js')
           const { isCoordinatorMode } =
             require('../../coordinator/coordinatorMode.js') as typeof import('../../coordinator/coordinatorMode.js')
           /* eslint-enable @typescript-eslint/no-require-imports */

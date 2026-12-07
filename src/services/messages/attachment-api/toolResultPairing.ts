@@ -1,8 +1,8 @@
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { getStrictToolResultPairing } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../analytics/index.js'
+import { getStrictToolResultPairing } from '../../../bootstrap/runtime/runtimeContext.js'
 import { getNoContentMessage } from '../../../constants/messages.js'
 import { checkStatsigFeatureGate_CACHED_MAY_BE_STALE } from '../../analytics/growthbook.js'
 import type {
@@ -12,7 +12,7 @@ import type {
   UserContentBlock,
 } from '../../../types/llm.js'
 import type { AssistantMessage, UserMessage } from '../../../types/message.js'
-import { logError } from '../../../services/infra/log.js'
+import { logError } from '../../infra/log.js'
 import { smooshSystemReminderSiblings } from '../apiNormalize.js'
 import { SYNTHETIC_TOOL_RESULT_PLACEHOLDER } from '../constants.js'
 import { createUserMessage } from '../constructors.js'

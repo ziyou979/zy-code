@@ -23,7 +23,7 @@ import {
   findInProcessTeammateTaskId,
   handlePlanApprovalResponse,
 } from '../services/swarm/inProcessTeammateHelpers.js'
-import { createAssistantMessage } from '../services/messages/./constructors.js'
+import { createAssistantMessage } from '../services/messages/constructors.js'
 import {
   permissionModeFromString,
   toExternalPermissionMode,

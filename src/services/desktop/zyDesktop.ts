@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { type McpServerConfig, McpStdioServerConfigSchema } from '../mcp/types.js'
 import { getErrnoCode } from '../../utils/errors.js'
-import { safeParseJSON } from '../../utils/json.js'
-import { logError } from '../../services/infra/log.js'
+import { safeParseJSON } from '../infra/json.js'
+import { logError } from '../infra/log.js'
 import { getPlatform, SUPPORTED_PLATFORMS } from '../shell/platform.js'
 
 export async function getZyDesktopConfigPath(): Promise<string> {

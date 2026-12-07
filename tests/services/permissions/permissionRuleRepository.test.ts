@@ -10,7 +10,7 @@
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test, mock } from 'bun:test'
 import type { ToolPermissionContext } from '../../../src/tools/tool.js'
-import type { PermissionRule } from 'src/types/permissions.js'
+import type { PermissionRule } from '../../../src/types/permissions.js'
 // Bun 的 mock.module factory 内不能 import 被 mock 的目标模块（返回空对象，
 // 透传失效甚至卡死加载链），真实导出必须在 factory 外顶层加载。
 import * as permissionsLoaderActual from '../../../src/services/permissions/permissionsLoader.js'

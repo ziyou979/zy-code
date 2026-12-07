@@ -1,43 +1,43 @@
 import { feature } from 'bun:bundle'
 import { dirname } from 'node:path'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { getProjectRoot } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getProjectRoot } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   builtInCommandNames,
   findCommand,
   getCommands,
   type PromptCommand,
-} from 'src/commands/index.js'
-import { buildPluginCommandTelemetryFields } from 'src/services/telemetry/pluginTelemetry.js'
+} from '../../commands/index.js'
+import { buildPluginCommandTelemetryFields } from '../../services/telemetry/pluginTelemetry.js'
 import type {
   Tool,
   ToolCallProgress,
   ToolResult,
   ToolUseContext,
   ValidationResult,
-} from 'src/tools/tool.js'
-import { buildTool, type ToolDef } from 'src/tools/tool.js'
-import type { Command } from 'src/commands/types.js'
+} from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
+import type { Command } from '../../commands/types.js'
 import type {
   AssistantMessage,
   AttachmentMessage,
   Message,
   SystemMessage,
   UserMessage,
-} from 'src/types/message.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
-import { getRuleByContentsForTool } from 'src/services/permissions/permissionRuleQueries.js'
+} from '../../types/message.js'
+import { logForDebugging } from '../../services/infra/debug.js'
+import type { PermissionDecision } from '../../types/permissions.js'
+import { getRuleByContentsForTool } from '../../services/permissions/permissionRuleQueries.js'
 import {
   isOfficialMarketplaceName,
   parsePluginIdentifier,
-} from 'src/services/plugins/pluginIdentifier.js'
+} from '../../services/plugins/pluginIdentifier.js'
 import { z } from 'zod/v4'
 import {
   addInvokedSkill,
   clearInvokedSkillsForAgent,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { COMMAND_MESSAGE_TAG } from '../../constants/xml.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
 import {
@@ -46,7 +46,7 @@ import {
   logEvent,
 } from '../../services/analytics/index.js'
 import type { ModelAlias } from '../../services/model/aliases.js'
-import { resolveSkillModelOverride } from '../../services/model/model.js'
+import { resolveSkillModelOptions } from '../../services/model/model.js'
 import { recordSkillUsage } from '../../services/suggestions/skillUsageTracking.js'
 import type { ToolResultBlock } from '../../types/llm.js'
 import { getAgentContext } from '../../services/agent/agentContext.js'
@@ -55,8 +55,8 @@ import { errorMessage } from '../../utils/errors.js'
 import { extractResultText, prepareForkedCommandContext } from '../../services/agent/forkedAgent.js'
 import { parseFrontmatter } from '../../services/markdown/frontmatterParser.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { createUserMessage } from '../../services/messages/./constructors.js'
-import { normalizeMessages } from '../../services/messages/./normalize.js'
+import { createUserMessage } from '../../services/messages/constructors.js'
+import { normalizeMessages } from '../../services/messages/normalize.js'
 import { createAgentId } from '../../utils/uuid.js'
 import { runAgent } from '../AgentTool/runAgent.js'
 import { getToolUseIDFromParentMessage, tagMessagesWithToolUseID } from '../utils.js'
@@ -573,7 +573,7 @@ export const SkillTool: Tool<InputSchema, Output, Progress> = buildTool({
 
     // Process the skill with optional args
     const { processPromptSlashCommand } = await import(
-      'src/services/process-user-input/ProcessSlashCommand.js'
+      '../../services/process-user-input/ProcessSlashCommand.js'
     )
     const processedCommand = await processPromptSlashCommand(
       commandName,
@@ -735,14 +735,12 @@ export const SkillTool: Tool<InputSchema, Output, Progress> = buildTool({
           }
         }
 
-        // Carry [1m] suffix over — otherwise a skill with `model: opus` on an
-        // opus[1m] session drops the effective window to 200K and trips autocompact.
         if (model) {
           modifiedContext = {
             ...modifiedContext,
             options: {
               ...modifiedContext.options,
-              mainLoopModel: resolveSkillModelOverride(model, ctx.options.mainLoopModel),
+              ...resolveSkillModelOptions(model),
             },
           }
         }

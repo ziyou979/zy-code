@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from 'src/services/analytics/index.js'
-import { logEvent } from 'src/services/analytics/index.js'
+import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from './index.js'
+import { logEvent } from './index.js'
 /**
  * 为文件路径创建截断的 SHA256 哈希 (16 字符)
  * 用于文件操作的隐私保护分析

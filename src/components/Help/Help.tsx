@@ -1,6 +1,6 @@
-import { useExitOnCtrlCDWithKeybindings } from 'src/hooks/useExitOnCtrlCDWithKeybindings.js'
-import { tSync } from 'src/i18n/index.js'
-import { useShortcutDisplay } from 'src/keybindings/useShortcutDisplay.js'
+import { useExitOnCtrlCDWithKeybindings } from '../../hooks/useExitOnCtrlCDWithKeybindings.js'
+import { tSync } from '../../i18n/index.js'
+import { useShortcutDisplay } from '../../keybindings/useShortcutDisplay.js'
 import {
   builtInCommandNames,
   type Command,

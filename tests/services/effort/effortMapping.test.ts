@@ -17,6 +17,8 @@ describe('effortMapping', () => {
       '[]',
       '["off","off"]',
       '["balanced"]',
+      '{"levels":["on","light"],"map":{"light":"low"}}',
+      '{"levels":["off","on","balanced"],"map":{"balanced":"medium"}}',
       '{"levels":["light"],"map":{"light":""}}',
       '{"levels":["on"],"map":{"unknown":"high"}}',
     ]) {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useExitOnCtrlCDWithKeybindings } from 'src/hooks/useExitOnCtrlCDWithKeybindings.js'
+import { useExitOnCtrlCDWithKeybindings } from '../hooks/useExitOnCtrlCDWithKeybindings.js'
 import { tSync } from '../i18n/index.js'
 import { Box, Text } from '../ink/index.js'
 import { useKeybinding } from '../keybindings/useKeybinding.js'

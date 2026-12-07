@@ -121,13 +121,4 @@ export function handleAutoModeTransition(fromMode: string, toMode: string): void
   }
 }
 
-// LSP 插件推荐会话追踪
-export function hasShownLspRecommendationThisSession(): boolean {
-  return STATE.lspRecommendationShownThisSession
-}
-
-export function setLspRecommendationShownThisSession(value: boolean): void {
-  STATE.lspRecommendationShownThisSession = value
-}
-
 // SDK 初始化事件状态

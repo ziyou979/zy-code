@@ -320,7 +320,7 @@ gcloud auth application-default set-quota-project YOUR_PROJECT_ID
       "thinking": {
         "preserve": "always",
         "effort": {
-          "levels": ["on", "light", "balanced", "thorough"],
+          "levels": ["light", "balanced", "thorough"],
           "map": { "light": "low", "balanced": "medium", "thorough": "high" }
         }
       },
@@ -571,7 +571,7 @@ onboarding 完成后只写：
 
 ## 思考强度映射与自动审批资格
 
-官方模型目录或公共目录明确提供强度枚举时，ZYCode 自动转换为内部档位；只声明支持思考时保留 `on`（平台默认强度），不猜测深度档位。`/model` 的能力编辑页提供「思考强度映射」，可输入档位数组或 `{ levels, map }` JSON，保存为当前连接的能力覆盖。具体强度必须提供非空映射，重复档位、未知档位和无效映射不会静默保存。
+官方模型目录或公共目录明确提供强度枚举时，ZYCode 自动转换为内部档位；仅声明支持思考而未提供强度枚举时保留 `on`（平台默认强度），不猜测深度档位，且不会将 `on` 与具体强度档位同时放入 `levels`（两者互斥；历史配置若误写，加载与持久化时会自动从 `levels` 中剥离 `on` 并保留 `map.on` 用于旧设置迁移）。`/model` 的能力编辑页提供「思考强度映射」，可输入档位数组或 `{ levels, map }` JSON，保存为当前连接的能力覆盖。具体强度必须提供非空映射，重复档位、未知档位、`on` 与具体档位混用及无效映射都会被拒绝，不会静默保存。
 
 | 内部档位 | 目录明确声明后采用的 API 值 | 语义 |
 |---|---|---|

@@ -1,6 +1,6 @@
 import { type ToolUseContext, type ToolPermissionContext } from '../../../tools/tool.js'
 import { getViewedTeammateTask } from '../../../state/selectors.js'
-import type { Message } from 'src/types/message.js'
+import type { Message } from '../../../types/message.js'
 import { getContextWindowForModel } from '../../context/modelContext.js'
 import { matchingRuleForInput } from '../../permissions/filesystem.js'
 import {
@@ -9,14 +9,11 @@ import {
   getCurrentTurnTokenBudget,
   getTurnOutputTokens,
 } from '../../../bootstrap/runtime/runtimeContext.js'
-import { logForDebugging } from '../../../services/infra/debug.js'
-import { isHumanTurn } from '../../../services/messages/messagePredicates.js'
-import { isEnvTruthy, getZyConfigHomeDir } from '../../../services/infra/envUtils.js'
+import { logForDebugging } from '../../infra/debug.js'
+import { isHumanTurn } from '../../messages/messagePredicates.js'
+import { isEnvTruthy, getZyConfigHomeDir } from '../../infra/envUtils.js'
 import { feature } from 'bun:bundle'
-import {
-  tokenCountFromLastAPIResponse,
-  tokenCountWithEstimation,
-} from '../../../services/api/tokens.js'
+import { tokenCountFromLastAPIResponse, tokenCountWithEstimation } from '../../api/tokens.js'
 import { getEffectiveContextWindowSize, isAutoCompactEnabled } from '../../compact/autoCompact.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../analytics/growthbook.js'
 import { isAgentSwarmsEnabled } from '../../swarm/agentSwarmsEnabled.js'
@@ -24,21 +21,13 @@ import {
   isShutdownApproved,
   isStructuredProtocolMessage,
   isIdleNotification,
-} from '../../../services/swarm/teammateMailboxMessages.js'
-import {
-  readUnreadMessages,
-  markMessagesAsReadByPredicate,
-} from '../../../services/swarm/teammateMailbox.js'
-import {
-  getAgentName,
-  getAgentId,
-  getTeamName,
-  isTeamLead,
-} from '../../../services/swarm/teammate.js'
-import { isInProcessTeammate } from '../../../services/swarm/teammateContext.js'
-import { removeTeammateFromTeamFile } from 'src/services/swarm/teamHelpers.js'
+} from '../../swarm/teammateMailboxMessages.js'
+import { readUnreadMessages, markMessagesAsReadByPredicate } from '../../swarm/teammateMailbox.js'
+import { getAgentName, getAgentId, getTeamName, isTeamLead } from '../../swarm/teammate.js'
+import { isInProcessTeammate } from '../../swarm/teammateContext.js'
+import { removeTeammateFromTeamFile } from '../../swarm/teamHelpers.js'
 import { unassignTeammateTasks } from '../../tasks-service/tasks.js'
-import { isInternalBuild } from '../../../services/infra/envUtils.js'
+import { isInternalBuild } from '../../infra/envUtils.js'
 import { Attachment, VERIFY_PLAN_REMINDER_CONFIG } from './types.js'
 /**
  * Get teammate mailbox attachments for agent swarm communication

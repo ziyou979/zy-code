@@ -11,18 +11,14 @@
 
 import { basename, join } from 'node:path'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isEnvDefinedFalsy, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isEnvDefinedFalsy, isEnvTruthy } from '../infra/envUtils.js'
 import { isENOENT, toError } from '../../utils/errors.js'
 import { isProcessRunning } from '../shell/genericProcessUtils.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { getProcessCommand } from '../shell/genericProcessUtils.js'
-import { logError } from '../../services/infra/log.js'
-import {
-  jsonParse,
-  jsonStringify,
-  writeFileSync_DEPRECATED,
-} from '../../services/infra/slowOperations.js'
+import { logError } from '../infra/log.js'
+import { jsonParse, jsonStringify, writeFileSync_DEPRECATED } from '../infra/slowOperations.js'
 
 /**
  * Check if PID-based version locking is enabled.

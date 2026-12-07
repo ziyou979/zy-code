@@ -913,7 +913,7 @@ zy **已有**：
 |------|------|------|
 | F1 | `/recap` + 可选 idle auto-recap（display-only，skipCacheWrite 可关） | 模型调用、i18n |
 | F2 | Steer/Follow-up 双队列 + footer 队列长度 | PromptInput、query loop |
-| F3 | SendMessage/Swarm 状态面板与 ListPeers 引导 | 现有 swarm/bridge |
+| F3 | SendMessage/Swarm 状态面板 | 现有 swarm |
 | F4 | WorldState：git + permission + cwd 三个 section | prompt 组装 |
 | F5 | `/tree` 最小：按 parentUuid 跳转 + fork 当前 leaf | session-storage chain |
 | F6 | Precomputed compact MVP | compact 栈 |

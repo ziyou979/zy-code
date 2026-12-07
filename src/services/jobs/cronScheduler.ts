@@ -11,7 +11,7 @@ import {
   getSessionCronTasks,
   removeSessionCronTasks,
   setScheduledTasksEnabled,
-} from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
@@ -29,9 +29,9 @@ import {
   oneShotJitteredNextCronRunMs,
   readCronTasks,
   removeCronTasks,
-} from '../jobs/cronTasks.js'
-import { releaseSchedulerLock, tryAcquireSchedulerLock } from '../jobs/cronTasksLock.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+} from './cronTasks.js'
+import { releaseSchedulerLock, tryAcquireSchedulerLock } from './cronTasksLock.js'
+import { logForDebugging } from '../infra/debug.js'
 
 const CHECK_INTERVAL_MS = 1000
 const FILE_STABILITY_MS = 300

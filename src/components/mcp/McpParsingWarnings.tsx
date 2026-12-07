@@ -1,8 +1,8 @@
-import { tSync } from 'src/i18n/index.js'
-import { getMcpConfigsByScope } from 'src/services/mcp/configRepository.js'
-import type { ConfigScope } from 'src/services/mcp/types.js'
-import { describeMcpConfigFilePath, getScopeLabel } from 'src/services/mcp/utils.js'
-import type { ValidationError } from 'src/services/settings/validation.js'
+import { tSync } from '../../i18n/index.js'
+import { getMcpConfigsByScope } from '../../services/mcp/configRepository.js'
+import type { ConfigScope } from '../../services/mcp/types.js'
+import { describeMcpConfigFilePath, getScopeLabel } from '../../services/mcp/utils.js'
+import type { ValidationError } from '../../services/settings/validation.js'
 import { Box, Link, Text } from '../../ink/index.js'
 
 function McpConfigErrorSection({

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import type { CommandResultDisplay } from '../../commands/index.js'
 import { CROSS, RADIO_OFF, TICK } from '../../constants/figures.js'
 import { useExitOnCtrlCDWithKeybindings } from '../../hooks/useExitOnCtrlCDWithKeybindings.js'

@@ -1,22 +1,22 @@
 import { feature } from 'bun:bundle'
 import { appendFileSync } from 'node:fs'
 import React from 'react'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../services/analytics/index.js'
 import {
   getExternalAgentsMdIncludes,
   getMemoryFiles,
   shouldShowAgentsMdExternalIncludesWarning,
-} from 'src/services/memory/agentsMd.js'
-import { gracefulShutdown, gracefulShutdownSync } from 'src/bootstrap/lifecycle/gracefulShutdown.js'
-import type { ChannelEntry } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../services/memory/agentsMd.js'
+import { gracefulShutdown, gracefulShutdownSync } from '../bootstrap/lifecycle/gracefulShutdown.js'
+import type { ChannelEntry } from '../bootstrap/runtime/runtimeContext.js'
 import {
   getAllowedChannels,
   setAllowedChannels,
   setHasDevChannels,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { setSessionTrustAccepted } from 'src/bootstrap/runtime/runtimeContext.js'
-import { setStatsStore } from 'src/bootstrap/runtime/runtimeContext.js'
-import { startDeferredPrefetches } from '../cli/bootstrap/prefetch.js'
+} from '../bootstrap/runtime/runtimeContext.js'
+import { setSessionTrustAccepted } from '../bootstrap/runtime/runtimeContext.js'
+import { setStatsStore } from '../bootstrap/runtime/runtimeContext.js'
+import { startDeferredPrefetches } from './bootstrap/prefetch.js'
 import type { Command } from '../commands/index.js'
 import { createStatsStore, type StatsStore } from '../context/stats.js'
 import { getSystemContext } from '../services/context/context.js'

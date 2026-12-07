@@ -1,10 +1,10 @@
 import { feature } from 'bun:bundle'
 import { randomUUID } from 'node:crypto'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { isSessionPersistenceDisabled } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { NonNullableUsage } from 'src/services/api/logging.js'
-import { EMPTY_USAGE } from 'src/services/api/logging.js'
-import { accumulateUsage, updateUsage } from 'src/services/api/usageTracker.js'
+import { getSessionId } from '../bootstrap/runtime/runtimeContext.js'
+import { isSessionPersistenceDisabled } from '../bootstrap/runtime/runtimeContext.js'
+import type { NonNullableUsage } from '../services/api/logging.js'
+import { EMPTY_USAGE } from '../services/api/logging.js'
+import { accumulateUsage, updateUsage } from '../services/api/usageTracker.js'
 import type {
   PermissionMode,
   WireCompactBoundaryMessage,
@@ -12,7 +12,7 @@ import type {
   WirePermissionDenial,
   WireStatus,
   WireUserMessageReplay,
-} from 'src/types/index.js'
+} from '../types/index.js'
 import stripAnsi from 'strip-ansi'
 import type { Command } from '../commands/index.js'
 import { getSlashCommandToolSkills } from '../commands/index.js'
@@ -24,7 +24,11 @@ import { hasAutoMemPathOverride } from '../memdir/paths.js'
 import { query } from './index.js'
 import { categorizeRetryableAPIError } from '../services/api/errors.js'
 import type { MCPServerConnection } from '../services/mcp/types.js'
-import { getMainLoopModel, parseUserSpecifiedModel } from '../services/model/model.js'
+import {
+  getMainLoopModel,
+  parseUserSpecifiedModel,
+  resolveSkillModelOptions,
+} from '../services/model/model.js'
 import {
   type ProcessUserInputContext,
   processUserInput,
@@ -62,7 +66,7 @@ import { SYNTHETIC_MESSAGES } from '../services/messages/constants.js'
 import { loadAllPluginsCacheOnly } from '../services/plugins/pluginLoader.js'
 import { fetchSystemPromptParts } from '../services/query/queryContext.js'
 import { setCwd } from '../services/shell/shell.js'
-import { flushSessionStorage, recordTranscript } from '../services/sessionStorage.js'
+import { flushSessionStorage, recordTranscript } from '../services/session-storage/transcript.js'
 import { asSystemPrompt } from '../services/api/systemPromptType.js'
 import { resolveThemeSetting } from '../services/environment/systemTheme.js'
 import {
@@ -72,8 +76,8 @@ import {
 
 // 延迟加载：MessageSelector.tsx 会引入 React/ink；仅在查询时进行消息过滤才需要
 /* eslint-disable @typescript-eslint/no-require-imports */
-const messageSelector = (): typeof import('src/components/MessageSelector.js') =>
-  require('src/components/MessageSelector.js')
+const messageSelector = (): typeof import('../components/MessageSelector.js') =>
+  require('../components/MessageSelector.js')
 
 import {
   localCommandOutputToSDKAssistantMessage,
@@ -437,7 +441,8 @@ export class QueryEngine {
       },
     }))
 
-    const mainLoopModel = modelFromUserInput ?? initialMainLoopModel
+    const skillModel = modelFromUserInput ? resolveSkillModelOptions(modelFromUserInput) : undefined
+    const mainLoopModel = skillModel?.mainLoopModel ?? initialMainLoopModel
 
     // 在处理 prompt 后重新创建，以获取更新后的消息和 model（来自斜杠命令）
     processUserInputContext = {
@@ -451,6 +456,7 @@ export class QueryEngine {
         tools,
         verbose,
         mainLoopModel,
+        modelRoute: skillModel?.modelRoute,
         thinkingConfig: initialThinkingConfig,
         mcpClients,
         mcpResources: {},

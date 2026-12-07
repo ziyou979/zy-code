@@ -14,15 +14,15 @@ import {
   supportedIdeConfigs,
 } from './ideCatalog.js'
 
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../analytics/index.js'
 import { getIsScrollDraining, getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { env } from '../environment/env.js'
-import { getZyConfigHomeDir, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir, isEnvTruthy } from '../infra/envUtils.js'
 import { execFileNoThrow, execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import { getAncestorPidsAsync } from '../shell/genericProcessUtils.js'
-import { isJetBrainsPluginInstalledCached } from '../ide/jetbrains.js'
-import { logError } from '../../services/infra/log.js'
+import { isJetBrainsPluginInstalledCached } from './jetbrains.js'
+import { logError } from '../infra/log.js'
 import { getPlatform } from '../shell/platform.js'
 import { getGlobalConfig, saveGlobalConfig } from '../config/config.js'
 import { callIdeRpc } from '../mcp/mcpToolCall.js'
@@ -30,18 +30,18 @@ import type { ConnectedMCPServer, MCPServerConnection } from '../mcp/types.js'
 
 // Lazy: IdeOnboardingDialog.tsx pulls React/ink; only needed in interactive onboarding path
 /* eslint-disable @typescript-eslint/no-require-imports */
-const ideOnboardingDialog = (): typeof import('src/components/IdeOnboardingDialog.js') =>
-  require('src/components/IdeOnboardingDialog.js')
+const ideOnboardingDialog = (): typeof import('../../components/IdeOnboardingDialog.js') =>
+  require('../../components/IdeOnboardingDialog.js')
 
 import { createAbortController } from '../../utils/abortController.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { envDynamic } from '../environment/envDynamic.js'
 import { errorMessage, isFsInaccessible } from '../../utils/errors.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { checkWSLDistroMatch, WindowsToWSLConverter } from '../ide/idePathConversion.js'
+import { checkWSLDistroMatch, WindowsToWSLConverter } from './idePathConversion.js'
 import { sleep } from '../../utils/sleep.js'
 import { isProcessRunning } from '../shell/genericProcessUtils.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { jsonParse } from '../infra/slowOperations.js'
 import { installIDEExtensionForType } from './extensionInstaller.js'
 import {
   isCursorInstalled,

@@ -3,7 +3,7 @@
  * 类型为 local-jsx，使用 onDone 回调的 shouldQuery + metaMessages 触发模型。
  */
 
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { getTotalInputTokens } from '../../services/cost/costTracker.js'
 import { logEvent } from '../../services/analytics/index.js'
 import type { LocalJSXCommandCall } from '../types.js'

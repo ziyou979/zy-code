@@ -186,7 +186,7 @@ export async function applyCollapsesIfNeeded(
   _querySource?: QuerySource,
 ): Promise<{ messages: Message[] }> {
   // 动态导入以避免循环依赖
-  const { tokenCountWithEstimation } = await import('../../../services/api/tokens.js')
+  const { tokenCountWithEstimation } = await import('../../api/tokens.js')
   const { getContextWindowForModel } = await import('../../context/modelContext.js')
   const { getMaxOutputTokensForModel } = await import('../../api/apiHelpers.js')
 
@@ -237,7 +237,7 @@ export async function applyCollapsesIfNeeded(
 
   // 持久化快照
   try {
-    const { recordContextCollapseSnapshot } = await import('../../sessionStorage.js')
+    const { recordContextCollapseSnapshot } = await import('../../session-storage/transcript.js')
     // 排除 sessionId——由 recordContextCollapseSnapshot 内部添加
     await recordContextCollapseSnapshot({
       staged: staged.map((s) => ({
@@ -308,7 +308,7 @@ export async function recoverFromOverflow(
 
   // 持久化提交
   try {
-    const { recordContextCollapseCommit } = await import('../../sessionStorage.js')
+    const { recordContextCollapseCommit } = await import('../../session-storage/transcript.js')
     await recordContextCollapseCommit({
       collapseId,
       summaryUuid,

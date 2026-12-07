@@ -12,10 +12,10 @@ import {
   detectRpm,
   detectWinget,
   getPackageManager,
-} from 'src/services/native-installer/packageManagers.js'
-import { SandboxManager } from 'src/services/sandbox/sandboxAdapter.js'
+} from '../native-installer/packageManagers.js'
+import { SandboxManager } from '../sandbox/sandboxAdapter.js'
 import { checkGlobalInstallPermissions } from '../updater/autoUpdater.js'
-import { isInBundledMode } from '../../services/environment/bundledMode.js'
+import { isInBundledMode } from '../environment/bundledMode.js'
 import {
   formatAutoUpdaterDisabledReason,
   getAutoUpdaterDisabledReason,
@@ -23,9 +23,9 @@ import {
   type InstallMethod,
 } from '../config/config.js'
 import { getCwd } from '../environment/cwd.js'
-import { isEnvTruthy } from '../../services/infra/envUtils.js'
+import { isEnvTruthy } from '../infra/envUtils.js'
 import { execFileNoThrow } from '../shell/execFileNoThrow.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
 import {
   getShellType,
   isRunningFromLocalInstallation,
@@ -36,7 +36,7 @@ import { getRipgrepStatus } from '../file-search/ripgrep.js'
 import { getManagedFilePath } from '../settings/managedPath.js'
 import { CUSTOMIZATION_SURFACES } from '../settings/types.js'
 import { findValidZyAlias, findZyAlias, getShellConfigPaths } from '../shell/shellConfig.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { jsonParse } from '../infra/slowOperations.js'
 import { which } from '../shell/which.js'
 export type InstallationType =
   | 'npm-global'

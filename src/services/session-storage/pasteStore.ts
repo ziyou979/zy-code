@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { isENOENT } from '../../utils/errors.js'
 const PASTE_STORE_DIR = 'paste-cache'
 

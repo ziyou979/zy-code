@@ -1,4 +1,4 @@
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../i18n/index.js'
 import { Text } from '../ink/index.js'
 import { getGlobalConfig, saveGlobalConfig } from '../services/config/config.js'
 import { isSupportedTerminal } from '../services/ide/ideCatalog.js'

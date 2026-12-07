@@ -5,7 +5,7 @@ import type {
   TaskCompletedHookInput,
   TaskCreatedHookInput,
   TeammateIdleHookInput,
-} from 'src/types/index.js'
+} from '../../../types/index.js'
 import type { ToolUseContext } from '../../../tools/tool.js'
 import { createBaseHookInput, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from '../config.js'
 import { executeHooks } from '../executeEngine.js'

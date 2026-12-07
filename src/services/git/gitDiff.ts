@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { StructuredPatchHunk } from 'diff'
 import { getCwd } from '../environment/cwd.js'
 import { execFileNoThrow, execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getGitDir, getIsGit, gitExe } from '../../services/infra/git.js'
+import { getGitDir, getIsGit, gitExe } from '../infra/git.js'
 export type GitDiffStats = {
   filesCount: number
   linesAdded: number

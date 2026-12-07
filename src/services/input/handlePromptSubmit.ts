@@ -1,12 +1,12 @@
 import type { UUID } from 'node:crypto'
-import { logEvent } from 'src/services/analytics/index.js'
-import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from 'src/services/analytics/metadata.js'
-import { resolveSkillModelOverride } from 'src/services/model/model.js'
+import { logEvent } from '../analytics/index.js'
+import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../analytics/metadata.js'
+import { resolveSkillModelOptions, type SessionModelSelection } from '../model/model.js'
 import type {
   ProcessBashCommandHandler,
   ProcessUserInputContext,
-} from 'src/services/process-user-input/processUserInput.js'
-import { processUserInput } from 'src/services/process-user-input/processUserInput.js'
+} from '../process-user-input/processUserInput.js'
+import { processUserInput } from '../process-user-input/processUserInput.js'
 import {
   type Command,
   getBgSessionBlockReason,
@@ -33,14 +33,14 @@ import {
 } from '../../types/textInputTypes.js'
 import { createAbortController } from '../../utils/abortController.js'
 import type { PastedContent } from '../config/config.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import type { EffortLevel } from '../effort/effort.js'
 import type { FileHistoryState } from '../file-persistence/fileHistory.js'
 import { fileHistoryEnabled, fileHistoryMakeSnapshot } from '../file-persistence/fileHistory.js'
 import { gracefulShutdownSync } from '../../bootstrap/lifecycle/gracefulShutdown.js'
-import { enqueue } from '../../services/input/messageQueueManager.js'
-import type { QueryGuard } from '../../services/query/queryGuard.js'
-import { queryCheckpoint, startQueryProfile } from '../../services/query/queryProfiler.js'
+import { enqueue } from './messageQueueManager.js'
+import type { QueryGuard } from '../query/queryGuard.js'
+import { queryCheckpoint, startQueryProfile } from '../query/queryProfiler.js'
 import { runWithWorkload } from '../swarm/workloadContext.js'
 
 function exit(): void {
@@ -80,6 +80,7 @@ type BaseExecutionParams = {
     onBeforeQuery?: (input: string, newMessages: Message[]) => Promise<boolean>,
     input?: string,
     effort?: EffortLevel,
+    modelRoute?: SessionModelSelection,
   ) => Promise<void>
   setAppState: (updater: (prev: AppState) => AppState) => void
   onBeforeQuery?: (input: string, newMessages: Message[]) => Promise<boolean>
@@ -560,15 +561,17 @@ async function executeUserInput(params: ExecuteUserInputParams): Promise<void> {
         const primaryInput =
           primaryCmd && typeof primaryCmd.value === 'string' ? primaryCmd.value : undefined
         const shouldCallBeforeQuery = primaryMode === 'prompt'
+        const skillModel = model ? resolveSkillModelOptions(model) : undefined
         await onQuery(
           newMessages,
           abortController,
           shouldQuery,
           allowedTools ?? [],
-          model ? resolveSkillModelOverride(model, mainLoopModel) : mainLoopModel,
+          skillModel?.mainLoopModel ?? mainLoopModel,
           shouldCallBeforeQuery ? onBeforeQuery : undefined,
           primaryInput,
           effort,
+          skillModel?.modelRoute,
         )
       } else {
         // Local slash commands that skip messages (e.g., /model, /theme).

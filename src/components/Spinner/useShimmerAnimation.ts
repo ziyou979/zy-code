@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import { type DOMElement, useAnimationFrame } from '../../ink/index.js'
 import type { SpinnerMode } from '../../types/spinner.js'
 

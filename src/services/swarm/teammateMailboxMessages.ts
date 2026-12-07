@@ -5,12 +5,12 @@
  * 供不需要邮箱文件操作（读写/锁定）的消费者使用。
  */
 
-import type { BackendType } from 'src/services/swarm/backends/types.js'
+import type { BackendType } from './backends/types.js'
 import { TEAMMATE_MESSAGE_TAG } from '../../constants/xml.js'
 import { PermissionModeSchema } from '../../types/coreSchemas.js'
 import { z } from 'zod/v4'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { jsonParse } from '../infra/slowOperations.js'
 
 // ============================================================================
 // TeammateMessage 基础类型

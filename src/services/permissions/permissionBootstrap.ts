@@ -7,7 +7,7 @@
 import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import type { ToolPermissionContext } from '../../tools/tool.js'
 import type { AdditionalWorkingDirectory, PermissionRule } from '../../types/permissions.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import {
   getInitialSettings,
   hasTrustedDefaultModeAuto,
@@ -19,14 +19,14 @@ import { loadAllPermissionRulesFromDisk } from './permissionsLoader.js'
 import { parseToolListFromCLI, parseBaseToolsFromCLI } from './permissionCli.js'
 import { getAutoModeEnabledStateIfCached, isAutoModeInitiallyAvailable } from './autoModePolicy.js'
 import { resolve } from 'node:path'
-import { checkStatsigFeatureGate_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
+import { checkStatsigFeatureGate_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'
 import {
   addDirHelpMessage,
   validateDirectoryForWorkspace,
 } from '../../commands/add-dir/validation.js'
 import { getToolsForDefaultPreset } from '../../tools/tools.js'
-import { createDebugLog } from '../../services/infra/debug.js'
-import { getFsImplementation, safeResolvePath } from '../../services/infra/fsOperations.js'
+import { createDebugLog } from '../infra/debug.js'
+import { getFsImplementation, safeResolvePath } from '../infra/fsOperations.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

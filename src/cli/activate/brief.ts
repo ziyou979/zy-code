@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import { setUserMsgOptIn } from 'src/bootstrap/runtime/runtimeContext.js'
+import { setUserMsgOptIn } from '../../bootstrap/runtime/runtimeContext.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,

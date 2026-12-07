@@ -1,6 +1,6 @@
 import React from 'react'
 import { tSync } from '../i18n/index.js'
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import { Box, Text } from '../ink/index.js'
 import { truncateToWidth } from '../utils/truncate.js'
 

@@ -1,5 +1,5 @@
 import { queryCompactModel } from '../api/compactQueries.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { extractTextContent } from '../messages/predicates.js'
 import { asSystemPrompt } from '../api/systemPromptType.js'
 import { formatWeekday } from '../../utils/format.js'

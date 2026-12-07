@@ -1,4 +1,4 @@
-import { Box, Text, useTheme } from 'src/ink/index.js'
+import { Box, Text, useTheme } from '../../ink/index.js'
 import { env } from '../../services/environment/env.js'
 
 const WELCOME_V2_WIDTH = 58

@@ -8,7 +8,7 @@
 
 import { open as fsOpen, readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { getZyConfigHomeDir, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir, isEnvTruthy } from '../infra/envUtils.js'
 import { getWorktreePathsPortable } from '../worktree/getWorktreePathsPortable.js'
 import { djb2Hash } from '../../utils/hash.js'
 export {
@@ -449,8 +449,8 @@ function processStraddle(s: LoadState, chunk: Buffer, bytesRead: number): number
           s.out.len = 0
           s.boundaryStartOffset = s.bufFileOff
           s.lastSnapSrc = null
+          s.hasPreservedSegment = false
         }
-        s.hasPreservedSegment = false
       }
     }
     sinkWrite(s.out, cb, 0, s.carryLen)
@@ -499,8 +499,8 @@ function scanChunkLines(
           lastSnapStart = -1
           s.straddleSnapCarryLen = 0
           runStart = lineStart
+          s.hasPreservedSegment = false
         }
-        s.hasPreservedSegment = false
       }
       boundaryAt = buf.indexOf(boundaryMarker, boundaryAt + boundaryMarker.length)
     }

@@ -9,7 +9,7 @@
  * - Detect permission-related messages
  */
 
-import { updateTaskState } from 'src/services/task-runtime/framework.js'
+import { updateTaskState } from '../task-runtime/framework.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import {
   type InProcessTeammateTaskState,
@@ -19,7 +19,7 @@ import {
   isPermissionResponse,
   isSandboxPermissionResponse,
   type PlanApprovalResponseMessage,
-} from '../../services/swarm/teammateMailboxMessages.js'
+} from './teammateMailboxMessages.js'
 
 type SetAppState = (updater: (prev: AppState) => AppState) => void
 

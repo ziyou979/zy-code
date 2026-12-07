@@ -1,10 +1,10 @@
 import { feature } from 'bun:bundle'
 import type { UUID } from 'node:crypto'
 import { copyFile, stat as fsStat, truncate as fsTruncate, link } from 'node:fs/promises'
-import type { CanUseToolFn } from 'src/hooks/useCanUseTool.js'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
+import type { AppState } from '../../state/AppStateStore.js'
 import { z } from 'zod/v4'
-import { getKairosActive } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getKairosActive } from '../../bootstrap/runtime/runtimeContext.js'
 import { TOOL_SUMMARY_MAX_LENGTH } from '../../constants/toolLimits.js'
 import { tSync } from '../../i18n/index.js'
 import {
@@ -20,13 +20,8 @@ import {
   splitCommand_DEPRECATED,
   splitCommandWithOperators,
 } from '../../shell-eval/bash/commands.js'
-import type {
-  SetToolJSXFn,
-  ToolCallProgress,
-  ToolUseContext,
-  ValidationResult,
-} from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { SetToolJSXFn, ToolCallProgress, ToolUseContext, ValidationResult } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import {
   backgroundExistingForegroundTask,
   markTaskNotified,
@@ -53,8 +48,8 @@ import {
 import { truncate } from '../../utils/truncate.js'
 import { getFsImplementation } from '../../services/infra/fsOperations.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { expandPath } from '../../utils/path.js'
-import type { PermissionResult } from 'src/types/permissions.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
+import type { PermissionResult } from '../../types/permissions.js'
 import { maybeRecordPluginHint } from '../../services/plugins/hintRecommendation.js'
 import { exec } from '../../services/shell/shell.js'
 import type { ExecResult } from '../../services/shell/shellCommand.js'

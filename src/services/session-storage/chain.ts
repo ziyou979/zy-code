@@ -14,8 +14,9 @@ import {
 } from '../../types/logs.js'
 import type { Message, SystemCompactBoundaryMessage } from '../../types/message.js'
 import type { FileHistorySnapshot } from '../file-persistence/fileHistory.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { extractTag, isCompactBoundaryMessage } from '../messages/predicates.js'
+import { isTranscriptUserRoot } from './predicates.js'
 
 const SKIP_FIRST_PROMPT_PATTERN = /^(?:\s*<[a-z][\w-]*[\s>]|\[Request interrupted by user[^\]]*\])/
 
@@ -115,6 +116,281 @@ export function removeExtraFields(transcript: TranscriptMessage[]): SerializedMe
   })
 }
 
+type PreservedSegment = NonNullable<
+  SystemCompactBoundaryMessage['compactMetadata']['preservedSegment']
+>
+
+type HistoricalSuffix = { boundaryUuid: string; segment: PreservedSegment }
+const historicalSuffixes = new WeakMap<
+  Map<string, TranscriptMessage>,
+  Map<string, HistoricalSuffix>
+>()
+
+/**
+ * 统计候选分支在 subtreeUuids 内的消息数（主链祖先 + 同 message.id 并行兄弟及 tool_result），
+ * 用于旧版前缀压缩存在同尾节点多分支时与 compactMetadata.messagesSummarized 对照消歧。
+ */
+function countSubtreeBranchMessages(
+  messages: Map<string, TranscriptMessage>,
+  subtreeUuids: Set<string>,
+  leafUuid: string,
+): number {
+  const branchUuids = new Set<string>()
+  const assistantMsgIds = new Set<string>()
+  let cur = messages.get(leafUuid)
+  while (cur && subtreeUuids.has(cur.uuid) && !branchUuids.has(cur.uuid)) {
+    branchUuids.add(cur.uuid)
+    if (cur.type === 'assistant' && cur.message.id) {
+      assistantMsgIds.add(cur.message.id)
+    }
+    cur =
+      cur.parentUuid && subtreeUuids.has(cur.parentUuid) ? messages.get(cur.parentUuid) : undefined
+  }
+  if (assistantMsgIds.size > 0) {
+    for (const uuid of subtreeUuids) {
+      const m = messages.get(uuid)
+      if (m && m.type === 'assistant' && m.message.id && assistantMsgIds.has(m.message.id)) {
+        branchUuids.add(uuid)
+      }
+    }
+    for (const uuid of subtreeUuids) {
+      const m = messages.get(uuid)
+      if (
+        m &&
+        m.type === 'user' &&
+        m.parentUuid &&
+        branchUuids.has(m.parentUuid) &&
+        Array.isArray(m.message?.content) &&
+        m.message.content.some((b) => b.type === 'tool_result')
+      ) {
+        branchUuids.add(uuid)
+      }
+    }
+  }
+  return branchUuids.size
+}
+
+/**
+ * 在旧版前缀压缩（logicalParentUuid === tailUuid）的多分支冷子树中选择恢复目标叶节点：
+ * 1) 先收敛到拥有真实对话叶的 user/assistant 终端祖先（对齐 logLoading 叶子剪枝），避免旁挂 system/attachment 抢占末端；
+ * 2) 若仍有多条分支且 boundary 记录了 messagesSummarized，优先匹配消息数一致的分支；
+ * 3) 最后按最新 timestamp（同时间戳取更大 entryIndex）择优。
+ */
+function selectLegacyPrefixColdBranchTip(
+  messages: Map<string, TranscriptMessage>,
+  entryIndex: Map<string, number>,
+  subtreeUuids: Set<string>,
+  childrenByParent: Map<string, string[]>,
+  boundary: TranscriptMessage,
+): string | undefined {
+  const hasUserAssistantChild = new Set<string>()
+  const terminals: string[] = []
+  for (const uuid of subtreeUuids) {
+    const msg = messages.get(uuid)
+    if (
+      msg &&
+      (msg.type === 'user' || msg.type === 'assistant') &&
+      msg.parentUuid &&
+      subtreeUuids.has(msg.parentUuid)
+    ) {
+      hasUserAssistantChild.add(msg.parentUuid)
+    }
+    if ((childrenByParent.get(uuid)?.length ?? 0) === 0) {
+      terminals.push(uuid)
+    }
+  }
+  if (terminals.length === 0) {
+    return undefined
+  }
+
+  const conversationalLeafSet = new Set<string>()
+  for (const terminal of terminals) {
+    const walkSeen = new Set<string>()
+    let cur = messages.get(terminal)
+    while (cur && subtreeUuids.has(cur.uuid) && !walkSeen.has(cur.uuid)) {
+      walkSeen.add(cur.uuid)
+      if (cur.type === 'user' || cur.type === 'assistant') {
+        if (!hasUserAssistantChild.has(cur.uuid)) {
+          conversationalLeafSet.add(cur.uuid)
+        }
+        break
+      }
+      cur =
+        cur.parentUuid && subtreeUuids.has(cur.parentUuid)
+          ? messages.get(cur.parentUuid)
+          : undefined
+    }
+  }
+
+  let candidates = conversationalLeafSet.size > 0 ? [...conversationalLeafSet] : terminals
+  if (candidates.length > 1 && isCompactBoundaryMessage(boundary)) {
+    const expectedCount = boundary.compactMetadata?.messagesSummarized
+    if (typeof expectedCount === 'number' && Number.isInteger(expectedCount) && expectedCount > 0) {
+      const matched = candidates.filter(
+        (uuid) => countSubtreeBranchMessages(messages, subtreeUuids, uuid) === expectedCount,
+      )
+      if (matched.length > 0) {
+        candidates = matched
+      }
+    }
+  }
+
+  let chosenUuid = candidates[0]!
+  let bestTime = -Infinity
+  let bestIdx = -1
+  for (const uuid of candidates) {
+    const msg = messages.get(uuid)
+    const parsedTime = msg ? Date.parse(msg.timestamp) : NaN
+    const time = Number.isNaN(parsedTime) ? -Infinity : parsedTime
+    const idx = entryIndex.get(uuid) ?? -1
+    if (time > bestTime || (time === bestTime && idx > bestIdx)) {
+      bestTime = time
+      bestIdx = idx
+      chosenUuid = uuid
+    }
+  }
+  return chosenUuid
+}
+
+/**
+ * 在搬迁 headUuid→anchorUuid 之前，根据 boundary.logicalParentUuid 精确重连压缩前冷分支：
+ * - 情况 A（logicalParentUuid 已指向保留段外节点）：仅沿该活跃链回溯并改挂其踏入 preservedUuids 的根节点，不触碰废弃分支；
+ * - 情况 B（logicalParentUuid 落在保留段内，但非前缀保留末尾）：直接改回 preKeepParentUuid，避免误挂 tail 之后的回退废弃分支；
+ * - 情况 C（旧版前缀保留，logicalParentUuid === tailUuid）：仅在 tailUuid 的直接冷后继子树中择优恢复单条分支，排除内部节点分叉的死分支。
+ */
+function relinkPreBoundaryColdSegment(
+  messages: Map<string, TranscriptMessage>,
+  entryIndex: Map<string, number>,
+  preservedUuids: Set<string>,
+  lastSeg: PreservedSegment,
+  lastSegBoundaryUuid: string | undefined,
+  lastSegBoundaryIdx: number,
+  preKeepParentUuid: UUID | null,
+): void {
+  const boundary = lastSegBoundaryUuid ? messages.get(lastSegBoundaryUuid) : undefined
+  if (!boundary || !lastSegBoundaryUuid || !('logicalParentUuid' in boundary)) {
+    return
+  }
+  const logicalParentUuid = boundary.logicalParentUuid as UUID | null | undefined
+  if (logicalParentUuid === undefined || logicalParentUuid === null) {
+    return
+  }
+
+  // 情况 A：boundary 已精确锚定保留段外且真实存在的冷节点（新版 'from' 末端 / 'up_to' / 中段保留）
+  const isDangling = !messages.has(logicalParentUuid)
+  if (!isDangling && !preservedUuids.has(logicalParentUuid)) {
+    const walkBackSeen = new Set<string>()
+    let cur = messages.get(logicalParentUuid)
+    while (cur && !walkBackSeen.has(cur.uuid)) {
+      walkBackSeen.add(cur.uuid)
+      if (cur.parentUuid && preservedUuids.has(cur.parentUuid)) {
+        messages.set(cur.uuid, { ...cur, parentUuid: preKeepParentUuid })
+        break
+      }
+      cur = cur.parentUuid ? messages.get(cur.parentUuid) : undefined
+    }
+    return
+  }
+
+  // 情况 B：后缀保留、指向保留段内部（非 tailUuid）或后缀保留下的悬挂指针 ——
+  // 压缩时刻活跃链结束于保留段；其余后缀分支必为废弃分支，直接改回 preKeepParentUuid
+  const isPrefixKeep = lastSeg.anchorUuid === lastSegBoundaryUuid
+  const isLegacyPrefixFallback =
+    isPrefixKeep && (logicalParentUuid === lastSeg.tailUuid || isDangling)
+  const tailIdx = entryIndex.get(lastSeg.tailUuid) ?? -1
+  if (!isLegacyPrefixFallback || tailIdx < 0) {
+    messages.set(lastSegBoundaryUuid, {
+      ...boundary,
+      logicalParentUuid: preKeepParentUuid,
+    })
+    return
+  }
+
+  // 情况 C：旧版前缀保留（anchorUuid === boundary.uuid 且 logicalParentUuid === tailUuid）
+  const childrenByParent = new Map<string, string[]>()
+  for (const [uuid, msg] of messages) {
+    const idx = entryIndex.get(uuid)
+    if (
+      idx === undefined ||
+      idx <= tailIdx ||
+      idx >= lastSegBoundaryIdx ||
+      preservedUuids.has(uuid) ||
+      msg.isSidechain ||
+      !msg.parentUuid
+    ) {
+      continue
+    }
+    const group = childrenByParent.get(msg.parentUuid)
+    if (group) {
+      group.push(uuid)
+    } else {
+      childrenByParent.set(msg.parentUuid, [uuid])
+    }
+  }
+
+  // 仅从 tailUuid 的直接子节点展开 BFS，彻底排除从 headUuid 等保留段内部节点分叉的废弃分支
+  const subtreeUuids = new Set<string>()
+  const queue = [...(childrenByParent.get(lastSeg.tailUuid) ?? [])]
+  while (queue.length > 0) {
+    const uuid = queue.shift()!
+    if (subtreeUuids.has(uuid)) {
+      continue
+    }
+    subtreeUuids.add(uuid)
+    const children = childrenByParent.get(uuid)
+    if (children) {
+      for (const child of children) {
+        if (!subtreeUuids.has(child)) {
+          queue.push(child)
+        }
+      }
+    }
+  }
+
+  if (subtreeUuids.size === 0) {
+    messages.set(lastSegBoundaryUuid, {
+      ...boundary,
+      logicalParentUuid: preKeepParentUuid,
+    })
+    return
+  }
+
+  const chosenTipUuid = selectLegacyPrefixColdBranchTip(
+    messages,
+    entryIndex,
+    subtreeUuids,
+    childrenByParent,
+    boundary,
+  )
+  if (!chosenTipUuid) {
+    messages.set(lastSegBoundaryUuid, {
+      ...boundary,
+      logicalParentUuid: preKeepParentUuid,
+    })
+    return
+  }
+
+  // 仅把选中分支挂载到 tailUuid 的根节点改挂到 preKeepParentUuid，不扰动其余废弃分支
+  const walkBackSeen = new Set<string>()
+  let cur = messages.get(chosenTipUuid)
+  while (cur && !walkBackSeen.has(cur.uuid)) {
+    walkBackSeen.add(cur.uuid)
+    if (cur.parentUuid === lastSeg.tailUuid) {
+      messages.set(cur.uuid, { ...cur, parentUuid: preKeepParentUuid })
+      break
+    }
+    if (!cur.parentUuid || !subtreeUuids.has(cur.parentUuid)) {
+      break
+    }
+    cur = messages.get(cur.parentUuid)
+  }
+
+  messages.set(lastSegBoundaryUuid, {
+    ...boundary,
+    logicalParentUuid: chosenTipUuid as UUID,
+  })
+}
+
 /**
  * 压缩后将保留段重新拼接回链中。
  *
@@ -131,26 +407,32 @@ export function removeExtraFields(transcript: TranscriptMessage[]): SerializedMe
  * 原地修改 Map。
  */
 export function applyPreservedSegmentRelinks(messages: Map<string, TranscriptMessage>): void {
-  type Seg = NonNullable<SystemCompactBoundaryMessage['compactMetadata']['preservedSegment']>
-
   // 找到绝对最后的 boundary 和最后的 seg-boundary（可能不同：
   // 响应式压缩后手动 /compact → seg 是过时的）。
-  let lastSeg: Seg | undefined
+  let lastSeg: PreservedSegment | undefined
+  let lastSegBoundaryUuid: string | undefined
   let lastSegBoundaryIdx = -1
   let absoluteLastBoundaryIdx = -1
   const entryIndex = new Map<string, number>()
+  const suffixes = new Map<string, HistoricalSuffix>()
   let i = 0
   for (const entry of messages.values()) {
-    entryIndex.set(entry.uuid, i)
-    if (isCompactBoundaryMessage(entry)) {
-      absoluteLastBoundaryIdx = i
-      const seg = entry.compactMetadata?.preservedSegment
-      if (seg) {
-        lastSeg = seg
-        lastSegBoundaryIdx = i
-      }
+    const idx = i++
+    entryIndex.set(entry.uuid, idx)
+    if (!isCompactBoundaryMessage(entry) || entry.isSidechain) {
+      continue
     }
-    i++
+    absoluteLastBoundaryIdx = idx
+    const seg = entry.compactMetadata?.preservedSegment
+    if (!seg) {
+      continue
+    }
+    if (seg.anchorUuid !== entry.uuid) {
+      suffixes.set(seg.anchorUuid, { boundaryUuid: entry.uuid, segment: seg })
+    }
+    lastSeg = seg
+    lastSegBoundaryUuid = entry.uuid
+    lastSegBoundaryIdx = idx
   }
   // 无 boundary：无操作
   if (absoluteLastBoundaryIdx === -1) {
@@ -159,6 +441,9 @@ export function applyPreservedSegmentRelinks(messages: Map<string, TranscriptMes
 
   // seg 过时（无 seg 的 boundary 在其后出现）：跳过重新链接。
   const segIsLive = Boolean(lastSeg) && lastSegBoundaryIdx === absoluteLastBoundaryIdx
+  if (segIsLive && lastSeg) suffixes.delete(lastSeg.anchorUuid)
+  if (suffixes.size) historicalSuffixes.set(messages, suffixes)
+  else historicalSuffixes.delete(messages)
 
   // 在修改之前验证 tail→head，使格式错误的 metadata 真正
   // 无操作（遍历在 headUuid 处停止，不需要先运行重新链接）。
@@ -189,6 +474,16 @@ export function applyPreservedSegmentRelinks(messages: Map<string, TranscriptMes
       preservedUuids.clear()
     } else {
       const head = messages.get(lastSeg.headUuid)
+      const preKeepParentUuid: UUID | null = head?.parentUuid ?? null
+      relinkPreBoundaryColdSegment(
+        messages,
+        entryIndex,
+        preservedUuids,
+        lastSeg,
+        lastSegBoundaryUuid,
+        lastSegBoundaryIdx,
+        preKeepParentUuid,
+      )
       if (head) {
         messages.set(lastSeg.headUuid, {
           ...head,
@@ -259,6 +554,32 @@ export function findLatestMessage<T extends { timestamp: string }>(
 }
 
 /**
+ * 解析 compact_boundary（parentUuid=null）在回溯链中的上游父节点：
+ * 优先沿 logicalParentUuid 回溯；若其已被当前链访问（保留段重连场景），改用记录的历史前驱，并校验未成环。
+ */
+function resolveCompactBoundaryParent(
+  boundary: TranscriptMessage,
+  seen: ReadonlySet<string>,
+  historicalParents: ReadonlyMap<string, UUID | null>,
+): UUID | null | undefined {
+  if (!isCompactBoundaryMessage(boundary) || !('logicalParentUuid' in boundary)) {
+    return undefined
+  }
+  const logicalParent = boundary.logicalParentUuid as UUID | null | undefined
+  if (!logicalParent) {
+    return undefined
+  }
+  if (!seen.has(logicalParent)) {
+    return logicalParent
+  }
+  const historicalParent = historicalParents.get(boundary.uuid)
+  if (!historicalParent || seen.has(historicalParent)) {
+    return undefined
+  }
+  return historicalParent
+}
+
+/**
  * 从叶子消息到根节点构建对话链
  * @param messages 所有消息的 Map
  * @param leafMessage 起始的叶子消息
@@ -270,6 +591,9 @@ export function buildConversationChain(
 ): TranscriptMessage[] {
   const transcript: TranscriptMessage[] = []
   const seen = new Set<string>()
+  const suffixes = historicalSuffixes.get(messages)
+  const historicalParents = new Map<string, UUID | null>()
+  let followedLogicalParent = false
   let currentMsg: TranscriptMessage | undefined = leafMessage
   while (currentMsg) {
     if (seen.has(currentMsg.uuid)) {
@@ -283,20 +607,82 @@ export function buildConversationChain(
     }
     seen.add(currentMsg.uuid)
     transcript.push(currentMsg)
-    currentMsg = currentMsg.parentUuid ? messages.get(currentMsg.parentUuid) : undefined
+    let nextParentUuid: UUID | null | undefined = currentMsg.parentUuid
+    if (!nextParentUuid) {
+      const boundaryParent = resolveCompactBoundaryParent(currentMsg, seen, historicalParents)
+      if (boundaryParent) {
+        nextParentUuid = boundaryParent
+        followedLogicalParent ||= messages.has(boundaryParent)
+      }
+    }
+    const suffix = nextParentUuid ? suffixes?.get(nextParentUuid) : undefined
+    if (suffix) {
+      const keep = readHistoricalSuffix(messages, suffix, currentMsg, seen)
+      if (keep) {
+        // 仅活跃祖先链穿过旧摘要锚点时补回原后缀。其它分支可继续使用原始父链。
+        for (const msg of keep) {
+          transcript.push(msg)
+          seen.add(msg.uuid)
+        }
+        historicalParents.set(suffix.boundaryUuid, keep.at(-1)?.parentUuid ?? null)
+      }
+    }
+    currentMsg = nextParentUuid ? messages.get(nextParentUuid) : undefined
   }
   transcript.reverse()
   const withSiblings = recoverOrphanedParallelToolResults(messages, transcript, seen)
+  // 冷链已沿明确的压缩锚点抵达用户根，文件中更早的边界不能证明此处断链。
+  if (followedLogicalParent && isTranscriptUserRoot(transcript[0]!)) {
+    return withSiblings
+  }
   return prependColdHistoryBeforeCompactBoundary(messages, withSiblings, seen)
 }
 
+function readHistoricalSuffix(
+  messages: Map<string, TranscriptMessage>,
+  { segment, boundaryUuid }: HistoricalSuffix,
+  child: TranscriptMessage,
+  seen: Set<string>,
+): TranscriptMessage[] | undefined {
+  const anchor = messages.get(segment.anchorUuid)
+  if (!anchor || anchor.sessionId !== child.sessionId || anchor.isSidechain) return undefined
+  // 摘要锚点必须确实属于该边界，旧磁盘记录中可能有多个摘要节点。
+  const anchorPath = new Set<string>()
+  let ancestor: TranscriptMessage | undefined = anchor
+  while (ancestor && ancestor.uuid !== boundaryUuid && !anchorPath.has(ancestor.uuid)) {
+    if (isCompactBoundaryMessage(ancestor)) return undefined
+    anchorPath.add(ancestor.uuid)
+    ancestor = ancestor.parentUuid ? messages.get(ancestor.parentUuid) : undefined
+  }
+  if (ancestor?.uuid !== boundaryUuid || ancestor.sessionId !== child.sessionId) return undefined
+
+  const keep: TranscriptMessage[] = []
+  const visited = new Set<string>()
+  let msg = messages.get(segment.tailUuid)
+  while (msg && msg.sessionId === child.sessionId && !msg.isSidechain) {
+    if (
+      seen.has(msg.uuid) ||
+      visited.has(msg.uuid) ||
+      anchorPath.has(msg.uuid) ||
+      msg.uuid === boundaryUuid
+    ) {
+      return undefined
+    }
+    visited.add(msg.uuid)
+    keep.push(msg)
+    if (msg.uuid === segment.headUuid) return keep
+    msg = msg.parentUuid ? messages.get(msg.parentUuid) : undefined
+  }
+  return undefined
+}
+
 /**
- * 冷热分离 / 断链热段拼接：
- * - 理想：parent 链含 compact_boundary，只需 prepend boundary 前冷历史。
- * - 现实：compact 后流式 assistant 可能再次 parentUuid=null，热链从 CB 之后
- *   某段开始，链上没有 CB。此时按 JSONL 序把「第一条热消息之前」且未进链
- *   的主消息全部 prepend（含 CB 与更早 cold、以及 CB 后未挂上的碎片）。
- * API 仍只读 getHotContextMessages。
+ * 旧版或断链 transcript 的冷历史兜底拼接：
+ * - 正常由 logicalParentUuid 贯穿的链会直接穿过 compact_boundary 回溯到冷历史根部，
+ *   不需要扫描整段前缀，也不会把压缩前的死 fork 拉进结果。
+ * - 仅在链在根部 compact_boundary 截断（例如缺少 logicalParentUuid 的旧文件或前缀保留
+ *   边界），或 JSONL 上首条热消息之前存在未入链 compact_boundary（断链热段）时，
+ *   按 JSONL 插入序补回 firstHotUuid 之前且尚未入链的非 sidechain 主消息。
  */
 function prependColdHistoryBeforeCompactBoundary(
   messages: Map<string, TranscriptMessage>,
@@ -307,43 +693,40 @@ function prependColdHistoryBeforeCompactBoundary(
     return hotChain
   }
 
-  let lastBoundaryOnHot: TranscriptMessage | undefined
-  for (let i = hotChain.length - 1; i >= 0; i--) {
-    if (isCompactBoundaryMessage(hotChain[i]!)) {
-      lastBoundaryOnHot = hotChain[i]
-      break
-    }
+  const firstHot = hotChain[0]!
+  const firstHotUuid = firstHot.uuid
+  const startsAtBoundary = isCompactBoundaryMessage(firstHot)
+  // 显式 null 已确认当前链从此边界开始。更早的压缩边界可能属于废弃分支。
+  if (startsAtBoundary && 'logicalParentUuid' in firstHot && firstHot.logicalParentUuid === null) {
+    return hotChain
   }
 
-  const firstHotUuid = hotChain[0]!.uuid
-  // 热链未含 CB：仅当 JSONL 上、首条热消息之前确实存在 CB 时才补前缀。
-  // 无任何 CB 的会话必须保持「仅 parent 链」，否则会把死 fork 整段落进来。
-  if (!lastBoundaryOnHot) {
-    let sawCbBeforeHot = false
+  let needsFallbackPrefix = startsAtBoundary
+  if (!needsFallbackPrefix) {
     for (const msg of messages.values()) {
       if (msg.uuid === firstHotUuid) {
         break
       }
-      if (isCompactBoundaryMessage(msg)) {
-        sawCbBeforeHot = true
+      if (
+        isCompactBoundaryMessage(msg) &&
+        !msg.isSidechain &&
+        msg.sessionId === firstHot.sessionId &&
+        !seen.has(msg.uuid)
+      ) {
+        needsFallbackPrefix = true
         break
       }
     }
-    if (!sawCbBeforeHot) {
-      return hotChain
-    }
+  }
+  if (!needsFallbackPrefix) {
+    return hotChain
   }
 
-  const sessionId = hotChain[0]!.sessionId
+  const sessionId = firstHot.sessionId
   const prefix: TranscriptMessage[] = []
   // Map 为 JSONL 插入序
   for (const msg of messages.values()) {
-    // 热链已含 CB：只取 CB 前 cold（CB 自身已在 hot 中）
-    if (lastBoundaryOnHot && msg.uuid === lastBoundaryOnHot.uuid) {
-      break
-    }
-    // 热链无 CB：取首条热消息之前全部（含 CB、cold、CB 后未挂上的碎片）
-    if (!lastBoundaryOnHot && msg.uuid === firstHotUuid) {
+    if (msg.uuid === firstHotUuid) {
       break
     }
     if (seen.has(msg.uuid)) {

@@ -4,7 +4,7 @@
 
 import { type ExecaError, execa } from 'execa'
 import { getCwd } from '../environment/cwd.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 
 export { execSyncWithDefaults_DEPRECATED } from './execFileNoThrowPortable.js'
 

@@ -14,14 +14,14 @@ import { feature } from 'bun:bundle'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../../services/analytics/index.js'
 import { maybeActivateBrief } from '../activate/brief.js'
 import { maybeActivateProactive } from '../activate/proactive.js'
 import { pendingConnect, pendingSSH } from '../argvDispatch.js'
 import { logSessionTelemetry, logStartupTelemetry } from '../bootstrap/telemetry.js'
 import { coordinatorModeModule, getTeammateUtils } from '../lazyModules.js'
 import { addToHistory } from '../../services/session-storage/history.js'
-import { exitWithError, renderAndRun } from '../../cli/InteractiveHelpers.js'
+import { exitWithError, renderAndRun } from '../InteractiveHelpers.js'
 import { computeInitialTeamContext } from '../../services/swarm/reconnection.js'
 import type { Message as MessageType } from '../../types/message.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
@@ -32,7 +32,7 @@ import { resolveInitialEffortSetting } from '../../services/effort/effort.js'
 import { isInternalBuild } from '../../services/infra/envUtils.js'
 import { logError } from '../../services/infra/log.js'
 import { applyConfigEnvironmentVariables } from '../../services/environment/managedEnv.js'
-import { createUserMessage } from '../../services/messages/./constructors.js'
+import { createUserMessage } from '../../services/messages/constructors.js'
 import {
   processSessionStartHooks,
   processSetupHooks,
@@ -46,13 +46,15 @@ import {
   runInteractiveMode,
   runSshMode,
 } from '../assembly/index.js'
-import { createEmptyAttributionState } from 'src/services/git/commitAttribution.js'
-import { gracefulShutdownSync } from 'src/bootstrap/lifecycle/gracefulShutdown.js'
-import { processResumedConversation } from 'src/services/session-storage/sessionRestore.js'
-import { plural } from 'src/utils/stringUtils.js'
-import { getUserMsgOptIn } from 'src/bootstrap/runtime/runtimeContext.js'
+import { createEmptyAttributionState } from '../../services/git/commitAttribution.js'
+import { gracefulShutdownSync } from '../../bootstrap/lifecycle/gracefulShutdown.js'
+import { processResumedConversation } from '../../services/session-storage/sessionRestore.js'
+import { initializeSessionModel } from '../../services/model/sessionModel.js'
+import { plural } from '../../utils/stringUtils.js'
+import { getUserMsgOptIn } from '../../bootstrap/runtime/runtimeContext.js'
 import { shouldEnablePromptSuggestion } from '../../services/prompt-suggestion/availability.js'
 import type { AppState } from '../../state/AppStateStore.js'
+import { createPluginSlice } from '../../state/slices/pluginSlice.js'
 import { IDLE_SPECULATION_STATE } from '../../state/speculationState.js'
 import { loadRootResources } from './loadRootResources.js'
 export async function buildRootSession(context: Awaited<ReturnType<typeof loadRootResources>>) {
@@ -121,7 +123,6 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
     jsonSchema,
     setupStart,
     setup,
-    messagingSocketPath,
     preSetupCwd,
     setupPromise,
     commandsPromise,
@@ -273,7 +274,7 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
     agentNameRegistry: new Map(),
     verbose: verbose ?? getGlobalConfig().verbose ?? false,
     mainLoopModel: initialMainLoopModel,
-    mainLoopModelForSession: null,
+    ...initializeSessionModel(resolveInitialEffortSetting(options.effort)),
     isBriefOnly: initialIsBriefOnly,
     expandedView: getGlobalConfig().showSpinnerTree
       ? 'teammates'
@@ -295,17 +296,7 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
       resources: {},
       pluginReconnectKey: 0,
     },
-    plugins: {
-      enabled: [],
-      disabled: [],
-      commands: [],
-      errors: [],
-      installationStatus: {
-        marketplaces: [],
-        plugins: [],
-      },
-      needsRefresh: false,
-    },
+    ...createPluginSlice(),
     kairosEnabled,
     notifications: {
       current: null,
@@ -354,7 +345,6 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
           }),
         }
       : null,
-    effortValue: resolveInitialEffortSetting(options.effort),
     activeOverlays: new Map<string, string>(),
     // 同步计算 teamContext 以避免渲染期间的 useEffect setState。
     // KAIROS：assistantTeamContext 优先 —— 在
@@ -434,6 +424,8 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
     currentCwd,
     cliAgents,
     initialState,
+    modelOverride: userSpecifiedModel ?? options.model,
+    effortOverride: options.effort !== undefined,
   }
 
   if (options.continue) {

@@ -363,59 +363,46 @@ function checkLayerDeps() {
   }
 }
 
-// --------------- D. 导入后缀检查 ---------------
+// --------------- D. 导入路径检查 ---------------
 
-// 文本和 Markdown 是 Bun 的资源导入，不是 TypeScript 模块，保留其真实扩展名。
-const VALID_SUFFIX = /\.(js|json|node|wasm|txt|md)['"]$/
-const RELATIVE_IMPORT = /from\s+['"]\.\.?\//
-const DYNAMIC_IMPORT = /import\(\s*['"]\.\.?\//
-const REQUIRE_IMPORT = /require\(['"]\.\.?\//
+// Bun 资源导入使用原扩展名。TypeScript 模块使用编译后的 .js 路径。
+const VALID_SUFFIX = /\.(js|json|node|wasm|txt|md)$/
 
-function checkImportSuffix() {
-  const files = walkDir(SRC)
-  for (const file of files) {
-    if (file.endsWith('.d.ts')) continue
-    const content = readFileSync(file, 'utf-8')
-    const lines = content.split('\n')
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const trimmed = line.trim()
-      if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue
-
-      // 检查静态 import — 包括 import type
-      if (RELATIVE_IMPORT.test(line)) {
-        const match = line.match(/from\s+['"]([^'"]+)['"]/)
-        if (match) {
-          const importPath = match[1]
-          if (!VALID_SUFFIX.test(match[0])) {
-            addV(file, i + 1, `相对导入缺少 .js 后缀: ${importPath}`, 'missingJsSuffix')
-          }
-        }
-      }
-
-      // 检查动态 import()
-      if (DYNAMIC_IMPORT.test(line)) {
-        const match = line.match(/import\(\s*['"]([^'"]+)['"]\s*\)/)
-        if (match) {
-          const importPath = match[1]
-          if (!VALID_SUFFIX.test(`'${importPath}'`)) {
-            addV(file, i + 1, `动态 import 缺少 .js 后缀: ${importPath}`, 'missingJsSuffix')
-          }
-        }
-      }
-
-      // 检查 require()
-      if (REQUIRE_IMPORT.test(line)) {
-        const match = line.match(/require\(['"]([^'"]+)['"]\)/)
-        if (match) {
-          const importPath = match[1]
-          if (!VALID_SUFFIX.test(`'${importPath}'`)) {
-            addV(file, i + 1, `require 缺少 .js 后缀: ${importPath}`, 'missingJsSuffix')
-          }
-        }
-      }
+function checkImportPaths() {
+  for (const file of walkDir(SRC)) {
+    if (file.endsWith('.d.ts')) {
+      continue
     }
+    const source = parseSource(file, readFileSync(file, 'utf8'))
+
+    function visit(node: ts.Node): void {
+      let specifier: ts.Node | undefined
+      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+        specifier = node.moduleSpecifier
+      } else if (
+        ts.isCallExpression(node) &&
+        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+          (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+      ) {
+        specifier = node.arguments[0]
+      } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+        specifier = node.argument.literal
+      }
+
+      if (specifier && ts.isStringLiteralLike(specifier)) {
+        const path = specifier.text
+        const { line } = sourcePosition(specifier)
+        const isRelative = /^\.\.?\//.test(path)
+        if (path.startsWith('src/') || (isRelative && path.includes('/./'))) {
+          addV(file, line, `导入应使用规范相对路径: ${path}`, 'importPath')
+        } else if (isRelative && !VALID_SUFFIX.test(path)) {
+          addV(file, line, `相对导入缺少 .js 后缀: ${path}`, 'missingJsSuffix')
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+
+    visit(source)
   }
 }
 
@@ -826,7 +813,7 @@ function getHardcodedTextContext(node: ts.Node): string | null {
     const parent = node.parent
 
     if (ts.isJsxExpression(parent)) {
-      if (ts.isJsxAttribute(parent.parent)) {
+      if (ts.isJsxAttribute(parent.parent) && ts.isIdentifier(parent.parent.name)) {
         const propName = parent.parent.name.text
         if (USER_TEXT_PROP_NAMES.has(propName)) {
           return `JSX 属性 ${propName}`
@@ -837,7 +824,7 @@ function getHardcodedTextContext(node: ts.Node): string | null {
       }
     }
 
-    if (ts.isJsxAttribute(parent)) {
+    if (ts.isJsxAttribute(parent) && ts.isIdentifier(parent.name)) {
       const propName = parent.name.text
       if (USER_TEXT_PROP_NAMES.has(propName)) {
         return `JSX 属性 ${propName}`
@@ -1323,7 +1310,7 @@ function main() {
   checkRootFiles()
   checkUtilsBoundary()
   checkLayerDeps()
-  checkImportSuffix()
+  checkImportPaths()
   checkFeatureMacro()
   checkFileLengths()
   checkHardcodedUserText()

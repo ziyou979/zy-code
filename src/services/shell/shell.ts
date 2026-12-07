@@ -7,14 +7,18 @@ import memoize from 'lodash-es/memoize.js'
 import { logEvent } from '../analytics/index.js'
 import { getTaskOutputDir } from '../task-runtime/diskOutput.js'
 import { TaskOutput } from '../task-runtime/taskOutput.js'
-import { getOriginalCwd, getSessionId, setCwdState } from 'src/bootstrap/runtime/runtimeContext.js'
+import {
+  getOriginalCwd,
+  getSessionId,
+  setCwdState,
+} from '../../bootstrap/runtime/runtimeContext.js'
 import { generateTaskId } from '../../tasks/task.js'
 import { pwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { errorMessage, isENOENT } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { logError } from '../../services/infra/log.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
 import {
   createAbortedCommand,
   createFailedCommand,

@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { ConfigurableShortcutHint } from 'src/components/ConfigurableShortcutHint.js'
-import { CtrlOToExpand, SubAgentProvider } from 'src/components/CtrlOToExpand.js'
-import { Byline } from 'src/components/design-system/Byline.js'
-import { KeyboardShortcutHint } from 'src/components/design-system/KeyboardShortcutHint.js'
+import { ConfigurableShortcutHint } from '../../components/ConfigurableShortcutHint.js'
+import { CtrlOToExpand, SubAgentProvider } from '../../components/CtrlOToExpand.js'
+import { Byline } from '../../components/design-system/Byline.js'
+import { KeyboardShortcutHint } from '../../components/design-system/KeyboardShortcutHint.js'
 import type { z } from 'zod/v4'
 import { AgentProgressLine, type AgentStepInfo } from '../../components/AgentProgressLine.js'
 import { FallbackToolUseErrorMessage } from '../../components/FallbackToolUseErrorMessage.js'
@@ -21,7 +21,7 @@ import { getAgentModel } from '../../services/model/agent.js'
 import type { ModelAlias } from '../../services/model/aliases.js'
 import { getMainLoopModel, renderModelName } from '../../services/model/model.js'
 import { useAppStateStore, useSetAppState } from '../../state/AppState.js'
-import { findToolByName, type Tools } from '../../tools/tool.js'
+import { findToolByName, type Tools } from '../tool.js'
 import { backgroundAll } from '../../tasks/local-shell-task/LocalShellTask.js'
 import type { ToolCallBlock, ToolResultBlock } from '../../types/llm.js'
 import type {
@@ -39,9 +39,10 @@ import {
 import { env } from '../../services/environment/env.js'
 import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
 import { getDisplayPath } from '../../services/infra/file.js'
-import { formatNumber, getLocalizedDurationFormatter } from '../../utils/format.js'
-import { buildSubagentLookups, EMPTY_LOOKUPS } from '../../services/messages/./lookups.js'
-import { createAssistantMessage } from '../../services/messages/./constructors.js'
+import { formatNumber } from '../../utils/format.js'
+import { getLocalizedDurationFormatter } from '../../i18n/format.js'
+import { buildSubagentLookups, EMPTY_LOOKUPS } from '../../services/messages/lookups.js'
+import { createAssistantMessage } from '../../services/messages/constructors.js'
 import type { Theme, ThemeName } from '../../services/environment/theme.js'
 import type { outputSchema, Progress } from './AgentTool.js'
 import { inputSchema } from './AgentTool.js'
@@ -495,7 +496,7 @@ export function BriefStandalonePreview({ progressMessages, tools }: BriefStandal
     elements.push(
       <MessageResponse key={p.message.uuid} height={1}>
         <Text dimColor wrap="truncate-end">
-          {summary ? `${name}(${summary})` : name}
+          {summary ? `${name}  ${summary}` : name}
           {statusBadge}
         </Text>
       </MessageResponse>,
@@ -1012,6 +1013,8 @@ export function renderGroupedAgentToolUse(
   },
 ): React.ReactNode | null {
   const { shouldAnimate, tools } = options
+  const mainModel = getMainLoopModel()
+  const mainModelLabel = mainModel ? renderModelName(mainModel) : undefined
 
   // 计算每个代理的统计数据
   const agentStats = toolUses.map(({ param, isResolved, isError, progressMessages, result }) => {
@@ -1154,7 +1157,7 @@ export function renderGroupedAgentToolUse(
           description={stat.description}
           descriptionColor={stat.descriptionColor}
           taskDescription={stat.taskDescription}
-          model={stat.model}
+          model={stat.model === mainModelLabel ? undefined : stat.model}
           toolUseCount={stat.toolUseCount}
           tokens={stat.tokens}
           color={stat.color}
@@ -1246,7 +1249,7 @@ export function extractAgentProgressSteps(
       const summary = formatToolSummaryForPreview(rawSummary)
       steps.push({
         id: c.id,
-        text: summary ? `${userFacingToolName}(${summary})` : userFacingToolName,
+        text: summary ? `${userFacingToolName}  ${summary}` : userFacingToolName,
         status: toolResultStatus.get(c.id) ?? 'running',
       })
     }

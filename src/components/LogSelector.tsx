@@ -13,17 +13,15 @@ import { Box, Text, useInput, useTerminalFocus, useTheme } from '../ink/index.js
 import { useKeybinding } from '../keybindings/useKeybinding.js'
 import { logEvent } from '../services/analytics/index.js'
 import type { LogOption, SerializedMessage } from '../types/logs.js'
-import { formatLogMetadata } from '../utils/format.js'
+import { formatLogMetadata } from '../i18n/format.js'
 import { truncateToWidth } from '../utils/truncate.js'
 import { getWorktreePaths } from '../services/worktree/getWorktreePaths.js'
 import { getBranch } from '../services/infra/git.js'
 import { getLogDisplayTitle } from '../services/infra/log.js'
-import {
-  getFirstMeaningfulUserMessageTextContent,
-  getSessionIdFromLog,
-  isCustomTitleEnabled,
-  saveCustomTitle,
-} from '../services/sessionStorage.js'
+import { getFirstMeaningfulUserMessageTextContent } from '../services/session-storage/chain.js'
+import { getSessionIdFromLog } from '../services/session-storage/logLoading.js'
+import { isCustomTitleEnabled } from '../services/session-storage/env.js'
+import { saveCustomTitle } from '../services/session-storage/sessionMetadata.js'
 import { getTheme } from '../services/environment/theme.js'
 import { ConfigurableShortcutHint } from './ConfigurableShortcutHint.js'
 import { Select } from './CustomSelect/select.js'

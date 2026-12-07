@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import { ClockContext } from '../ink/components/ClockContext.js'
-import { getLocalizedDurationFormatter } from '../utils/format.js'
+import { getLocalizedDurationFormatter } from '../i18n/format.js'
 
 /**
  * 返回从 startTime 开始计算的格式化耗时。

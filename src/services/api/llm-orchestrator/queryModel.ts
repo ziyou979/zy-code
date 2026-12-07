@@ -26,33 +26,30 @@ import type {
   StreamEvent,
   SystemAPIErrorMessage,
 } from '../../../types/message.js'
-import { isEnvTruthy, isInternalBuild } from '../../../services/infra/envUtils.js'
+import { isEnvTruthy, isInternalBuild } from '../../infra/envUtils.js'
 import { errorMessage } from '../../../utils/errors.js'
-import { captureAPIRequest } from '../../../services/infra/log.js'
+import { captureAPIRequest } from '../../infra/log.js'
 import { createAssistantAPIErrorMessage } from '../../messages/constructors.js'
 import { normalizeContentFromAPI } from '../../messages/normalize.js'
 import { type SystemPrompt } from '../systemPromptType.js'
-import { tokenCountFromLastAPIResponse } from '../../../services/api/tokens.js'
+import { tokenCountFromLastAPIResponse } from '../tokens.js'
 import { extractQuotaStatusFromError, extractQuotaStatusFromHeaders } from '../../zyAiLimits.js'
 import { createLLMAdapter } from '../client.js'
 import { feature } from 'bun:bundle'
-import { setLastMainRequestId } from 'src/bootstrap/runtime/runtimeContext.js'
-import { addToTotalSessionCost } from 'src/services/cost/costTracker.js'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
-import { getAgentContext } from 'src/services/agent/agentContext.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { logForDiagnosticsNoPII } from 'src/services/telemetry/diagLogs.js'
-import { headlessProfilerCheckpoint } from 'src/services/analytics/headlessProfiler.js'
-import { calculateCost, getModelCurrency } from 'src/services/model/modelCost.js'
-import { endQueryProfile, queryCheckpoint } from 'src/services/query/queryProfiler.js'
-import { profileCheckpoint } from 'src/services/telemetry/startupProfiler.js'
-import { type ThinkingConfig } from 'src/services/messages/thinking.js'
+import { setLastMainRequestId } from '../../../bootstrap/runtime/runtimeContext.js'
+import { addToTotalSessionCost } from '../../cost/costTracker.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../analytics/growthbook.js'
+import { getAgentContext } from '../../agent/agentContext.js'
+import { logForDebugging } from '../../infra/debug.js'
+import { logForDiagnosticsNoPII } from '../../telemetry/diagLogs.js'
+import { headlessProfilerCheckpoint } from '../../analytics/headlessProfiler.js'
+import { calculateCost, getModelCurrency } from '../../model/modelCost.js'
+import { endQueryProfile, queryCheckpoint } from '../../query/queryProfiler.js'
+import { profileCheckpoint } from '../../telemetry/startupProfiler.js'
+import { type ThinkingConfig } from '../../messages/thinking.js'
 // LLMConnectionError 用于流式超时回退时创建错误实例
 import { LLMConnectionError } from '../../../types/llm.js'
-import {
-  startSessionActivity,
-  stopSessionActivity,
-} from '../../../services/session-storage/sessionActivity.js'
+import { startSessionActivity, stopSessionActivity } from '../../session-storage/sessionActivity.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,

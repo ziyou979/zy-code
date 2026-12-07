@@ -7,11 +7,11 @@ import { type ReactNode } from 'react'
 import type { FiberRoot } from 'react-reconciler'
 import { ConcurrentRoot } from 'react-reconciler/constants.js'
 import { onExit } from 'signal-exit'
-import { flushInteractionTime } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getYogaCounters } from 'src/native-ts/yoga-layout/index.js'
-import { logForDebugging } from 'src/services/infra/debug.js'
-import { isAlternateScreenDisabled } from 'src/services/terminal/fullscreen.js'
-import { logError } from 'src/services/infra/log.js'
+import { flushInteractionTime } from '../bootstrap/runtime/runtimeContext.js'
+import { getYogaCounters } from '../native-ts/yoga-layout/index.js'
+import { logForDebugging } from '../services/infra/debug.js'
+import { isAlternateScreenDisabled } from '../services/terminal/fullscreen.js'
+import { logError } from '../services/infra/log.js'
 import { isDevEnv, isEnvTruthy } from '../services/infra/envUtils.js'
 import { colorize } from './colorize.js'
 import App from './components/App.js'
@@ -26,7 +26,7 @@ import { KeyboardEvent } from './events/keyboardEvent.js'
 import { FocusManager } from './focus.js'
 import { getTerminalFocusState, subscribeTerminalFocus } from './terminalFocusState.js'
 import { emptyFrame, type Frame, type FrameEvent } from './frame.js'
-import { dispatchClick, dispatchHover, hitTest } from './hitTest.js'
+import { clearHoveredNodes, dispatchClick, dispatchHover, hitTest } from './hitTest.js'
 import instances from './instances.js'
 import { LogUpdate } from './logUpdate.js'
 import { nodeCache } from './nodeCache.js'
@@ -1739,10 +1739,15 @@ export default class Ink {
       const inZone = row >= zone.y && row < zone.y + zone.height
       zone.setHover(inZone)
       if (inZone) {
+        this.clearHover()
         return
       }
     }
     dispatchHover(this.rootNode, col, row, this.hoveredNodes)
+  }
+
+  clearHover(): void {
+    clearHoveredNodes(this.hoveredNodes)
   }
 
   /** sticky 顶栏是否覆盖该屏幕行（0-based）。 */
@@ -2024,6 +2029,7 @@ export default class Ink {
         onSelectionChange={this.notifySelectionChange}
         onClickAt={this.dispatchClick}
         onHoverAt={this.dispatchHover}
+        onClearHover={this.clearHover}
         getHyperlinkAt={this.getHyperlinkAt}
         onOpenHyperlink={this.openHyperlink}
         onMultiClick={this.handleMultiClick}

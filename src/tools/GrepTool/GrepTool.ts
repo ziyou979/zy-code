@@ -1,18 +1,18 @@
 import { z } from 'zod/v4'
-import type { ValidationResult } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { ValidationResult } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { isENOENT } from '../../utils/errors.js'
 import { FILE_NOT_FOUND_CWD_NOTE, suggestPathUnderCwd } from '../../services/infra/file.js'
 import { getFsImplementation } from '../../services/infra/fsOperations.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { expandPath, toRelativePath } from '../../utils/path.js'
+import { expandPath, toRelativePath } from '../../services/environment/pathResolution.js'
 import {
   checkReadPermissionForTool,
   getFileReadIgnorePatterns,
 } from '../../services/permissions/filesystem.js'
 import { normalizePatternsToPath } from '../../services/permissions/internalPaths.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../../types/permissions.js'
 import { matchWildcardPattern } from '../../services/permissions/shellRuleMatching.js'
 import { getGlobExclusionsForPluginCache } from '../../services/plugins/orphanedPluginFilter.js'
 import { ripGrep } from '../../services/file-search/ripgrep.js'

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   extractNormalizedThinkingLines,
-  sliceLineWindowByWidth,
+  extractThinkingStepLine,
 } from '../../../src/components/messages/CollapsedReadSearchContent.js'
 import type { SpinnerMode } from '../../../src/components/Spinner.js'
 import type { Message } from '../../../src/types/message.js'
@@ -280,7 +280,7 @@ describe('handleMessageFromStream streaming thinking', () => {
   })
 })
 
-describe('CollapsedReadSearchContent 思考行换行更新与向左滚动窗口切片', () => {
+describe('CollapsedReadSearchContent 思考摘要', () => {
   test('extractNormalizedThinkingLines 按换行提取非空行并清理 Markdown 前缀', () => {
     const raw = '# **第一行标题**\n\n- 第二行列表内容\n   \n第三行最新思考'
     expect(extractNormalizedThinkingLines(raw)).toEqual([
@@ -290,23 +290,9 @@ describe('CollapsedReadSearchContent 思考行换行更新与向左滚动窗口�
     ])
   })
 
-  test('sliceLineWindowByWidth 在超过最大宽度时支持向左滚动视窗', () => {
-    const shortRes = sliceLineWindowByWidth('short text', 0, 20)
-    expect(shortRes).toEqual({
-      visibleText: 'short text',
-      totalWidth: 10,
-      maxStartCol: 0,
-    })
-
-    const longText = '0123456789abcdefghij0123456789'
-    const startWindow = sliceLineWindowByWidth(longText, 0, 12)
-    expect(startWindow.maxStartCol).toBe(18)
-    expect(startWindow.visibleText).toBe('0123456789a…')
-
-    const midWindow = sliceLineWindowByWidth(longText, 9, 12)
-    expect(midWindow.visibleText).toBe('…abcdefghij…')
-
-    const endWindow = sliceLineWindowByWidth(longText, 18, 12)
-    expect(endWindow.visibleText).toBe('…j0123456789')
+  test('流式摘要保留最近完整行，停止后回到首行', () => {
+    expect(extractThinkingStepLine('第一段\n第二段进行中', true)).toBe('第一段')
+    expect(extractThinkingStepLine('第一段\n第二段完成\n', true)).toBe('第二段完成')
+    expect(extractThinkingStepLine('第一段\n第二段完成')).toBe('第一段')
   })
 })

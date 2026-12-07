@@ -24,7 +24,7 @@ import {
   setCellAt,
   shiftRows,
 } from './screen.js'
-import { stringWidth } from './stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import { widestLine } from './widestLine.js'
 
 /**

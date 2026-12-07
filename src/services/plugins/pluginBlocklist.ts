@@ -9,7 +9,7 @@
  * （自建 CDN 域名，目前尚未启用）.
  */
 
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
 import { loadInstalledPlugins } from './installedPluginsManager.js'
 import { getMarketplace, loadKnownMarketplacesConfigSafe } from './marketplaceManager.js'

@@ -3,8 +3,8 @@
  * 定期采样 RSS/heap，超过阈值时记录警告并可选触发诊断。
  */
 import { getHeapStatistics } from 'node:v8'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { logError } from '../../services/infra/log.js'
+import { logForDebugging } from '../infra/debug.js'
+import { logError } from '../infra/log.js'
 
 const MB = 1024 * 1024
 const GB = 1024 * MB

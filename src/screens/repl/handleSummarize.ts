@@ -28,8 +28,8 @@ import type {
   UserMessage,
 } from '../../types/message.js'
 import type { PromptInputMode } from '../../types/textInputTypes.js'
-import { createSystemMessage } from '../../services/messages/./constructors.js'
-import { textForResubmit } from '../../services/messages/./predicates.js'
+import { createSystemMessage } from '../../services/messages/constructors.js'
+import { textForResubmit } from '../../services/messages/predicates.js'
 import { getHotContextMessages } from '../../services/messages/projections.js'
 import { buildEffectiveSystemPrompt } from '../../services/messages/systemPrompt.js'
 

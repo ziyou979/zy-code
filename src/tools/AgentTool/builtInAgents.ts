@@ -1,5 +1,5 @@
 import { feature } from 'bun:bundle'
-import { getIsNonInteractiveSession } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsNonInteractiveSession } from '../../bootstrap/runtime/runtimeContext.js'
 import { isEnvTruthy } from '../../services/infra/envUtils.js'
 import { EXPLORE_AGENT } from './built-in/exploreAgent.js'
 import { GENERAL_PURPOSE_AGENT } from './built-in/generalPurposeAgent.js'
@@ -25,16 +25,16 @@ export function getBuiltInAgents(): AgentDefinition[] {
     return []
   }
 
-  // Use lazy require inside the function body to avoid circular dependency
-  // issues at module init time. The coordinatorMode module depends on tools
-  // which depend on AgentTool which imports this file.
-  if (feature('COORDINATOR_MODE')) {
-    if (isEnvTruthy(process.env.ZY_CODE_COORDINATOR_MODE)) {
-      /* eslint-disable @typescript-eslint/no-require-imports */
-      const { getCoordinatorAgents } = require('../../coordinator/workerAgent.js')
-      /* eslint-enable @typescript-eslint/no-require-imports */
-      return getCoordinatorAgents()
-    }
+  if (feature('COORDINATOR_MODE') && isEnvTruthy(process.env.ZY_CODE_COORDINATOR_MODE)) {
+    // 编排器协议使用 worker 类型。复用通用代理的提示和工具配置，
+    // 实际工具集仍由 AgentTool 按工作代理的权限上下文计算。
+    return [
+      {
+        ...GENERAL_PURPOSE_AGENT,
+        agentType: 'worker',
+        whenToUse: 'Execute an assigned research, implementation, or verification task.',
+      },
+    ]
   }
 
   const agents: AgentDefinition[] = [GENERAL_PURPOSE_AGENT]

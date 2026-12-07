@@ -1,17 +1,17 @@
 import { z } from 'zod/v4'
 import { tSync } from '../../i18n/index.js'
-import { getSessionId, setOriginalCwd } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId, setOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { clearSystemPromptSections } from '../../constants/systemPromptSections.js'
 import { logEvent } from '../../services/analytics/index.js'
-import type { Tool } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { Tool } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { clearMemoryFileCaches } from '../../services/memory/agentsMd.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { findCanonicalGitRoot } from '../../services/infra/git.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import { getPlanSlug, getPlansDirectory } from '../../services/plans/plans.js'
 import { setCwd } from '../../services/shell/shell.js'
-import { saveWorktreeState } from '../../services/sessionStorage.js'
+import { saveWorktreeState } from '../../services/session-storage/sessionMetadata.js'
 import {
   createWorktreeForSession,
   getCurrentWorktreeSession,

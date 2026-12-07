@@ -12,15 +12,15 @@
 
 import { dirname, join } from 'node:path'
 import axios from 'axios'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { createBufferedWriter } from '../file-persistence/bufferedWriter.js'
 import { CACHE_PATHS } from '../environment/cachePaths.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { attachErrorLogSink, dateToFilename } from '../../services/infra/log.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { attachErrorLogSink, dateToFilename } from '../infra/log.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 const DATE = dateToFilename(new Date())
 
 /**

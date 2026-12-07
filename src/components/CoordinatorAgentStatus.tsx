@@ -9,10 +9,12 @@
 import * as React from 'react'
 import { BLACK_CIRCLE, POINTER, RADIO_OFF } from '../constants/figures.js'
 import { useTerminalSize } from '../hooks/useTerminalSize.js'
+import { useMainLoopModel } from '../hooks/useMainLoopModel.js'
 import { tSync } from '../i18n/index.js'
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import { Box, Text, wrapText } from '../ink/index.js'
 import { renderModelName } from '../services/model/model.js'
+import { SYNTHETIC_MODEL } from '../services/messages/constants.js'
 import { evictTerminalTask } from '../services/task-runtime/framework.js'
 import type { AppState } from '../state/AppStateStore.js'
 import { useAppState, useSetAppState } from '../state/AppState.js'
@@ -37,8 +39,18 @@ export function getVisibleAgentTasks(tasks: AppState['tasks']): LocalAgentTaskSt
     .filter((t): t is LocalAgentTaskState => isPanelAgentTask(t) && t.evictAfter !== 0)
     .sort((a, b) => a.startTime - b.startTime)
 }
+
+/** 活跃线程刚启动时使用分配的模型，有回复后优先显示实际执行模型。 */
+export function getAgentDisplayModel(task: LocalAgentTaskState): string | undefined {
+  const latest = task.messages?.findLast(
+    (message) => message.type === 'assistant' && message.message.model !== SYNTHETIC_MODEL,
+  )
+  return latest?.type === 'assistant' ? latest.message.model || task.model : task.model
+}
 export function CoordinatorTaskPanel(): React.ReactNode {
   const tasks = useAppState((s) => s.tasks)
+  const mainModel = useMainLoopModel()
+  const { columns } = useTerminalSize()
   const viewingAgentTaskId = useAppState((s_0) => s_0.viewingAgentTaskId)
   const coordinatorTaskIndex = useAppState((s_2) => s_2.coordinatorTaskIndex)
   const tasksSelected = useAppState((s_3) => s_3.footerSelection === 'tasks')
@@ -79,6 +91,14 @@ export function CoordinatorTaskPanel(): React.ReactNode {
   }
   return (
     <Box flexDirection="column" marginTop={1}>
+      <Box justifyContent="space-between" paddingX={2}>
+        <Text dimColor>
+          {tSync('coordinator.threadCount', {
+            count: visibleTasks.filter((task) => !isTerminalStatus(task.status)).length,
+          })}
+        </Text>
+        {columns >= 54 && <Text dimColor>{tSync('coordinator.selectHint')}</Text>}
+      </Box>
       <MainLine
         isSelected={selectedIndex === 0}
         isViewed={viewingAgentTaskId === undefined}
@@ -88,6 +108,7 @@ export function CoordinatorTaskPanel(): React.ReactNode {
         <AgentLine
           key={task.id}
           task={task}
+          mainModel={mainModel}
           isSelected={selectedIndex === i + 1}
           isViewed={viewingAgentTaskId === task.id}
           onClick={() => enterTeammateView(task.id, setAppState)}
@@ -121,27 +142,18 @@ function MainLine({
   isViewed: boolean
   onClick: () => void
 }) {
-  const { columns } = useTerminalSize()
   const [hover, setHover] = React.useState(false)
   const highlighted = isSelected || hover
   const prefix = highlighted ? `${POINTER} ` : '  '
   const bullet = isViewed ? BLACK_CIRCLE : RADIO_OFF
   const dim = !highlighted && !isViewed
   const label = tSync('coordinator.main')
-  const hint = tSync('coordinator.selectHint')
-  // 右侧提示占用宽度计算：prefix + bullet + " " + label + 间距 + hint。
-  // 预留 2 列安全边距，避免某些终端（如 Windows cmd）上 CJK 字符
-  // 实际渲染宽度与 stringWidth 值不一致时 hint 尾部被裁剪。
-  const used = stringWidth(prefix) + stringWidth(bullet) + 1 + stringWidth(label)
-  const gap = Math.max(1, columns - used - stringWidth(hint) - 2)
   return (
     <Box onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <Text dimColor={dim} bold={isViewed}>
         {prefix}
         {bullet} {label}
-        {' '.repeat(gap)}
       </Text>
-      <Text dimColor={true}>{hint}</Text>
     </Box>
   )
 }
@@ -154,11 +166,12 @@ function getAgentTypeLabel(agentType: string): string {
 
 type AgentLineProps = {
   task: LocalAgentTaskState
+  mainModel: string
   isSelected?: boolean
   isViewed?: boolean
   onClick?: () => void
 }
-function AgentLine({ task, isSelected, isViewed, onClick }: AgentLineProps) {
+function AgentLine({ task, mainModel, isSelected, isViewed, onClick }: AgentLineProps) {
   const { columns } = useTerminalSize()
   const [hover, setHover] = React.useState(false)
   const isRunning = !isTerminalStatus(task.status)
@@ -170,32 +183,38 @@ function AgentLine({ task, isSelected, isViewed, onClick }: AgentLineProps) {
       : (task.endTime ?? task.startTime) - task.startTime - pausedMs,
   )
   const elapsed = formatDuration(elapsedMs)
-  const displayDescription = task.progress?.summary || task.description
+  const displayDescription = task.description || getAgentTypeLabel(task.agentType)
   const highlighted = isSelected || hover
   const prefix = highlighted ? `${POINTER} ` : '  '
-  const bullet = isViewed ? BLACK_CIRCLE : RADIO_OFF
+  const bullet = task.status === 'failed' ? '✗' : isViewed || isRunning ? BLACK_CIRCLE : RADIO_OFF
   const dim = !highlighted && !isViewed
-  const typeLabel = getAgentTypeLabel(task.agentType)
-  const modelLabel = task.model ? renderModelName(task.model) : undefined
+  const model = getAgentDisplayModel(task)
+  const modelLabel = model && model !== mainModel && !isViewed ? renderModelName(model) : undefined
   const modelPart = modelLabel ? ` \xB7 ${modelLabel}` : ''
-  const typeLabelPart = `${typeLabel}${modelPart}  `
-  // 描述左侧消耗的宽度 + 右侧 elapsed 占用宽度，剩下的空间留给描述与 gap
-  const leftWidth = stringWidth(prefix) + stringWidth(bullet) + 1 + stringWidth(typeLabelPart)
-  const rightWidth = stringWidth(elapsed)
-  const availableForDesc = Math.max(0, columns - leftWidth - rightWidth - 1)
+  // 为任务名保留可读空间，再显示不同的模型和耗时；宽度不足时直接隐藏模型避免孤立省略号。
+  const leftWidth = stringWidth(prefix) + stringWidth(bullet) + 1
+  const rightWidth = stringWidth(elapsed) + 2
+  const modelMaxWidth = columns - leftWidth - rightWidth - 14
+  const boundedModelPart =
+    modelMaxWidth >= 6 ? wrapText(modelPart, modelMaxWidth, 'truncate-end') : ''
+  const availableForDesc = Math.max(
+    1,
+    columns - leftWidth - rightWidth - stringWidth(boundedModelPart) - 1,
+  )
   const truncated = wrapText(displayDescription, availableForDesc, 'truncate-end')
-  const gap = Math.max(1, columns - leftWidth - stringWidth(truncated) - rightWidth)
+  const gap = Math.max(
+    1,
+    columns - leftWidth - stringWidth(truncated) - stringWidth(boundedModelPart) - rightWidth,
+  )
   const line = (
     <Box onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <Text dimColor={dim} bold={isViewed}>
         {prefix}
-        {bullet}{' '}
-        <Text dimColor={false} bold={true}>
-          {typeLabel}
-        </Text>
-        {modelPart && <Text dimColor={true}>{modelPart}</Text>}
-        {'  '}
+        <Text color={task.status === 'failed' ? 'error' : isRunning ? 'suggestion' : undefined}>
+          {bullet}
+        </Text>{' '}
         {truncated}
+        {boundedModelPart && <Text dimColor>{boundedModelPart}</Text>}
         {' '.repeat(gap)}
         {elapsed}
       </Text>

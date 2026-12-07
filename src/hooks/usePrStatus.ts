@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getLastInteractionTime } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getLastInteractionTime } from '../bootstrap/runtime/runtimeContext.js'
 import { fetchPrStatus, type PrReviewState } from '../services/github/ghPrStatus.js'
 
 const POLL_INTERVAL_MS = 60_000

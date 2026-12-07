@@ -8,7 +8,7 @@
  * 仅入口层文件从此处导入（QueryEngine.ts、cli/print.ts）。
  */
 
-import { getMainLoopModel } from 'src/services/model/model.js'
+import { getMainLoopModel } from '../model/model.js'
 import type { Command } from '../../commands/index.js'
 import { getSystemPrompt } from '../../constants/prompts.js'
 import { getSystemContext, getUserContext } from '../context/context.js'
@@ -19,12 +19,9 @@ import type { AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
 import type { Message } from '../../types/message.js'
 import { createAbortController } from '../../utils/abortController.js'
 import type { FileStateCache } from '../file-persistence/fileStateCache.js'
-import type { CacheSafeParams } from '../../services/agent/forkedAgent.js'
+import type { CacheSafeParams } from '../agent/forkedAgent.js'
 import { asSystemPrompt } from '../api/systemPromptType.js'
-import {
-  shouldEnableThinkingByDefault,
-  type ThinkingConfig,
-} from '../../services/messages/thinking.js'
+import { shouldEnableThinkingByDefault, type ThinkingConfig } from '../messages/thinking.js'
 
 /**
  * 获取构成 API 缓存键前缀的三个上下文部分：

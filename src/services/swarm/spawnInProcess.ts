@@ -30,10 +30,10 @@ import type {
   TeammateIdentity,
 } from '../../tasks/in-process-teammate-task/types.js'
 import { createAbortController } from '../../utils/abortController.js'
-import { formatAgentId } from '../../services/agent/agentId.js'
+import { formatAgentId } from '../agent/agentId.js'
 import { emitTaskTerminatedSdkEvent } from '../task-runtime/sdkEventQueue.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { createTeammateContext } from './teammateContext.js'
 import { checkSpawnCapacity } from './agentCapacity.js'
 import { removeMemberByAgentId } from './teamHelpers.js'

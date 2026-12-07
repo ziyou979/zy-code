@@ -194,6 +194,7 @@ export interface SystemCompactBoundaryMessage extends BaseMessage {
   subtype: 'compact_boundary'
   content: string
   compactMetadata: CompactMetadata
+  logicalParentUuid?: UUID | null
   level?: string
 }
 

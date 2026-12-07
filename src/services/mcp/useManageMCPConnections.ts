@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import type { Command } from '../../commands/index.js'
 import type { Tool } from '../../tools/tool.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import {
   clearServerCache,
   fetchCommandsForClient,
@@ -34,17 +34,17 @@ import {
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
+} from '../analytics/index.js'
 import {
   dedupZyAIMcpServers,
   filterMcpServersByPolicy,
   getZyCodeMcpConfigs,
-} from 'src/services/mcp/configResolution.js'
-import { doesEnterpriseMcpConfigExist } from 'src/services/mcp/configLookup.js'
-import { isMcpServerDisabled, setMcpServerEnabled } from 'src/services/mcp/serverEnablement.js'
-import type { AppState } from 'src/state/AppStateStore.js'
-import type { PluginError } from 'src/services/plugins/types.js'
-import { createDebugLog } from 'src/services/infra/debug.js'
+} from './configResolution.js'
+import { doesEnterpriseMcpConfigExist } from './configLookup.js'
+import { isMcpServerDisabled, setMcpServerEnabled } from './serverEnablement.js'
+import type { AppState } from '../../state/AppStateStore.js'
+import type { PluginError } from '../plugins/types.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const mcpLog = createDebugLog('mcp')
 
@@ -53,8 +53,8 @@ import { useNotifications } from '../../context/notifications.js'
 import { useAppState, useAppStateStore, useSetAppState } from '../../state/AppState.js'
 import { errorMessage } from '../../utils/errors.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { logMCPDebug, logMCPError } from '../../services/infra/log.js'
-import { enqueue } from '../../services/input/messageQueueManager.js'
+import { logMCPDebug, logMCPError } from '../infra/log.js'
+import { enqueue } from '../input/messageQueueManager.js'
 import {
   CHANNEL_PERMISSION_METHOD,
   ChannelMessageNotificationSchema,

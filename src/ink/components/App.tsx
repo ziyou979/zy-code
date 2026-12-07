@@ -1,5 +1,5 @@
 import { PureComponent, type ReactNode } from 'react'
-import { updateLastInteractionTime } from 'src/bootstrap/runtime/runtimeContext.js'
+import { updateLastInteractionTime } from '../../bootstrap/runtime/runtimeContext.js'
 import { logForDebugging } from '../../services/infra/debug.js'
 import { handoffEarlyInput } from '../earlyInput.js'
 import { isEnvTruthy } from '../../services/infra/envUtils.js'
@@ -91,6 +91,7 @@ type Props = {
   // 在没有按住按钮的情况下为 mode-1003 移动事件调用。
   // 在全屏模式外为空操作（Ink.dispatchHover 会检查 altScreenActive）。
   readonly onHoverAt: (col: number, row: number) => void
+  readonly onClearHover?: () => void
   // 在点击时同步查找 (col, row) 处的 OSC 8 超链接。
   // 返回 URL 或 undefined。浏览器打开操作被延迟
   // MULTI_CLICK_TIMEOUT_MS 毫秒，以便双击可以取消它。
@@ -644,6 +645,9 @@ function processKeysInBatch(
     }
     if (sequence === FOCUS_OUT) {
       app.handleTerminalFocus(false)
+      app.lastHoverCol = -1
+      app.lastHoverRow = -1
+      app.props.onClearHover?.()
       // 防御性：如果丢失了释放事件（在终端窗口外释放鼠标——
       // 某些模拟器没有捕获指针），焦点丢失是下一个可观察到的
       // 拖拽已结束的信号。没有这一步，拖拽滚动的定时器会运行

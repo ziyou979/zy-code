@@ -11,15 +11,10 @@
 
 import { killInProcessTeammate } from '../../services/swarm/spawnInProcess.js'
 import { updateTaskState } from '../../services/task-runtime/framework.js'
-import {
-  isTerminalTaskStatus,
-  type SetAppState,
-  type Task,
-  type TaskStateBase,
-} from '../../tasks/task.js'
+import { isTerminalTaskStatus, type SetAppState, type Task, type TaskStateBase } from '../task.js'
 import type { Message } from '../../types/message.js'
 import { logForDebugging } from '../../services/infra/debug.js'
-import { createUserMessage } from '../../services/messages/./constructors.js'
+import { createUserMessage } from '../../services/messages/constructors.js'
 import type { InProcessTeammateTaskState } from './types.js'
 import { appendCappedMessage, isInProcessTeammateTask } from './types.js'
 

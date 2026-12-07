@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path'
 import { waitForScrollIdle } from '../../bootstrap/runtime/runtimeContext.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
 import { getCwd } from '../environment/cwd.js'
-import { findGitRoot } from '../../services/infra/git.js'
+import { findGitRoot } from '../infra/git.js'
 import { parseGitConfigValue } from './gitConfigParser.js'
 
 // ---------------------------------------------------------------------------

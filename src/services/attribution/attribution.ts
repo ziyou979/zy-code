@@ -1,16 +1,12 @@
 import { feature } from 'bun:bundle'
 import { stat } from 'node:fs/promises'
-import {
-  getMainLoopModel,
-  getPublicModelDisplayName,
-  getPublicModelName,
-} from 'src/services/model/model.js'
-import { getClientType } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getMainLoopModel, getPublicModelDisplayName, getPublicModelName } from '../model/model.js'
+import { getClientType } from '../../bootstrap/runtime/runtimeContext.js'
 import { getRemoteSessionUrl, isRemoteSessionLocal, PRODUCT_URL } from '../../constants/product.js'
 import { TERMINAL_OUTPUT_TAGS } from '../../constants/xml.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
 import { GLOB_TOOL_NAME } from '../../tools/GlobTool/prompt.js'
 import { GREP_TOOL_NAME } from '../../tools/GrepTool/prompt.js'
@@ -22,13 +18,13 @@ import {
   isInternalModelRepoCached,
   sanitizeModelName,
 } from '../git/commitAttribution.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { parseJSONL } from '../../utils/json.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { isMemoryFileAccess } from '../hooks/sessionFileAccessHooks.js'
-import { getTranscriptPath } from '../sessionStorage.js'
-import { readTranscriptForLoad } from '../../services/session-storage/sessionStoragePortable.js'
+import { getTranscriptPath } from '../session-storage/paths.js'
+import { readTranscriptForLoad } from '../session-storage/sessionStoragePortable.js'
 import { getInitialSettings } from '../settings/settings.js'
 import { isUndercover } from '../undercover/undercover.js'
 export type AttributionTexts = {
@@ -360,7 +356,7 @@ export async function getEnhancedPRAttribution(getAppState: () => AppState): Pro
   // 末尾的 trailer 行会成为 squash commit 上的正式 git trailers。
   if (feature('COMMIT_ATTRIBUTION') && isInternal && attributionData) {
     // @ts-expect-error
-    const { buildPRTrailers } = await import('../../services/attribution/attributionTrailer.js')
+    const { buildPRTrailers } = await import('./attributionTrailer.js')
     const trailers = buildPRTrailers(attributionData, appState.attribution)
     const result = `${summary}\n\n${trailers.join('\n')}`
     logForDebugging(`PR Attribution: returning with trailers: ${result}`)

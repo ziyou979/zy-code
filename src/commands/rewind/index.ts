@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 
 const rewind = {
   description: `Restore the code and/or conversation to a previous point`,

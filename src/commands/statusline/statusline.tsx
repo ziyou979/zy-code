@@ -13,13 +13,21 @@ import {
   getEffectiveStatuslineConfig,
   saveStatuslineConfig,
 } from '../../services/settings/statuslineConfig.js'
+import { STATUSLINE_STYLES, type StatuslineStyle } from '../../services/settings/statuslineTypes.js'
 import { createStatuslineDialog } from './StatuslineConfigDialog.js'
 
 /**
  * 写入 statusline.json 并刷新 settings 缓存，使 useSettings() 能获取最新值
  */
-function writeStatuslineAndRefresh(config: { enabled: boolean; modules?: ModuleConfig[] }): void {
-  saveStatuslineConfig(config)
+function writeStatuslineAndRefresh(config: {
+  enabled: boolean
+  style?: StatuslineStyle
+  modules?: ModuleConfig[]
+}): void {
+  saveStatuslineConfig({
+    ...config,
+    style: config.style ?? 'compact',
+  })
   resetSettingsCache()
 }
 
@@ -27,28 +35,53 @@ export const call: LocalJSXCommandCall = async (onDone, context, args) => {
   const settings = getInitialSettings()
   const effectiveConfig = getEffectiveStatuslineConfig(settings.builtInStatusBar)
   const currentlyEnabled = effectiveConfig.enabled !== false
+  const currentStyle: StatuslineStyle = effectiveConfig.style ?? 'compact'
 
   const argsLower = args.trim().toLowerCase()
 
   // ─── /statusline reset → 恢复默认 ─────────────────────────────────────
   if (argsLower === 'reset') {
     const defaults = DEFAULT_MODULES.map((m) => ({ ...m }))
-    writeStatuslineAndRefresh({ enabled: true, modules: defaults })
+    writeStatuslineAndRefresh({ enabled: true, style: 'compact', modules: defaults })
     context.setAppState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        builtInStatusBar: { enabled: true, modules: defaults },
+        builtInStatusBar: { enabled: true, style: 'compact', modules: defaults },
       },
     }))
     onDone(tSync('statusline.reset'), { display: 'system' })
     return null
   }
 
+  // ─── /statusline compact|classic → 切换布局风格 ──────────────────────
+  if ((STATUSLINE_STYLES as readonly string[]).includes(argsLower)) {
+    const nextStyle = argsLower as StatuslineStyle
+    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: true, style: nextStyle })
+    context.setAppState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        builtInStatusBar: {
+          ...prev.settings.builtInStatusBar,
+          enabled: true,
+          style: nextStyle,
+        },
+      },
+    }))
+    onDone(
+      tSync('statusline.styleChanged', {
+        style: tSync(`statusline.style.${nextStyle}` as never),
+      }),
+      { display: 'system' },
+    )
+    return null
+  }
+
   // ─── /statusline on|off → 显式开关 ────────────────────────────────────
   if (argsLower === 'on' || argsLower === 'off') {
     const enable = argsLower === 'on'
-    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: enable })
+    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: enable, style: currentStyle })
     context.setAppState((prev) => ({
       ...prev,
       settings: {
@@ -56,6 +89,7 @@ export const call: LocalJSXCommandCall = async (onDone, context, args) => {
         builtInStatusBar: {
           ...prev.settings.builtInStatusBar,
           enabled: enable,
+          style: currentStyle,
         },
       },
     }))
@@ -72,13 +106,19 @@ export const call: LocalJSXCommandCall = async (onDone, context, args) => {
     const next: ModuleConfig[] = merged.map((m) =>
       m.id === id ? { ...m, visible: !m.visible } : m,
     )
-    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: true, modules: next })
+    writeStatuslineAndRefresh({
+      ...effectiveConfig,
+      enabled: true,
+      style: currentStyle,
+      modules: next,
+    })
     context.setAppState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
         builtInStatusBar: {
           ...prev.settings.builtInStatusBar,
+          style: currentStyle,
           modules: next,
         },
       },
@@ -93,23 +133,23 @@ export const call: LocalJSXCommandCall = async (onDone, context, args) => {
   // ─── 无参数 → 弹出交互式对话框 ────────────────────────────────────────
   if (!currentlyEnabled) {
     // 未启用时先启用，再打开 dialog
-    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: true })
+    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: true, style: currentStyle })
     context.setAppState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        builtInStatusBar: { ...prev.settings.builtInStatusBar, enabled: true },
+        builtInStatusBar: { ...prev.settings.builtInStatusBar, enabled: true, style: currentStyle },
       },
     }))
   }
 
-  return createStatuslineDialog(onDone, (next) => {
-    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: true, modules: next })
+  return createStatuslineDialog(onDone, ({ style, modules }) => {
+    writeStatuslineAndRefresh({ ...effectiveConfig, enabled: true, style, modules })
     context.setAppState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
-        builtInStatusBar: { enabled: true, modules: next },
+        builtInStatusBar: { enabled: true, style, modules },
       },
     }))
   })

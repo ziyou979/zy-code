@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import type { PromptRequest, PromptResponse } from 'src/types/hooks/index.js'
+import type { PromptRequest, PromptResponse } from '../../../types/hooks/index.js'
 import type {
   NotificationHookInput,
   UserPromptExpansionHookInput,
   UserPromptSubmitHookInput,
-} from 'src/types/index.js'
+} from '../../../types/index.js'
 import { getSessionId } from '../../../bootstrap/runtime/runtimeContext.js'
 import type { ToolUseContext } from '../../../tools/tool.js'
 import { createBaseHookInput, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from '../config.js'

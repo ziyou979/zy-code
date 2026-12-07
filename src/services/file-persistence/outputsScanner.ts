@@ -10,7 +10,7 @@
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import type { Dirent } from 'node:fs'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import type { TurnStartTime } from './types.js'
 
 /** 容器环境类别（由 env-manager 经 ZY_CODE_ENVIRONMENT_KIND 注入）。 */

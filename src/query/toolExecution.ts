@@ -1,4 +1,4 @@
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../bootstrap/runtime/runtimeContext.js'
 import type { CanUseToolFn } from '../hooks/useCanUseTool.js'
 import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../services/analytics/index.js'
 import { logEvent } from '../services/analytics/index.js'
@@ -16,8 +16,8 @@ import type {
 } from '../types/message.js'
 import { executePostToolBatchHooks } from '../services/hooks/executors/tool.js'
 import { hasHookForEvent } from '../services/hooks/matcher.js'
-import { createToolUseSummaryMessage } from '../services/messages/./constructors.js'
-import { normalizeMessagesForAPI } from '../services/messages/./api.js'
+import { createToolUseSummaryMessage } from '../services/messages/constructors.js'
+import { normalizeMessagesForAPI } from '../services/messages/apiNormalize.js'
 import { queryCheckpoint } from '../services/query/queryProfiler.js'
 import type { QueryConfig } from './config.js'
 

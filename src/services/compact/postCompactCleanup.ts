@@ -4,9 +4,9 @@ import { clearSystemPromptSections } from '../../constants/systemPromptSections.
 import { getUserContext } from '../context/context.js'
 import { clearBetaTracingState } from '../telemetry/betaSessionTracing.js'
 import { clearSpeculativeChecks } from '../../tools/BashTool/bashPermissions.js'
-import { resetGetMemoryFilesCache } from '../../services/memory/agentsMd.js'
+import { resetGetMemoryFilesCache } from '../memory/agentsMd.js'
 import { clearClassifierApprovals } from '../permissions/classifierApprovals.js'
-import { clearSessionMessagesCache } from '../sessionStorage.js'
+import { clearSessionMessagesCache } from '../session-storage/logLoading.js'
 import { resetMicrocompactState } from './microCompact.js'
 
 /**

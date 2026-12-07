@@ -1,17 +1,18 @@
 import { feature } from 'bun:bundle'
 import { open } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
-import { SHELL_TOOL_NAMES } from 'src/shell-eval/shared/shellToolUtils.js'
-import type { ModelUsage } from 'src/types/index.js'
+import { SHELL_TOOL_NAMES } from '../../shell-eval/shared/shellToolUtils.js'
+import type { ModelUsage } from '../../types/index.js'
 import { DEFAULT_CURRENCY } from '../../types/currency.js'
 import type { Entry, TranscriptMessage } from '../../types/logs.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { errorMessage, isENOENT } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { readJSONLFile } from '../../utils/json.js'
-import { SYNTHETIC_MODEL } from '../messages/./constants.js'
-import { getProjectsDir, isTranscriptMessage } from '../sessionStorage.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { readJSONLFile } from '../file-persistence/jsonRead.js'
+import { SYNTHETIC_MODEL } from '../messages/constants.js'
+import { getProjectsDir } from '../session-storage/paths.js'
+import { isTranscriptMessage } from '../session-storage/predicates.js'
+import { jsonParse } from '../infra/slowOperations.js'
 import {
   getTodayDateString,
   getYesterdayDateString,
@@ -22,7 +23,7 @@ import {
   saveStatsCache,
   toDateString,
   withStatsCacheLock,
-} from '../analytics/statsCache.js'
+} from './statsCache.js'
 
 export type DailyActivity = {
   date: string // YYYY-MM-DD format
@@ -919,7 +920,7 @@ function extractShotCountFromMessages(messages: TranscriptMessage[]): number | n
   return null
 }
 
-// Transcript message types — must match isTranscriptMessage() in sessionStorage.ts.
+// Transcript message types — must match isTranscriptMessage() in session-storage/predicates.ts.
 // The canonical dateKey (see processSessionFiles) reads mainMessages[0].timestamp,
 // where mainMessages = entries.filter(isTranscriptMessage).filter(!isSidechain).
 // This peek must extract the same value to be a safe skip optimization.

@@ -1,11 +1,11 @@
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { tSync } from '../../i18n/index.js'
-import { getProjectRoot } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getProjectRoot } from '../../bootstrap/runtime/runtimeContext.js'
 import { buildMemoryPrompt, ensureMemoryDirExists } from '../../memdir/memdir.js'
 import { getMemoryBaseDir } from '../../memdir/paths.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { findCanonicalGitRoot } from '../../services/infra/git.js'
-import { sanitizePath } from '../../utils/path.js'
+import { sanitizePath } from '../../services/session-storage/sessionStoragePortable.js'
 
 // agent 持久记忆的 scope：'user' (~/.zy/agent-memory/)、'project' (.zy/agent-memory/) 或 'local' (.zy/agent-memory-local/)
 export type AgentMemoryScope = 'user' | 'project' | 'local'

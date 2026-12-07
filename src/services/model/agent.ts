@@ -1,7 +1,11 @@
 import type { PermissionMode } from '../permissions/permissionMode.js'
 import { capitalize } from '../../utils/stringUtils.js'
 import { MODEL_ALIASES, type ModelAlias } from './aliases.js'
-import { parseUserSpecifiedModel } from './model.js'
+import {
+  parseUserSpecifiedModel,
+  resolveSessionModel,
+  type SessionModelSelection,
+} from './model.js'
 
 export const AGENT_MODEL_OPTIONS = [...MODEL_ALIASES, 'inherit'] as const
 export type AgentModelAlias = (typeof AGENT_MODEL_OPTIONS)[number]
@@ -29,28 +33,31 @@ export function getAgentModel(
   toolSpecifiedModel?: ModelAlias,
   _permissionMode?: PermissionMode,
 ): string {
-  if (process.env.ZY_CODE_SUBAGENT_MODEL) {
-    return parseUserSpecifiedModel(process.env.ZY_CODE_SUBAGENT_MODEL)
-  }
+  const setting = getAgentModelSetting(agentModel, parentModel, toolSpecifiedModel)
+  return setting ? parseUserSpecifiedModel(setting) : parentModel
+}
 
-  // Prioritize tool-specified model if provided
-  if (toolSpecifiedModel) {
-    if (aliasMatchesParentTier(toolSpecifiedModel, parentModel)) {
-      return parentModel
-    }
-    return parseUserSpecifiedModel(toolSpecifiedModel)
-  }
+function getAgentModelSetting(
+  agentModel: string | undefined,
+  parentModel: string,
+  toolModel?: ModelAlias,
+) {
+  const forced = process.env.ZY_CODE_SUBAGENT_MODEL
+  if (forced) return forced
+  const setting = toolModel ?? agentModel ?? getDefaultSubagentModel()
+  return setting === 'inherit' || aliasMatchesParentTier(setting, parentModel) ? undefined : setting
+}
 
-  const agentModelWithExp = agentModel ?? getDefaultSubagentModel()
-
-  if (agentModelWithExp === 'inherit') {
-    return parentModel
-  }
-
-  if (aliasMatchesParentTier(agentModelWithExp, parentModel)) {
-    return parentModel
-  }
-  return parseUserSpecifiedModel(agentModelWithExp)
+export function resolveAgentModelRoute(
+  agentModel: string | undefined,
+  parentModel: string,
+  toolModel: ModelAlias | undefined,
+  parentRoute: SessionModelSelection | undefined,
+): SessionModelSelection | undefined {
+  const setting = getAgentModelSetting(agentModel, parentModel, toolModel)
+  return setting === undefined && parentRoute?.model === parentModel
+    ? parentRoute
+    : resolveSessionModel(setting ?? parentModel)
 }
 
 /**

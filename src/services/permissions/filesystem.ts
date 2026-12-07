@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 import { normalize, posix, sep } from 'node:path'
 import ignore from 'ignore'
 import memoize from 'lodash-es/memoize.js'
-import { hasAutoMemPathOverride, isAutoMemPath } from 'src/memdir/paths.js'
-import { isAgentMemoryPath } from 'src/tools/AgentTool/agentMemory.js'
+import { hasAutoMemPathOverride, isAutoMemPath } from '../../memdir/paths.js'
+import { isAgentMemoryPath } from '../../tools/AgentTool/agentMemory.js'
 import {
   checkPathSafetyForAutoEdit,
   hasSuspiciousWindowsPathPattern,
@@ -13,7 +13,7 @@ import {
   CLAUDE_FOLDER_PERMISSION_PATTERN,
   FILE_EDIT_TOOL_NAME,
   GLOBAL_CLAUDE_FOLDER_PERMISSION_PATTERN,
-} from 'src/tools/FileEditTool/constants.js'
+} from '../../tools/FileEditTool/constants.js'
 import type { z } from 'zod/v4'
 import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
@@ -25,19 +25,13 @@ import type {
   PermissionRuleSource,
   PermissionUpdate,
 } from '../../types/permissions.js'
-import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/prompt.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
 import { getCwd } from '../environment/cwd.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
-import {
-  getFsImplementation,
-  getPathsForPermissionCheck,
-} from '../../services/infra/fsOperations.js'
-import {
-  containsPathTraversal,
-  expandPath,
-  getDirectoryForPath,
-  sanitizePath,
-} from '../../utils/path.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
+import { getFsImplementation, getPathsForPermissionCheck } from '../infra/fsOperations.js'
+import { containsPathTraversal } from '../../utils/path.js'
+import { expandPath, getDirectoryForPath } from '../environment/pathResolution.js'
+import { sanitizePath } from '../session-storage/sessionStoragePortable.js'
 import { getPlatform } from '../shell/platform.js'
 import { windowsPathToPosixPath } from '../shell/windowsPaths.js'
 import { checkStatsigFeatureGate_CACHED_MAY_BE_STALE } from '../analytics/growthbook.js'

@@ -9,22 +9,23 @@
     "Read"
   ],
   "mcp_servers": [],
-  "model": "qwen3.7-max",
+  "model": "claude-sonnet-4-6",
   "permissionMode": "default",
   "slash_commands": [
     "update-config",
     "debug",
-    "simplify",
     "batch",
     "fewer-permission-prompts",
-    "review",
+    "dataviz",
+    "code-review",
     "security-review",
+    "simplify",
     "compact",
     "context",
-    "cost",
     "effort",
     "heapdump",
     "init",
+    "mem",
     "model",
     "pr-comments",
     "release-notes",
@@ -32,24 +33,40 @@
     "insights"
   ],
   "apiKeySource": "settingsApiKey",
-  "zy_code_version": "dev",
+  "zy_code_version": "0.0.1-dev",
   "output_style": "default",
   "agents": [
-    "general-purpose",
+    "General",
     "Explore",
-    "Plan",
-    "verification"
+    "Plan"
   ],
   "skills": [
     "update-config",
     "debug",
-    "simplify",
     "batch",
     "fewer-permission-prompts",
-    "review",
-    "security-review"
+    "dataviz",
+    "code-review",
+    "security-review",
+    "simplify"
   ],
-  "plugins": [],
+  "plugins": [
+    {
+      "name": "code-review",
+      "path": "builtin",
+      "source": "code-review@builtin"
+    },
+    {
+      "name": "security-review",
+      "path": "builtin",
+      "source": "security-review@builtin"
+    },
+    {
+      "name": "simplify",
+      "path": "builtin",
+      "source": "simplify@builtin"
+    }
+  ],
   "uuid": "[uuid]"
 }
 ---
@@ -58,28 +75,7 @@
   "message": {
     "role": "assistant",
     "id": "[id]",
-    "model": "qwen3.7-max",
-    "content": [
-      {
-        "type": "thinking",
-        "thinking": "[thinking]",
-        "signature": "[signature]"
-      }
-    ],
-    "stopReason": null,
-    "context_management": null
-  },
-  "parent_tool_use_id": null,
-  "session_id": "[session_id]",
-  "uuid": "[uuid]"
-}
----
-{
-  "type": "assistant",
-  "message": {
-    "role": "assistant",
-    "id": "[id]",
-    "model": "qwen3.7-max",
+    "model": "claude-sonnet-4-6",
     "content": [
       {
         "type": "text",
@@ -110,17 +106,19 @@
     "cacheCreationInputTokens": "[cacheCreationInputTokens]",
     "cacheReadInputTokens": "[cacheReadInputTokens]",
     "outputTokens": "[outputTokens]",
-    "server_tool_use": {
-      "web_search_requests": 0,
-      "web_fetch_requests": 0
+    "serviceTier": "standard",
+    "cacheCreation": {
+      "ephemeral1hInputTokens": 0,
+      "ephemeral5mInputTokens": 0
     },
-    "service_tier": "standard",
-    "cache_creation": {
-      "ephemeral_1h_input_tokens": "[ephemeral_1h_input_tokens]",
-      "ephemeral_5m_input_tokens": "[ephemeral_5m_input_tokens]"
+    "cacheDeletedInputTokens": 0,
+    "inferenceGeo": "",
+    "iterations": "[iterations]",
+    "serverToolUse": {
+      "webSearchRequests": "[webSearchRequests]",
+      "webFetchRequests": 0
     },
-    "inference_geo": "",
-    "iterations": "[iterations]"
+    "speed": "standard"
   },
   "modelUsage": "[modelUsage]",
   "permission_denials": [],

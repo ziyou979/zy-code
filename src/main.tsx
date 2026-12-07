@@ -29,8 +29,8 @@ import {
   setClientType,
   setIsInteractive,
   setQuestionPreviewFormat,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { setInlinePlugins } from 'src/bootstrap/runtime/runtimeContext.js'
+} from './bootstrap/runtime/runtimeContext.js'
+import { setInlinePlugins } from './bootstrap/runtime/runtimeContext.js'
 import { rewriteArgv } from './cli/argvDispatch.js'
 import { resetCursor } from './cli/bootstrap/cursor.js'
 import { isBeingDebugged } from './cli/bootstrap/debugCheck.js'

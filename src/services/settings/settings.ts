@@ -11,18 +11,18 @@ import {
 import { setLanguage } from '../../i18n/languageStore.js'
 import { getRemoteManagedSettingsSyncFromCache } from '../remote-managed-settings/syncCacheState.js'
 import { uniq } from '../../utils/array.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { logForDiagnosticsNoPII } from '../telemetry/diagLogs.js'
-import { getZyConfigHomeDir, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir, isEnvTruthy } from '../infra/envUtils.js'
 import { getErrnoCode, isENOENT } from '../../utils/errors.js'
-import { writeFileSyncAndFlush_DEPRECATED } from '../../services/infra/file.js'
+import { writeFileSyncAndFlush_DEPRECATED } from '../infra/file.js'
 import { readFileSync } from '../file-persistence/fileRead.js'
-import { getFsImplementation, safeResolvePath } from '../../services/infra/fsOperations.js'
+import { getFsImplementation, safeResolvePath } from '../infra/fsOperations.js'
 import { addFileGlobRuleToGitignore } from '../git/gitignore.js'
-import { safeParseJSON } from '../../utils/json.js'
-import { logError } from '../../services/infra/log.js'
+import { safeParseJSON } from '../infra/json.js'
+import { logError } from '../infra/log.js'
 import { getPlatform } from '../shell/platform.js'
-import { clone, jsonStringify } from '../../services/infra/slowOperations.js'
+import { clone, jsonStringify } from '../infra/slowOperations.js'
 import { profileCheckpoint } from '../telemetry/startupProfiler.js'
 import {
   type EditableSettingSource,
@@ -727,6 +727,7 @@ function loadSettingsFromDisk(): SettingsWithErrors {
         ...mergedSettings,
         builtInStatusBar: {
           enabled: statuslineConfig.enabled,
+          style: statuslineConfig.style,
           modules: statuslineConfig.modules,
         },
       }

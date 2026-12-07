@@ -4,7 +4,7 @@ import {
   probedModelSupportsAdaptiveThinking,
   probedModelSupportsThinking,
   probeThinkingFromError,
-} from 'src/services/api/modelCapabilityProbe.js'
+} from '../../../src/services/api/modelCapabilityProbe.js'
 
 describe('modelCapabilityProbe', () => {
   beforeEach(() => {

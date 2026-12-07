@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   applyModelOptionSelection,
   createTierCandidateOptions,
+  findSessionModelOption,
 } from '../../../src/services/model/modelOptions.js'
 import type { ResolvedModelReference } from '../../../src/services/model/model.js'
 
@@ -10,6 +11,17 @@ describe('modelOptions candidate selection', () => {
     { model: 'grok-4.5', provider: 'xai', candidateIndex: 0 },
     { model: 'deepseek-v4-flash', provider: 'deepseek', candidateIndex: 1 },
   ]
+
+  test('会话选择器按连接和档位定位同名候选', () => {
+    const primary = { model: 'model-a', provider: 'generic' as const, authProfile: 'primary' }
+    const backup = { ...primary, authProfile: 'backup' }
+    const standard = createTierCandidateOptions('standard', [primary, backup], primary, String)
+    const advanced = createTierCandidateOptions('advanced', [backup], backup, String)
+    const options = [...advanced, ...standard]
+    expect(findSessionModelOption(options, { ...backup, tier: 'standard' })).toBe(standard[1])
+    expect(findSessionModelOption(options, { ...primary, tier: 'standard' })).toBe(standard[0])
+    expect(findSessionModelOption(options, { ...backup, authProfile: 'removed' })).toBeUndefined()
+  })
 
   test('同一档位的候选使用唯一 picker value，并保留所属 tier', () => {
     const options = createTierCandidateOptions(

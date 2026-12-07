@@ -4,23 +4,23 @@ import { unwatchFile, watchFile } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
 import pickBy from 'lodash-es/pickBy.js'
-import type { MemoryType } from 'src/services/memory/types.js'
+import type { MemoryType } from '../memory/types.js'
 import { getOriginalCwd, getSessionTrustAccepted } from '../../bootstrap/runtime/runtimeContext.js'
 import { getAutoMemEntrypoint } from '../../memdir/paths.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { logForDiagnosticsNoPII } from '../telemetry/diagLogs.js'
 import { getGlobalZyFile } from '../environment/env.js'
-import { getZyConfigHomeDir, isEnvTruthy } from '../../services/infra/envUtils.js'
+import { getZyConfigHomeDir, isEnvTruthy } from '../infra/envUtils.js'
 import { ConfigParseError, getErrnoCode } from '../../utils/errors.js'
-import { writeFileSyncAndFlush_DEPRECATED } from '../../services/infra/file.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { findCanonicalGitRoot } from '../../services/infra/git.js'
-import { safeParseJSON } from '../../utils/json.js'
-import { stripBOM } from '../../services/file-persistence/jsonRead.js'
+import { writeFileSyncAndFlush_DEPRECATED } from '../infra/file.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { findCanonicalGitRoot } from '../infra/git.js'
+import { safeParseJSON } from '../infra/json.js'
+import { stripBOM } from '../../utils/json.js'
 import * as lockfile from '../file-persistence/lockfile.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { normalizePathForConfigKey } from '../../utils/path.js'
 import { getEssentialTrafficOnlyReason } from '../telemetry/privacyLevel.js'
 import { getManagedFilePath } from '../settings/managedPath.js'
@@ -36,11 +36,11 @@ import type {
 const teamMemPaths = feature('TEAMMEM')
   ? (require('../../memdir/teamMemPaths.js') as typeof import('../../memdir/teamMemPaths.js'))
   : null
-import type { ModelOption } from 'src/services/model/modelOptions.js'
+import type { ModelOption } from '../model/modelOptions.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
 import type { HistoryEntry, PastedContent } from '../../types/inputContent.js'
 export type { HistoryEntry, PastedContent } from '../../types/inputContent.js'
-import { jsonParse, jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonParse, jsonStringify } from '../infra/slowOperations.js'
 
 // 重入保护：防止 getConfig → logEvent → getGlobalConfig → getConfig
 // 无限递归（配置文件损坏时）。logEvent 的采样检查会读取 GrowthBook 特性，
@@ -111,6 +111,8 @@ export type ProjectConfig = {
       >
       /** 按币种分别累计的费用 */
       totalCostByCurrency?: Record<string, number>
+      totalUncachedInputTokens?: number
+      totalSteps?: number
     }
   >
   exampleFiles?: string[]

@@ -7,11 +7,14 @@ import {
   getLocalModelApiFormat,
   getLocalModelCapability,
   getLocalModelCosts,
+  getLocalModelEffortLevels,
+  getLocalModelEffortMap,
   getLocalModelInputModalities,
   getZonedMinutes,
   isMinuteInWindow,
   localModelHasCapability,
   parseClockMinutes,
+  parseModelCapabilityEntry,
 } from '../../src/services/settings/localModelCapabilities.js'
 
 let previousConfigDir: string | undefined
@@ -458,5 +461,58 @@ describe('时段费用', () => {
       promptCacheReadTokens: 0.05,
     })
     expect(offPeakEvening).toMatchObject({ inputTokens: 1.5, outputTokens: 4.5 })
+  })
+
+  test('存在具体思考档位时自动剥离 levels 中的 on，但保留 map.on 及 providerOverrides 归一化', () => {
+    const parsed = parseModelCapabilityEntry({
+      pattern: 'mixed-effort-model',
+      capabilities: {
+        thinking: {
+          effort: {
+            levels: ['on', 'light', 'balanced', 'thorough'],
+            map: { on: 'high', light: 'low', balanced: 'medium', thorough: 'high' },
+          },
+        },
+      },
+      providerOverrides: {
+        vertex: {
+          capabilities: {
+            thinking: {
+              effort: ['off', 'on', 'balanced'],
+            },
+          },
+        },
+      },
+    })
+    expect(parsed?.capabilities.thinking?.effort).toEqual({
+      levels: ['light', 'balanced', 'thorough'],
+      map: { on: 'high', light: 'low', balanced: 'medium', thorough: 'high' },
+    })
+    expect(parsed?.providerOverrides?.vertex?.capabilities?.thinking?.effort).toEqual([
+      'off',
+      'balanced',
+    ])
+
+    const dir = join(configDir, 'model-capabilities')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(
+      join(dir, '0-legacy-mixed.json'),
+      JSON.stringify({
+        models: [
+          {
+            pattern: 'legacy-mixed-thinking',
+            capabilities: ['thinking'],
+            effortLevels: ['off', 'on', 'light', 'balanced'],
+            effortMap: { on: 'medium', light: 'low', balanced: 'medium' },
+          },
+        ],
+      }),
+    )
+    expect(getLocalModelEffortLevels('legacy-mixed-thinking')).toEqual(['off', 'light', 'balanced'])
+    expect(getLocalModelEffortMap('legacy-mixed-thinking')).toEqual({
+      on: 'medium',
+      light: 'low',
+      balanced: 'medium',
+    })
   })
 })

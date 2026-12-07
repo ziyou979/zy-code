@@ -16,7 +16,7 @@ import {
   restoreDangerousPermissions,
   stripDangerousPermissionsForAutoMode,
 } from './dangerousPermissionRules.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const autoModeStateModule = true

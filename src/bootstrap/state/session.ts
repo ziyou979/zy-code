@@ -1,11 +1,11 @@
 // 会话标识与工作目录。
 // 含 sessionId / parentSessionId / sessionProjectDir / originalCwd / projectRoot / cwd /
 // directConnectServerUrl 等会话级标识字段。
-// session 切换 signal 在 _core.ts 中创建，本模块仅在 switchSession 中调用 emit。
+// 会话标识变更后通知共享状态与 PID 登记的订阅者。
 
-import type { SessionId } from 'src/types/ids.js'
+import type { SessionId } from '../../types/ids.js'
 // eslint-disable-next-line custom-rules/bootstrap-isolation
-import { createSessionId } from 'src/utils/uuid.js'
+import { createSessionId } from '../../utils/uuid.js'
 import { emitSessionSwitched, STATE } from './core.js'
 export function getSessionId(): SessionId {
   return STATE.sessionId
@@ -23,6 +23,8 @@ export function regenerateSessionId(options: { setCurrentAsParent?: boolean } = 
   // null，使 getTranscriptPath() 从 originalCwd 推导。
   STATE.sessionId = createSessionId()
   STATE.sessionProjectDir = null
+  STATE.sessionModel = undefined
+  emitSessionSwitched(STATE.sessionId)
   return STATE.sessionId
 }
 
@@ -42,6 +44,9 @@ export function getParentSessionId(): SessionId | undefined {
  *   每次调用都会重置项目目录，不会从前一个会话继承。
  */
 export function switchSession(sessionId: SessionId, projectDir: string | null = null): void {
+  if (sessionId !== STATE.sessionId) {
+    STATE.sessionModel = undefined
+  }
   // 移除传出会话的计划 slug 条目，使 Map 在
   // 重复 /resume 时保持有界。只有当前会话的 slug 会被读取
   //（plans.ts getPlanSlug 默认为 getSessionId()）。

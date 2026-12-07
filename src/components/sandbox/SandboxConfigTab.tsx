@@ -1,3 +1,4 @@
+import { tSync } from '../../i18n/index.js'
 import { Box, Text } from '../../ink/index.js'
 import {
   SandboxManager,
@@ -19,7 +20,7 @@ export function SandboxConfigTab() {
   if (!isEnabled) {
     return (
       <Box flexDirection="column" paddingY={1}>
-        <Text color="subtle">Sandbox is not enabled</Text>
+        <Text color="subtle">{tSync('sandbox.config.disabled')}</Text>
         {warningsNote}
       </Box>
     )
@@ -34,21 +35,25 @@ export function SandboxConfigTab() {
     <Box flexDirection="column" paddingY={1}>
       <Box flexDirection="column">
         <Text bold={true} color="permission">
-          Excluded Commands:
+          {tSync('sandbox.config.excludedCommands')}
         </Text>
         <Text dimColor={true}>
-          {excludedCommands.length > 0 ? excludedCommands.join(', ') : 'None'}
+          {excludedCommands.length > 0 ? excludedCommands.join(', ') : tSync('sandbox.config.none')}
         </Text>
       </Box>
       {fsReadConfig.denyOnly.length > 0 && (
         <Box marginTop={1} flexDirection="column">
           <Text bold={true} color="permission">
-            Filesystem Read Restrictions:
+            {tSync('sandbox.config.readRestrictions')}
           </Text>
-          <Text dimColor={true}>Denied: {fsReadConfig.denyOnly.join(', ')}</Text>
+          <Text dimColor={true}>
+            {tSync('sandbox.config.denied', { items: fsReadConfig.denyOnly.join(', ') })}
+          </Text>
           {fsReadConfig.allowWithinDeny && fsReadConfig.allowWithinDeny.length > 0 && (
             <Text dimColor={true}>
-              Allowed within denied: {fsReadConfig.allowWithinDeny.join(', ')}
+              {tSync('sandbox.config.readExceptions', {
+                items: fsReadConfig.allowWithinDeny.join(', '),
+              })}
             </Text>
           )}
         </Box>
@@ -56,12 +61,16 @@ export function SandboxConfigTab() {
       {fsWriteConfig.allowOnly.length > 0 && (
         <Box marginTop={1} flexDirection="column">
           <Text bold={true} color="permission">
-            Filesystem Write Restrictions:
+            {tSync('sandbox.config.writeRestrictions')}
           </Text>
-          <Text dimColor={true}>Allowed: {fsWriteConfig.allowOnly.join(', ')}</Text>
+          <Text dimColor={true}>
+            {tSync('sandbox.config.allowed', { items: fsWriteConfig.allowOnly.join(', ') })}
+          </Text>
           {fsWriteConfig.denyWithinAllow.length > 0 && (
             <Text dimColor={true}>
-              Denied within allowed: {fsWriteConfig.denyWithinAllow.join(', ')}
+              {tSync('sandbox.config.writeExceptions', {
+                items: fsWriteConfig.denyWithinAllow.join(', '),
+              })}
             </Text>
           )}
         </Box>
@@ -70,20 +79,28 @@ export function SandboxConfigTab() {
         (networkConfig.deniedHosts && networkConfig.deniedHosts.length > 0)) && (
         <Box marginTop={1} flexDirection="column">
           <Text bold={true} color="permission">
-            Network Restrictions{shouldAllowManagedSandboxDomainsOnly() ? ' (Managed)' : ''}:
+            {tSync(
+              shouldAllowManagedSandboxDomainsOnly()
+                ? 'sandbox.config.managedNetworkRestrictions'
+                : 'sandbox.config.networkRestrictions',
+            )}
           </Text>
           {networkConfig.allowedHosts && networkConfig.allowedHosts.length > 0 && (
-            <Text dimColor={true}>Allowed: {networkConfig.allowedHosts.join(', ')}</Text>
+            <Text dimColor={true}>
+              {tSync('sandbox.config.allowed', { items: networkConfig.allowedHosts.join(', ') })}
+            </Text>
           )}
           {networkConfig.deniedHosts && networkConfig.deniedHosts.length > 0 && (
-            <Text dimColor={true}>Denied: {networkConfig.deniedHosts.join(', ')}</Text>
+            <Text dimColor={true}>
+              {tSync('sandbox.config.denied', { items: networkConfig.deniedHosts.join(', ') })}
+            </Text>
           )}
         </Box>
       )}
       {allowUnixSockets && allowUnixSockets.length > 0 && (
         <Box marginTop={1} flexDirection="column">
           <Text bold={true} color="permission">
-            Allowed Unix Sockets:
+            {tSync('sandbox.config.unixSockets')}
           </Text>
           <Text dimColor={true}>{allowUnixSockets.join(', ')}</Text>
         </Box>
@@ -91,11 +108,14 @@ export function SandboxConfigTab() {
       {globPatternWarnings.length > 0 && (
         <Box marginTop={1} flexDirection="column">
           <Text bold={true} color="warning">
-            ⚠ Warning: Glob patterns not fully supported on Linux
+            {tSync('sandbox.config.globWarning')}
           </Text>
           <Text dimColor={true}>
-            The following patterns will be ignored: {globPatternWarnings.slice(0, 3).join(', ')}
-            {globPatternWarnings.length > 3 && ` (${globPatternWarnings.length - 3} more)`}
+            {tSync('sandbox.config.ignoredPatterns', {
+              patterns: globPatternWarnings.slice(0, 3).join(', '),
+            })}
+            {globPatternWarnings.length > 3 &&
+              tSync('sandbox.config.morePatterns', { count: globPatternWarnings.length - 3 })}
           </Text>
         </Box>
       )}

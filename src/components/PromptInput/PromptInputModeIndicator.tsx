@@ -1,12 +1,12 @@
-import { Box, Text } from 'src/ink/index.js'
+import { Box, Text } from '../../ink/index.js'
 import {
   AGENT_COLOR_TO_THEME_COLOR,
   AGENT_COLORS,
   type AgentColorName,
-} from 'src/tools/AgentTool/agentColorManager.js'
-import type { PromptInputMode } from 'src/types/textInputTypes.js'
-import { getTeammateColor } from 'src/services/swarm/teammate.js'
-import type { Theme } from 'src/services/environment/theme.js'
+} from '../../tools/AgentTool/agentColorManager.js'
+import type { PromptInputMode } from '../../types/textInputTypes.js'
+import { getTeammateColor } from '../../services/swarm/teammate.js'
+import type { Theme } from '../../services/environment/theme.js'
 import { POINTER } from '../../constants/figures.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
 

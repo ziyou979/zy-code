@@ -20,7 +20,7 @@ import type {
   ToolDefinition,
 } from '../../types/llm.js'
 import { getModelBetas } from '../feature-flags/betas.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { getApiKey } from '../auth/auth.js'
 import { getOAuthProviderIdForConnection } from '../oauth/oauthStorage.js'
 import { getProxyFetchOptions } from '../http/proxy.js'

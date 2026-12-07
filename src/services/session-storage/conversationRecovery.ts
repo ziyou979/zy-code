@@ -27,7 +27,7 @@ import {
   filterWhitespaceOnlyAssistantMessages,
   normalizeMessages,
 } from '../messages/normalize.js'
-import { filterUnresolvedToolUses } from '../messages/api.js'
+import { filterUnresolvedToolUses } from '../messages/apiNormalize.js'
 import { isToolUseResultMessage } from '../messages/predicates.js'
 import { NO_RESPONSE_REQUESTED } from '../messages/constants.js'
 import { copyPlanForResume } from '../plans/plans.js'
@@ -461,33 +461,8 @@ export async function loadConversationForResume(
     let sessionId: UUID | undefined
 
     if (source === undefined) {
-      // --continue: 最近的会话，跳过正在主动写入自身 transcript 的
-      // 活跃 --bg/daemon 会话。
-      const logsPromise = loadMessageLogs()
-      let skip = new Set<string>()
-      if (feature('BG_SESSIONS')) {
-        try {
-          const udsClient = await import('../../services/bridge/udsClient.js')
-          const live = await (
-            udsClient as unknown as {
-              listAllLiveSessions: () => Promise<Array<{ kind?: string; sessionId?: string }>>
-            }
-          ).listAllLiveSessions()
-          skip = new Set(
-            live.flatMap((s: { kind?: string; sessionId?: string }) =>
-              s.kind && s.kind !== 'interactive' && s.sessionId ? [s.sessionId] : [],
-            ),
-          )
-        } catch {
-          // UDS 不可用——将所有会话视为可继续的
-        }
-      }
-      const logs = await logsPromise
-      log =
-        logs.find((l) => {
-          const id = getSessionIdFromLog(l)
-          return !id || !skip.has(id)
-        }) ?? null
+      // 日志按最近更新排序，--continue 使用第一条。
+      log = (await loadMessageLogs())[0] ?? null
     } else if (sourceJsonlFile) {
       // --resume 带有 .jsonl 路径（cli/print.ts 根据后缀路由）。
       // 与下方 sid 分支相同的链式遍历——只是起始路径不同。

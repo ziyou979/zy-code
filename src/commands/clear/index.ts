@@ -5,7 +5,7 @@
  * - clearSessionCaches: import from './clear/caches.js'
  * - clearConversation: import from './clear/conversation.js'
  */
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 
 const clear = {
   type: 'local',

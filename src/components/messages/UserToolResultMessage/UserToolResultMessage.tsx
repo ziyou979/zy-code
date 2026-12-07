@@ -5,8 +5,8 @@ import {
   CANCEL_MESSAGE,
   INTERRUPT_MESSAGE_FOR_TOOL_USE,
   REJECT_MESSAGE,
-} from '../../../services/messages/./constants.js'
-import type { buildMessageLookups } from '../../../services/messages/./lookups.js'
+} from '../../../services/messages/constants.js'
+import type { buildMessageLookups } from '../../../services/messages/lookups.js'
 import { UserToolCanceledMessage } from './UserToolCanceledMessage.js'
 import { UserToolErrorMessage } from './UserToolErrorMessage.js'
 import { UserToolRejectMessage } from './UserToolRejectMessage.js'

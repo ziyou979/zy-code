@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import * as React from 'react'
-import type { CommandResultDisplay } from '../../commands/index.js'
+import type { CommandResultDisplay } from '../index.js'
 import { Dialog } from '../../components/design-system/Dialog.js'
 import { MemoryFileSelector } from '../../components/memory/MemoryFileSelector.js'
 import { getRelativeMemoryPath } from '../../components/memory/MemoryUpdateNotification.js'

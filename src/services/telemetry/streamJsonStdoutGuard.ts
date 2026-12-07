@@ -1,5 +1,5 @@
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 
 /**
  * Sentinel written to stderr ahead of any diverted non-JSON line, so that

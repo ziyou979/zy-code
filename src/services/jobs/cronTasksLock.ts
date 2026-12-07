@@ -11,14 +11,14 @@
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { z } from 'zod/v4'
-import { getProjectRoot, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getProjectRoot, getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { logForDebugging } from '../../services/infra/debug.js'
+import { logForDebugging } from '../infra/debug.js'
 import { getErrnoCode } from '../../utils/errors.js'
 import { isProcessRunning } from '../shell/genericProcessUtils.js'
-import { safeParseJSON } from '../../utils/json.js'
+import { safeParseJSON } from '../infra/json.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
+import { jsonStringify } from '../infra/slowOperations.js'
 
 const LOCK_FILE_REL = join('.zy', 'scheduled_tasks.lock')
 

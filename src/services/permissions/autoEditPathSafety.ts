@@ -5,12 +5,12 @@
  * 是否可安全自动编辑，检测危险文件、危险目录、可疑 Windows 路径模式。
  */
 import { join, sep } from 'node:path'
-import { containsVulnerableUncPath } from 'src/shell-eval/shared/readOnlyCommandValidation.js'
+import { containsVulnerableUncPath } from '../../shell-eval/shared/readOnlyCommandValidation.js'
 import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
 import { getPlatform } from '../shell/platform.js'
-import { getPathsForPermissionCheck } from '../../services/infra/fsOperations.js'
-import { expandPath } from '../../utils/path.js'
+import { getPathsForPermissionCheck } from '../infra/fsOperations.js'
+import { expandPath } from '../environment/pathResolution.js'
 import { isAutoModeQualificationPath, isZySettingsPath } from './filesystemPolicy.js'
 import { normalizeCaseForComparison, pathInWorkingPath } from './internalPaths.js'
 

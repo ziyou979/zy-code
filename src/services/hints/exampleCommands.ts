@@ -4,8 +4,8 @@ import { getCwd } from '../environment/cwd.js'
 import { getCurrentProjectConfig, saveCurrentProjectConfig } from '../config/config.js'
 import { env } from '../environment/env.js'
 import { execFileNoThrowWithCwd } from '../shell/execFileNoThrow.js'
-import { getIsGit, gitExe } from '../../services/infra/git.js'
-import { logError } from '../../services/infra/log.js'
+import { getIsGit, gitExe } from '../infra/git.js'
+import { logError } from '../infra/log.js'
 import { getGitEmail } from '../auth/user.js'
 
 // Patterns that mark a file as non-core (auto-generated, dependency, or config).

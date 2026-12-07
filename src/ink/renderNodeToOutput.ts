@@ -5,7 +5,7 @@ import type { DOMElement } from './dom.js'
 import getMaxWidth from './getMaxWidth.js'
 import { type Rectangle, rectsOverlap } from './layout/geometry.js'
 import { LayoutDisplay, LayoutEdge, type LayoutNode } from './layout/node.js'
-import { nodeCache, pendingClears } from './nodeCache.js'
+import { type CachedLayout, nodeCache, pendingClears } from './nodeCache.js'
 import type Output from './output.js'
 import renderBorder from './renderBorder.js'
 import type { Screen } from './screen.js'
@@ -1198,6 +1198,8 @@ function renderNodeToOutput(
         // 内部，因此来自 prevScreen 的子节点 blit 会恢复
         // 陈旧单元格（如果背景改变则为错误背景色）在新鲜填充之上。
         const ownBackgroundColor = node.style.backgroundColor
+        const backgroundChanged =
+          cached !== undefined && cached.backgroundColor !== boxBackgroundColor
         if (ownBackgroundColor || node.style.opaque) {
           const borderLeft = yogaNode.getComputedBorder(LayoutEdge.Left)
           const borderRight = yogaNode.getComputedBorder(LayoutEdge.Right)
@@ -1220,14 +1222,10 @@ function renderNodeToOutput(
           x,
           y,
           hasRemovedChild,
-          // backgroundColor 和 opaque 都禁用子节点 blit：填充
-          // 在每次渲染时覆盖整个内部，因此任何
-          // 布局位置偏移的子节点会从 prevScreen blit 陈旧单元格
-          // 在新鲜填充之上。之前 opaque 保持 blit 启用
-          // 基于假设：纯空格填充 + 未变化子节点 =
-          // 有效组合，但子节点确实可能重新定位（ScrollBox 重新测量
-          // 在重新渲染时 → /permissions 主体在 Down 箭头时空白，#25436）。
-          ownBackgroundColor || node.style.opaque ? undefined : prevScreen,
+          // backgroundColor 和 opaque 以及背景色变化都禁用子节点 blit：
+          // 1) 有背景填充时禁止子节点从 prevScreen 复制旧底色；
+          // 2) backgroundColor 从有色切回 undefined 时，未脏子节点也必须重绘以洗掉上帧背景色。
+          ownBackgroundColor || node.style.opaque || backgroundChanged ? undefined : prevScreen,
           boxBackgroundColor,
           prevOverlayRect,
         )
@@ -1255,7 +1253,16 @@ function renderNodeToOutput(
     }
 
     // 缓存布局边界用于脏检测
-    const rect = { x, y, width, height, top: yogaTop }
+    const rect: CachedLayout = {
+      x,
+      y,
+      width,
+      height,
+      top: yogaTop,
+      ...(node.nodeName === 'ink-box'
+        ? { backgroundColor: node.style.backgroundColor ?? inheritedBackgroundColor }
+        : {}),
+    }
     nodeCache.set(node, rect)
     if (node.style.position === 'absolute') {
       absoluteRectsCur.push(rect)

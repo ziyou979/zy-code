@@ -1,10 +1,11 @@
 import type { UUID } from 'node:crypto'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { tSync } from '../../i18n/index.js'
 import type { ToolUseContext } from '../../tools/tool.js'
 import type { LocalJSXCommandContext } from '../types.js'
 import { getHotContextMessages } from '../../services/messages/projections.js'
-import { getTranscriptPath, saveAgentName, saveCustomTitle } from '../../services/sessionStorage.js'
+import { getTranscriptPath } from '../../services/session-storage/paths.js'
+import { saveAgentName, saveCustomTitle } from '../../services/session-storage/sessionMetadata.js'
 import { isTeammate } from '../../services/swarm/teammate.js'
 import { generateSessionName } from './generateSessionName.js'
 

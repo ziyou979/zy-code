@@ -8,8 +8,8 @@ const teamMemPaths = feature('TEAMMEM')
   ? (require('./teamMemPaths.js') as typeof import('./teamMemPaths.js'))
   : null
 
-import { getKairosActive } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOriginalCwd } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getKairosActive } from '../bootstrap/runtime/runtimeContext.js'
+import { getOriginalCwd } from '../bootstrap/runtime/runtimeContext.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
 /* eslint-enable @typescript-eslint/no-require-imports */
 import {
@@ -22,7 +22,7 @@ import { logForDebugging } from '../services/infra/debug.js'
 import { hasEmbeddedSearchTools } from '../services/tool-runtime/embeddedTools.js'
 import { isEnvTruthy } from '../services/infra/envUtils.js'
 import { formatFileSize } from '../utils/format.js'
-import { getProjectDir } from '../services/sessionStorage.js'
+import { getProjectDir } from '../services/session-storage/paths.js'
 import { getInitialSettings } from '../services/settings/settings.js'
 import { MEMORY_FRONTMATTER_EXAMPLE, WHAT_NOT_TO_SAVE_SECTION } from './memoryTypes.js'
 

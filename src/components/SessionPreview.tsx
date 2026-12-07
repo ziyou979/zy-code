@@ -5,8 +5,12 @@ import { Box, Text } from '../ink/index.js'
 import { useKeybinding } from '../keybindings/useKeybinding.js'
 import { getAllBaseTools } from '../tools/tools.js'
 import type { LogOption } from '../types/logs.js'
-import { formatRelativeTimeAgo } from '../utils/format.js'
-import { getSessionIdFromLog, isLiteLog, loadFullLog } from '../services/sessionStorage.js'
+import { formatRelativeTimeAgo } from '../i18n/format.js'
+import {
+  getSessionIdFromLog,
+  isLiteLog,
+  loadFullLog,
+} from '../services/session-storage/logLoading.js'
 import { ConfigurableShortcutHint } from './ConfigurableShortcutHint.js'
 import { Byline } from './design-system/Byline.js'
 import { KeyboardShortcutHint } from './design-system/KeyboardShortcutHint.js'

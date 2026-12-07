@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from 'react'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../bootstrap/runtime/runtimeContext.js'
 import { initializeTeammateContextFromSession } from '../services/swarm/reconnection.js'
 import { readTeamFile } from '../services/swarm/teamHelpers.js'
 import { initializeTeammateHooks } from '../services/swarm/teammateInit.js'

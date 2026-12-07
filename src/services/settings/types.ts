@@ -1,7 +1,7 @@
 import { feature } from 'bun:bundle'
 import { z } from 'zod/v4'
 import { SandboxSettingsSchema } from '../../entrypoints/sandboxTypes.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { lazySchema } from '../../utils/lazySchema.js'
 import {
   CustomModelSchema,
@@ -11,7 +11,11 @@ import {
   ProviderScopedSettingsSchema,
 } from './settingsModelSchemas.js'
 import { ZY_CODE_SETTINGS_SCHEMA_URL } from './constants.js'
-import { STATUSLINE_MODULE_IDS, STATUSLINE_PATH_MODES } from './statuslineTypes.js'
+import {
+  STATUSLINE_MODULE_IDS,
+  STATUSLINE_PATH_MODES,
+  STATUSLINE_STYLES,
+} from './statuslineTypes.js'
 import { MarketplaceSourceSchema } from '../plugins/schemas.js'
 import {
   AllowedMcpServerEntrySchema,
@@ -468,6 +472,7 @@ export const SettingsSchema = lazySchema(() =>
       builtInStatusBar: z
         .object({
           enabled: z.boolean().optional(),
+          style: z.enum(STATUSLINE_STYLES).optional(),
           modules: z
             .array(
               z.object({

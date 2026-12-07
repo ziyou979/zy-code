@@ -6,7 +6,7 @@ import { tSync } from '../../i18n/index.js'
 import { Box, Text } from '../../ink/index.js'
 import type { ToolResultBlock } from '../../types/llm.js'
 import { getDisplayPath } from '../../services/infra/file.js'
-import { extractTag } from '../../services/messages/./predicates.js'
+import { extractTag } from '../../services/messages/predicates.js'
 import type { Input, Output } from './LSPTool.js'
 import { getSymbolAtPosition } from './symbolContext.js'
 

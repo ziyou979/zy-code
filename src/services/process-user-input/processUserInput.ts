@@ -1,8 +1,8 @@
 import { feature } from 'bun:bundle'
 import { randomUUID } from 'node:crypto'
-import type { QuerySource } from 'src/constants/querySource.js'
-import { logEvent } from 'src/services/analytics/index.js'
-import { getContentText } from 'src/services/messages/predicates.js'
+import type { QuerySource } from '../../constants/querySource.js'
+import { logEvent } from '../analytics/index.js'
+import { getContentText } from '../messages/predicates.js'
 import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { type LocalJSXCommandContext } from '../../commands/index.js'
 import type { CanUseToolFn } from '../../hooks/useCanUseTool.js'
@@ -21,7 +21,10 @@ import type { PermissionMode } from '../../types/permissions.js'
 import { isValidImagePaste, type PromptInputMode } from '../../types/textInputTypes.js'
 import type { EffortLevel } from '../effort/effort.js'
 import { toArray } from '../../utils/generators.js'
-import { executeUserPromptExpansionHooks } from '../hooks/executors/notification.js'
+import {
+  executeUserPromptExpansionHooks,
+  executeUserPromptSubmitHooks,
+} from '../hooks/executors/notification.js'
 import { hasHookForEvent } from '../hooks/matcher.js'
 import {
   createImageMetadataText,
@@ -33,7 +36,7 @@ import {
   createSystemMessage,
   createUserMessage,
 } from '../messages/constructors.js'
-import { queryCheckpoint } from '../../services/query/queryProfiler.js'
+import { queryCheckpoint } from '../query/queryProfiler.js'
 import { parseSlashCommand } from '../commands/slashCommandParsing.js'
 import {
   type AgentMentionAttachment,
@@ -41,7 +44,7 @@ import {
   getAttachmentMessages,
 } from '../attachments/attachments.js'
 import type { PastedContent } from '../config/config.js'
-import { executeUserPromptSubmitHooks, getUserPromptSubmitHookBlockingMessage } from '../hooks.js'
+import { getUserPromptSubmitHookBlockingMessage } from '../hooks/messages.js'
 import { hasWorkflowKeyword } from '../workflow/keyword.js'
 import { processTextPrompt } from './processTextPrompt.js'
 export type ProcessUserInputContext = ToolUseContext & LocalJSXCommandContext

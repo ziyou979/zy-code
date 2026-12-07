@@ -3,7 +3,7 @@ import type {
   AttachmentMessage,
   SystemMessage,
   UserMessage,
-} from 'src/types/message.js'
+} from '../types/message.js'
 
 /**
  * 为用户消息标记 sourceToolUseID，使其在 Tool 执行完成前保持临时状态。

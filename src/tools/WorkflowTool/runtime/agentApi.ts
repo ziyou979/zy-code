@@ -1,5 +1,5 @@
 import { updateTaskState } from '../../../services/task-runtime/framework.js'
-import type { ToolUseContext } from '../../../tools/tool.js'
+import type { ToolUseContext } from '../../tool.js'
 import type { LocalWorkflowTaskState } from '../../../tasks/local-workflow-task/localWorkflowTask.js'
 import type { MutableWorkflowBudget } from './budget.js'
 import type { WorkflowSemaphore } from './concurrency.js'
@@ -25,8 +25,9 @@ export interface WorkflowAgentContext {
   budget: MutableWorkflowBudget
   progressCtx: ProgressContext
   abortSignal: AbortSignal
-  journal?: WorkflowJournal
+  journal?: Pick<WorkflowJournal, 'appendStarted' | 'appendResult'>
   journalIndex?: JournalIndex
+  executeAgent?: typeof runWorkflowAgent
 }
 
 /**
@@ -86,14 +87,15 @@ export function createAgentFunction(ctx: WorkflowAgentContext) {
 
       // 记录 started
       if (ctx.journal) {
-        void ctx.journal.appendStarted(currentKey, ctx.progressCtx.taskId)
+        await ctx.journal.appendStarted(currentKey, ctx.progressCtx.taskId)
       }
 
-      const result = await runWorkflowAgent(prompt, opts, ctx)
+      ctx.abortSignal.throwIfAborted()
+      const result = await (ctx.executeAgent ?? runWorkflowAgent)(prompt, opts, ctx)
 
       // 记录 result
       if (ctx.journal && result !== null) {
-        void ctx.journal.appendResult(currentKey, ctx.progressCtx.taskId, result)
+        await ctx.journal.appendResult(currentKey, ctx.progressCtx.taskId, result)
       }
 
       return result

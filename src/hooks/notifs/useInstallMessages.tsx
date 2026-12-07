@@ -1,5 +1,5 @@
 import type { Notification } from '../../context/notifications.js'
-import { checkInstall } from 'src/services/native-installer/index.js'
+import { checkInstall } from '../../services/native-installer/index.js'
 import { useStartupNotification } from './useStartupNotification.js'
 export function useInstallMessages() {
   useStartupNotification(_temp2)

@@ -25,8 +25,8 @@ import {
   addSkillDirectories,
   discoverSkillDirsForPaths,
 } from '../../skills/loadSkillsDir.js'
-import type { ToolUseContext } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { ToolUseContext } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import type { ImageSource } from '../../types/llm.js'
 import { getCwd } from '../../services/environment/cwd.js'
 import { getZyConfigHomeDir, isEnvTruthy } from '../../services/infra/envUtils.js'
@@ -52,9 +52,9 @@ import {
 import { lazySchema } from '../../utils/lazySchema.js'
 import { logError } from '../../services/infra/log.js'
 import { isAutoMemFile } from '../../services/memory/memoryFileDetection.js'
-import { createUserMessage } from '../../services/messages/./constructors.js'
+import { createUserMessage } from '../../services/messages/constructors.js'
 import { mapNotebookCellsToToolResult, readNotebook } from '../../services/attachments/notebook.js'
-import { expandPath } from '../../utils/path.js'
+import { expandPath } from '../../services/environment/pathResolution.js'
 import { extractPDFPages, getPDFPageCount, readPDF } from '../../services/attachments/pdf.js'
 import {
   isPDFExtension,
@@ -65,16 +65,16 @@ import {
   checkReadPermissionForTool,
   matchingRuleForInput,
 } from '../../services/permissions/filesystem.js'
-import type { PermissionDecision } from 'src/types/permissions.js'
+import type { PermissionDecision } from '../../types/permissions.js'
 import { matchWildcardPattern } from '../../services/permissions/shellRuleMatching.js'
 import { readFileInRange } from '../../services/file-persistence/readFileInRange.js'
 import { semanticNumber } from '../../utils/semanticNumber.js'
 import { jsonStringify } from '../../services/infra/slowOperations.js'
 import { BASH_TOOL_NAME } from '../BashTool/toolName.js'
 import { getDefaultFileReadingLimits } from './limits.js'
+import { FILE_READ_TOOL_NAME } from './toolName.js'
 import {
   DESCRIPTION,
-  FILE_READ_TOOL_NAME,
   FILE_UNCHANGED_STUB,
   LINE_FORMAT_INSTRUCTION,
   OFFSET_INSTRUCTION_DEFAULT,

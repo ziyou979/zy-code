@@ -1,6 +1,6 @@
-import type { AppState } from 'src/state/AppStateStore.js'
-import { HOOK_EVENTS } from 'src/types/index.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import type { AppState } from '../../state/AppStateStore.js'
+import { HOOK_EVENTS } from '../../types/index.js'
+import { createDebugLog } from '../infra/debug.js'
 import type { HooksSettings } from '../settings/types.js'
 import { addSessionHook, removeSessionHook } from './sessionHooks.js'
 

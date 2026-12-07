@@ -6,10 +6,12 @@
  */
 
 import { getInitialSettings } from '../settings/settings.js'
+import { getSessionModel } from '../../bootstrap/runtime/runtimeContext.js'
 import type { SettingsJson } from '../settings/types.js'
 import { isAPIError } from '../../types/llm.js'
 import { errorMessage } from '../../utils/errors.js'
 import { CannotRetryError } from '../api/withRetry.js'
+import { memoizeWithLRU } from '../../utils/memoize.js'
 import {
   advanceModelCandidate,
   getAuthProfileForModelFromSettings,
@@ -17,19 +19,53 @@ import {
   getProviderForModelFromSettings,
   isModelFailoverEnabled,
   type ResolvedModelReference,
+  type SessionModelSelection,
 } from './model.js'
 import { getModelFailoverConfig, type ModelChainFailoverReason } from './modelChainState.js'
+import { isModelAllowed } from './modelAllowlist.js'
 import { getAPIProvider } from './providers.js'
 
 /** 同一候选连续「整轮 withRetry 耗尽」次数 */
-const consecutiveExhaustionCounts = new Map<string, number>()
+const defaultCounts = new Map<string, number>()
+let taskCounts = new WeakMap<AbortController, Map<string | undefined, Map<string, number>>>()
+const sessionCounts = memoizeWithLRU(
+  (_sessionId: string) => new Map<string, number>(),
+  (sessionId) => sessionId,
+  32,
+)
 
-function countKey(tier: string, index: number): string {
-  return `${tier}:${index}`
+type FailureContext = {
+  counts: Map<string, number>
+  route?: SessionModelSelection
+}
+
+export function getAuthChainFailureCounts(
+  sessionId: string,
+  task?: AbortController,
+  agentId?: string,
+): Map<string, number> {
+  if (!task) return sessionCounts(sessionId)
+  let agents = taskCounts.get(task)
+  if (!agents) {
+    agents = new Map()
+    taskCounts.set(task, agents)
+  }
+  // 同步 worker 可能共用父任务 AbortController，失败计数仍按 Agent 隔离。
+  const existing = agents.get(agentId)
+  if (existing) return existing
+  const counts = new Map<string, number>()
+  agents.set(agentId, counts)
+  return counts
+}
+
+function countKey(tier: string, candidate: ResolvedModelReference): string {
+  return JSON.stringify([tier, candidate.model, candidate.provider, candidate.authProfile])
 }
 
 export function clearAuthChainFailureCounts(): void {
-  consecutiveExhaustionCounts.clear()
+  defaultCounts.clear()
+  taskCounts = new WeakMap()
+  sessionCounts.cache.clear()
 }
 
 function unwrapError(error: unknown): unknown {
@@ -111,6 +147,8 @@ export function tryAdvanceAuthChainOnError(
   currentModel: string,
   error: unknown,
   settings: SettingsJson | null | undefined = getOptionalSettings(),
+  sessionOwned = false,
+  failure?: FailureContext,
 ): {
   from: ResolvedModelReference
   next: ResolvedModelReference
@@ -132,18 +170,17 @@ export function tryAdvanceAuthChainOnError(
     return null
   }
 
-  const tier = getActiveModelTier(resolvedSettings)
   const fallbackProvider = getAPIProvider()
-  const activeProvider = getProviderForModelFromSettings(
-    resolvedSettings,
-    currentModel,
-    fallbackProvider,
-  )
-  const activeAuthProfile = getAuthProfileForModelFromSettings(
-    resolvedSettings,
-    currentModel,
-    activeProvider,
-  )
+  const activeSessionModel = sessionOwned ? getSessionModel() : undefined
+  const pinned =
+    failure?.route ?? (activeSessionModel?.model === currentModel ? activeSessionModel : undefined)
+  const tier = pinned?.tier ?? getActiveModelTier(resolvedSettings)
+  const activeProvider =
+    pinned?.provider ??
+    getProviderForModelFromSettings(resolvedSettings, currentModel, fallbackProvider)
+  const activeAuthProfile = pinned
+    ? pinned.authProfile
+    : getAuthProfileForModelFromSettings(resolvedSettings, currentModel, activeProvider)
   const candidates = getModelCandidatesForTier(tier, resolvedSettings, activeProvider)
   if (candidates.length < 2) {
     return null
@@ -154,17 +191,18 @@ export function tryAdvanceAuthChainOnError(
     (candidate) =>
       candidate.model === currentModel &&
       candidate.provider === activeProvider &&
-      (activeAuthProfile === undefined || candidate.authProfile === activeAuthProfile),
+      candidate.authProfile === activeAuthProfile,
   )
   if (fromIndex < 0) {
     return null
   }
   const from = candidates[fromIndex]!
 
-  const key = countKey(tier, fromIndex)
-  const prev = consecutiveExhaustionCounts.get(key) ?? 0
+  const counts = failure?.counts ?? defaultCounts
+  const key = countKey(tier, from)
+  const prev = counts.get(key) ?? 0
   const nextCount = prev + 1
-  consecutiveExhaustionCounts.set(key, nextCount)
+  counts.set(key, nextCount)
 
   const { maxConsecutiveFailures } = getModelFailoverConfig(resolvedSettings)
   if (nextCount < maxConsecutiveFailures) {
@@ -172,29 +210,38 @@ export function tryAdvanceAuthChainOnError(
   }
 
   // 仅提议：sticky 只在 commit 时写入，confirm 确认前不落盘
-  const peek = candidates[fromIndex + 1]
+  const toIndex = failure
+    ? candidates.findIndex(
+        (candidate, index) => index > fromIndex && isModelAllowed(candidate.model),
+      )
+    : fromIndex + 1
+  const peek = toIndex >= 0 ? candidates[toIndex] : undefined
   if (!peek) {
     return null
   }
-  const next = { ...peek, candidateIndex: fromIndex + 1 }
+  const next = { ...peek, candidateIndex: toIndex }
   const commit = () => {
-    const done = advanceModelCandidate(tier, fromIndex, reason, resolvedSettings, activeProvider)
+    // 已绑定会话只切换本次会话的连接，避免将降级写成新会话默认。
+    const done =
+      pinned || failure
+        ? next
+        : advanceModelCandidate(tier, fromIndex, reason, resolvedSettings, activeProvider)
     if (done) {
       // 推进成功：清零旧计数，新候选从 0 计
-      consecutiveExhaustionCounts.delete(key)
-      consecutiveExhaustionCounts.set(countKey(tier, fromIndex + 1), 0)
+      counts.delete(key)
+      counts.delete(countKey(tier, next))
     }
     return done
   }
   // 拒绝/取消：清零计数，阈值重新累计
-  const decline = () => void consecutiveExhaustionCounts.delete(key)
+  const decline = () => void counts.delete(key)
 
   return {
     from,
     next,
     reason,
     fromIndex,
-    toIndex: next.candidateIndex ?? fromIndex + 1,
+    toIndex: next.candidateIndex ?? toIndex,
     tier,
     commit,
     decline,
@@ -203,12 +250,26 @@ export function tryAdvanceAuthChainOnError(
 }
 
 /** 请求成功时清除该模型相关失败计数 */
-export function noteAuthChainSuccess(currentModel: string, settings?: SettingsJson | null): void {
+export function noteAuthChainSuccess(
+  currentModel: string,
+  settings?: SettingsJson | null,
+  sessionOwned = false,
+  failure?: FailureContext,
+): void {
   const s = settings ?? getOptionalSettings()
-  const tier = getActiveModelTier(s)
-  const candidates = getModelCandidatesForTier(tier, s, getAPIProvider())
-  const index = candidates.findIndex((c) => c.model === currentModel)
-  if (index >= 0) {
-    consecutiveExhaustionCounts.delete(countKey(tier, index))
-  }
+  const selection = sessionOwned ? getSessionModel() : undefined
+  const pinned = failure?.route ?? (selection?.model === currentModel ? selection : undefined)
+  const tier = pinned?.tier ?? getActiveModelTier(s)
+  const provider = pinned?.provider ?? getProviderForModelFromSettings(s, currentModel)
+  const authProfile = pinned
+    ? pinned.authProfile
+    : getAuthProfileForModelFromSettings(s, currentModel, provider)
+  const candidates = getModelCandidatesForTier(tier, s, provider)
+  const match = candidates.find(
+    (candidate) =>
+      candidate.model === currentModel &&
+      candidate.provider === provider &&
+      candidate.authProfile === authProfile,
+  )
+  if (match) (failure?.counts ?? defaultCounts).delete(countKey(tier, match))
 }

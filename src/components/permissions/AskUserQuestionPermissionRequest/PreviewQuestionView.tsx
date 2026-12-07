@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../../i18n/index.js'
 import { ARROW_DOWN, ARROW_UP, POINTER, TICK } from '../../../constants/figures.js'
 import { useTerminalSize } from '../../../hooks/useTerminalSize.js'
 import type { KeyboardEvent } from '../../../ink/events/keyboardEvent.js'

@@ -1,4 +1,4 @@
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../../i18n/index.js'
 import { getOriginalCwd } from '../../bootstrap/runtime/runtimeContext.js'
 import { Box, Text, useTheme } from '../../ink/index.js'
 import { sanitizeToolNameForAnalytics } from '../../services/analytics/metadata.js'

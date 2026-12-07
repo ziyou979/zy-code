@@ -1,6 +1,6 @@
 import { execFileNoThrow } from '../shell/execFileNoThrow.js'
-import { getBranch, getDefaultBranch, getIsGit } from '../../services/infra/git.js'
-import { jsonParse } from '../../services/infra/slowOperations.js'
+import { getBranch, getDefaultBranch, getIsGit } from '../infra/git.js'
+import { jsonParse } from '../infra/slowOperations.js'
 
 export type PrReviewState =
   | 'approved'

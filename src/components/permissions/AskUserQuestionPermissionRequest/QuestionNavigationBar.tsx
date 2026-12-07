@@ -1,7 +1,7 @@
 import { CHECKBOX_OFF, CHECKBOX_ON, TICK } from '../../../constants/figures.js'
 import { tSync } from '../../../i18n/index.js'
 import { useTerminalSize } from '../../../hooks/useTerminalSize.js'
-import { stringWidth } from '../../../ink/stringWidth.js'
+import { stringWidth } from '../../../utils/stringWidth.js'
 import { Box, Text } from '../../../ink/index.js'
 import type { Question } from '../../../tools/AskUserQuestionTool/AskUserQuestionTool.js'
 import { truncateToWidth } from '../../../utils/truncate.js'

@@ -1,4 +1,4 @@
-import type { Command } from '../../commands/index.js'
+import type { Command } from '../index.js'
 import { getMainLoopModel, renderModelName } from '../../services/model/model.js'
 import { shouldInferenceConfigCommandBeImmediate } from '../../services/commands/immediateCommand.js'
 

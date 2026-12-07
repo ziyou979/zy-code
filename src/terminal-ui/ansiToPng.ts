@@ -16,7 +16,7 @@
  */
 
 import { deflateSync } from 'node:zlib'
-import { stringWidth } from '../ink/stringWidth.js'
+import { stringWidth } from '../utils/stringWidth.js'
 import {
   type AnsiColor,
   DEFAULT_BG,

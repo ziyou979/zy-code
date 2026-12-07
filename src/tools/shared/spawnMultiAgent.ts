@@ -8,10 +8,10 @@ import {
   getChromeFlagOverride,
   getFlagSettingsPath,
   getInlinePlugins,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionBypassPermissionsMode } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getMainLoopModelOverride } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionBypassPermissionsMode } from '../../bootstrap/runtime/runtimeContext.js'
+import { getMainLoopModelOverride } from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { parseUserSpecifiedModel } from '../../services/model/model.js'
 import { isTmuxAvailable } from '../../services/swarm/backends/detection.js'
 import {
@@ -55,7 +55,7 @@ import { registerTask } from '../../services/task-runtime/framework.js'
 import { quote } from '../../shell-eval/bash/shellQuote.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import { createTaskStateBase, generateTaskId } from '../../tasks/task.js'
-import type { ToolUseContext } from '../../tools/tool.js'
+import type { ToolUseContext } from '../tool.js'
 import type { InProcessTeammateTaskState } from '../../tasks/in-process-teammate-task/types.js'
 import { formatAgentId } from '../../services/agent/agentId.js'
 import { isInBundledMode } from '../../services/environment/bundledMode.js'

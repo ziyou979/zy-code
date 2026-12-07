@@ -7,8 +7,8 @@ const coordinatorModule = feature('COORDINATOR_MODE')
   ? (require('../../coordinator/coordinatorMode.js') as typeof import('../../coordinator/coordinatorMode.js'))
   : undefined
 /* eslint-enable @typescript-eslint/no-require-imports */
-import { Box, Text, Link } from '../../ink/index.js'
-import { stringWidth } from '../../ink/stringWidth.js'
+import { Box, type ClickEvent, Link, Text } from '../../ink/index.js'
+import { stringWidth } from '../../utils/stringWidth.js'
 import * as React from 'react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { VimMode, PromptInputMode } from '../../types/textInputTypes.js'
@@ -30,7 +30,7 @@ import { shouldHideTasksFooter } from '../tasks/TaskStatusUtils.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
 import { TeamStatus } from '../teams/TeamStatus.js'
 import { isInProcessEnabled } from '../../services/swarm/backends/registry.js'
-import { useAppState, useAppStateStore } from 'src/state/AppState.js'
+import { useAppState, useAppStateStore } from '../../state/AppState.js'
 import HistorySearchInput from './HistorySearchInput.js'
 import { usePrStatus } from '../../hooks/usePrStatus.js'
 import type { KeyboardShortcutAction } from '../design-system/KeyboardShortcutHint.js'
@@ -80,6 +80,7 @@ type Props = {
   setHistoryQuery: (query: string) => void
   historyFailedMatch: boolean
   onOpenTasksDialog?: (taskId?: string) => void
+  onCycleMode?: () => void
 }
 function ProactiveCountdown() {
   const nextTickAt = useSyncExternalStore(
@@ -128,6 +129,7 @@ export function PromptInputFooterLeftSide({
   setHistoryQuery,
   historyFailedMatch,
   onOpenTasksDialog,
+  onCycleMode,
 }: Props) {
   if (exitMessage.show) {
     return (
@@ -174,6 +176,7 @@ export function PromptInputFooterLeftSide({
           teammateFooterIndex={teammateFooterIndex}
           tmuxSelected={tmuxSelected}
           onOpenTasksDialog={onOpenTasksDialog}
+          onCycleMode={onCycleMode}
         />
       }
     </Box>
@@ -189,6 +192,7 @@ type ModeIndicatorProps = {
   tmuxSelected: boolean
   teammateFooterIndex?: number
   onOpenTasksDialog?: (taskId?: string) => void
+  onCycleMode?: () => void
 }
 function ModeIndicator({
   mode,
@@ -200,8 +204,10 @@ function ModeIndicator({
   tmuxSelected,
   teammateFooterIndex,
   onOpenTasksDialog,
+  onCycleMode,
 }: ModeIndicatorProps): React.ReactNode {
   const { columns } = useTerminalSize()
+  const [modeHovered, setModeHovered] = useState(false)
   const modeCycleShortcut = useShortcutDisplay('chat:cycleMode', 'Chat', 'shift+tab')
   const tasks = useAppState((s) => s.tasks)
   const teamContext = useAppState((s_0) => s_0.teamContext)
@@ -349,19 +355,42 @@ function ModeIndicator({
   // 字体的实际字形宽度可能与列宽不同，此处不能保证跨字体的视觉间距相同。
   const modeSymbol = currentMode ? permissionModeSymbol(currentMode) : ''
   const modeSymbolPadding = ' '.repeat(Math.max(0, 2 - stringWidth(modeSymbol)))
-  const modePart =
+  const modeText =
     currentMode && hasActiveMode ? (
       <Text color={getModeColor(currentMode)} key="mode">
         {modeSymbol}
-        {modeSymbolPadding} {permissionModeIndicator(currentMode)} {tSync('permissionMode.on')}
-        {shouldShowModeHint && (
-          <Text dimColor>
-            {' '}
-            <KeyboardShortcutHint shortcut={modeCycleShortcut} action="cycle" parens />
-          </Text>
-        )}
+        {modeSymbolPadding} {permissionModeIndicator(currentMode)}
       </Text>
     ) : null
+  const modeHint =
+    currentMode && hasActiveMode && shouldShowModeHint ? (
+      <Text dimColor>
+        {' '}
+        <KeyboardShortcutHint shortcut={modeCycleShortcut} action="cycle" parens />
+      </Text>
+    ) : null
+  const modeBox = modeText ? (
+    onCycleMode ? (
+      <Box
+        flexShrink={0}
+        noSelect={true}
+        backgroundColor={modeHovered ? 'userMessageBackgroundHover' : undefined}
+        onClick={(event: ClickEvent) => {
+          if (event.cellIsBlank) {
+            return
+          }
+          event.stopImmediatePropagation()
+          onCycleMode()
+        }}
+        onMouseEnter={() => setModeHovered(true)}
+        onMouseLeave={() => setModeHovered(false)}
+      >
+        {modeText}
+      </Box>
+    ) : (
+      <Box flexShrink={0}>{modeText}</Box>
+    )
+  ) : null
 
   // Build parts array - exclude BackgroundTaskStatus when we have teammate pills
   // (teammate pills get their own row)
@@ -441,11 +470,7 @@ function ModeIndicator({
   if (hasTeammatePills) {
     // Don't append spinner hints when viewing a completed teammate —
     // the "esc to return to team lead" hint already replaces "esc to interrupt"
-    const otherParts = [
-      ...(modePart ? [modePart] : []),
-      ...parts,
-      ...(isViewingCompletedTeammate ? [] : hintParts),
-    ]
+    const trailingParts = [...parts, ...(isViewingCompletedTeammate ? [] : hintParts)]
     return (
       <Box flexDirection="column">
         <Box>
@@ -457,9 +482,20 @@ function ModeIndicator({
             onOpenDialog={onOpenTasksDialog}
           />
         </Box>
-        {otherParts.length > 0 && (
-          <Box>
-            <Byline>{otherParts}</Byline>
+        {(modeBox || trailingParts.length > 0) && (
+          <Box height={1} overflow="hidden">
+            {modeBox && (
+              <Box flexShrink={0}>
+                {modeBox}
+                {modeHint}
+                {trailingParts.length > 0 && <Text dimColor> · </Text>}
+              </Box>
+            )}
+            {trailingParts.length > 0 && (
+              <Text wrap="truncate">
+                <Byline>{trailingParts}</Byline>
+              </Text>
+            )}
           </Box>
         )}
       </Box>
@@ -483,7 +519,7 @@ function ModeIndicator({
         onOpenDialog={onOpenTasksDialog}
       />
     ) : null
-  if (parts.length === 0 && !tasksPart && !modePart && showHint) {
+  if (parts.length === 0 && !tasksPart && !modeBox && showHint) {
     parts.push(
       <Text dimColor key="shortcuts-hint">
         {tSync('shortcut.shortcutsHint')}
@@ -566,7 +602,7 @@ function ModeIndicator({
   // part (e.g. the selection copy/native-select hints) grow the column
   // from 0→1 row. Always render 1 row in fullscreen; return a space when
   // empty so Yoga reserves the row without painting anything visible.
-  if (parts.length === 0 && !tasksPart && !modePart) {
+  if (parts.length === 0 && !tasksPart && !modeBox) {
     return isFullscreenEnvEnabled() ? <Text> </Text> : null
   }
 
@@ -574,9 +610,10 @@ function ModeIndicator({
   // truncate at the tail as one string inside the Text wrapper.
   return (
     <Box height={1} overflow="hidden">
-      {modePart && (
+      {modeBox && (
         <Box flexShrink={0}>
-          {modePart}
+          {modeBox}
+          {modeHint}
           {(tasksPart || parts.length > 0) && <Text dimColor> · </Text>}
         </Box>
       )}

@@ -12,17 +12,21 @@ import {
 import {
   BatchLogRecordProcessor,
   ConsoleLogRecordExporter,
+  type LogRecordExporter,
   LoggerProvider,
 } from '@opentelemetry/sdk-logs'
 import {
   ConsoleMetricExporter,
+  type MetricReader,
   MeterProvider,
   PeriodicExportingMetricReader,
+  type PushMetricExporter,
 } from '@opentelemetry/sdk-metrics'
 import {
   BasicTracerProvider,
   BatchSpanProcessor,
   ConsoleSpanExporter,
+  type SpanExporter,
 } from '@opentelemetry/sdk-trace-base'
 import {
   ATTR_SERVICE_NAME,
@@ -38,20 +42,20 @@ import {
   setLoggerProvider,
   setMeterProvider,
   setTracerProvider,
-} from 'src/bootstrap/runtime/runtimeContext.js'
-import { getOtelHeadersFromHelper } from 'src/services/auth/auth.js'
-import { getPlatform, getWslVersion } from 'src/services/shell/platform.js'
+} from '../../bootstrap/runtime/runtimeContext.js'
+import { getOtelHeadersFromHelper } from '../auth/auth.js'
+import { getPlatform, getWslVersion } from '../shell/platform.js'
 
-import { getCACertificates } from '../../services/http/caCerts.js'
+import { getCACertificates } from '../http/caCerts.js'
 import { registerCleanup } from '../cleanup/cleanupRegistry.js'
-import { getHasFormattedOutput, logForDebugging } from '../../services/infra/debug.js'
-import { isEnvTruthy, isInternalBuild } from '../../services/infra/envUtils.js'
+import { getHasFormattedOutput, logForDebugging } from '../infra/debug.js'
+import { isEnvTruthy, isInternalBuild } from '../infra/envUtils.js'
 import { errorMessage } from '../../utils/errors.js'
-import { getMTLSConfig } from '../../services/http/mtls.js'
-import { getProxyUrl, shouldBypassProxy } from '../../services/http/proxy.js'
+import { getMTLSConfig } from '../http/mtls.js'
+import { getProxyUrl, shouldBypassProxy } from '../http/proxy.js'
 import { getInitialSettings } from '../settings/settings.js'
-import { jsonStringify } from '../../services/infra/slowOperations.js'
-import { profileCheckpoint } from '../telemetry/startupProfiler.js'
+import { jsonStringify } from '../infra/slowOperations.js'
+import { profileCheckpoint } from './startupProfiler.js'
 import { isBetaTracingEnabled } from './betaSessionTracing.js'
 import { BigQueryMetricsExporter } from './bigqueryExporter.js'
 import { ZyCodeDiagLogger } from './logger.js'
@@ -115,6 +119,21 @@ export function parseExporterTypes(value: string | undefined): string[] {
     .filter((t) => t !== 'none')
 }
 
+// 遥测扩展由部署方按需安装。保留动态模块名以免把未配置的扩展引入编译。
+async function loadExporter<T>(
+  packageName: string,
+  exportName: string,
+): Promise<new (config?: Record<string, unknown>) => T> {
+  const module: Record<string, unknown> = await import(packageName)
+  const Exporter = module[exportName]
+  if (typeof Exporter !== 'function') {
+    throw new TypeError(`${packageName} does not export ${exportName}`)
+  }
+  return Exporter as new (
+    config?: Record<string, unknown>,
+  ) => T
+}
+
 async function getOtlpReaders() {
   const exporterTypes = parseExporterTypes(process.env.OTEL_METRICS_EXPORTER)
   const exportInterval = parseInt(
@@ -122,7 +141,7 @@ async function getOtlpReaders() {
     10,
   )
 
-  const exporters = []
+  const exporters: Array<MetricReader | PushMetricExporter> = []
   for (const exporterType of exporterTypes) {
     if (exporterType === 'console') {
       // Custom console exporter that shows resource attributes
@@ -154,25 +173,25 @@ async function getOtlpReaders() {
         case 'grpc': {
           // Lazy-import to keep @grpc/grpc-js (~700KB) out of the telemetry chunk
           // when the protocol is http/protobuf (ant default) or http/json.
-          const { OTLPMetricExporter } = await import(
-            // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-            '@opentelemetry/exporter-metrics-otlp-grpc' as any
+          const OTLPMetricExporter = await loadExporter<PushMetricExporter>(
+            '@opentelemetry/exporter-metrics-otlp-grpc',
+            'OTLPMetricExporter',
           )
           exporters.push(new OTLPMetricExporter())
           break
         }
         case 'http/json': {
-          const { OTLPMetricExporter } = await import(
-            // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-            '@opentelemetry/exporter-metrics-otlp-http' as any
+          const OTLPMetricExporter = await loadExporter<PushMetricExporter>(
+            '@opentelemetry/exporter-metrics-otlp-http',
+            'OTLPMetricExporter',
           )
           exporters.push(new OTLPMetricExporter(httpConfig))
           break
         }
         case 'http/protobuf': {
-          const { OTLPMetricExporter } = await import(
-            // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-            '@opentelemetry/exporter-metrics-otlp-proto' as any
+          const OTLPMetricExporter = await loadExporter<PushMetricExporter>(
+            '@opentelemetry/exporter-metrics-otlp-proto',
+            'OTLPMetricExporter',
           )
           exporters.push(new OTLPMetricExporter(httpConfig))
           break
@@ -183,8 +202,10 @@ async function getOtlpReaders() {
           )
       }
     } else if (exporterType === 'prometheus') {
-      // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-      const { PrometheusExporter } = await import('@opentelemetry/exporter-prometheus' as any)
+      const PrometheusExporter = await loadExporter<MetricReader>(
+        '@opentelemetry/exporter-prometheus',
+        'PrometheusExporter',
+      )
       exporters.push(new PrometheusExporter())
     } else {
       throw new Error(
@@ -216,7 +237,7 @@ async function getOtlpLogExporters() {
     `[3P telemetry] getOtlpLogExporters: types=${jsonStringify(exporterTypes)}, protocol=${protocol}, endpoint=${endpoint}`,
   )
 
-  const exporters = []
+  const exporters: LogRecordExporter[] = []
   for (const exporterType of exporterTypes) {
     if (exporterType === 'console') {
       exporters.push(new ConsoleLogRecordExporter())
@@ -225,20 +246,26 @@ async function getOtlpLogExporters() {
 
       switch (protocol) {
         case 'grpc': {
-          // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-          const { OTLPLogExporter } = await import('@opentelemetry/exporter-logs-otlp-grpc' as any)
+          const OTLPLogExporter = await loadExporter<LogRecordExporter>(
+            '@opentelemetry/exporter-logs-otlp-grpc',
+            'OTLPLogExporter',
+          )
           exporters.push(new OTLPLogExporter())
           break
         }
         case 'http/json': {
-          // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-          const { OTLPLogExporter } = await import('@opentelemetry/exporter-logs-otlp-http' as any)
+          const OTLPLogExporter = await loadExporter<LogRecordExporter>(
+            '@opentelemetry/exporter-logs-otlp-http',
+            'OTLPLogExporter',
+          )
           exporters.push(new OTLPLogExporter(httpConfig))
           break
         }
         case 'http/protobuf': {
-          // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-          const { OTLPLogExporter } = await import('@opentelemetry/exporter-logs-otlp-proto' as any)
+          const OTLPLogExporter = await loadExporter<LogRecordExporter>(
+            '@opentelemetry/exporter-logs-otlp-proto',
+            'OTLPLogExporter',
+          )
           exporters.push(new OTLPLogExporter(httpConfig))
           break
         }
@@ -258,7 +285,7 @@ async function getOtlpLogExporters() {
 async function getOtlpTraceExporters() {
   const exporterTypes = parseExporterTypes(process.env.OTEL_TRACES_EXPORTER)
 
-  const exporters = []
+  const exporters: SpanExporter[] = []
   for (const exporterType of exporterTypes) {
     if (exporterType === 'console') {
       exporters.push(new ConsoleSpanExporter())
@@ -271,25 +298,25 @@ async function getOtlpTraceExporters() {
 
       switch (protocol) {
         case 'grpc': {
-          const { OTLPTraceExporter } = await import(
-            // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-            '@opentelemetry/exporter-trace-otlp-grpc' as any
+          const OTLPTraceExporter = await loadExporter<SpanExporter>(
+            '@opentelemetry/exporter-trace-otlp-grpc',
+            'OTLPTraceExporter',
           )
           exporters.push(new OTLPTraceExporter())
           break
         }
         case 'http/json': {
-          const { OTLPTraceExporter } = await import(
-            // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-            '@opentelemetry/exporter-trace-otlp-http' as any
+          const OTLPTraceExporter = await loadExporter<SpanExporter>(
+            '@opentelemetry/exporter-trace-otlp-http',
+            'OTLPTraceExporter',
           )
           exporters.push(new OTLPTraceExporter(httpConfig))
           break
         }
         case 'http/protobuf': {
-          const { OTLPTraceExporter } = await import(
-            // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-            '@opentelemetry/exporter-trace-otlp-proto' as any
+          const OTLPTraceExporter = await loadExporter<SpanExporter>(
+            '@opentelemetry/exporter-trace-otlp-proto',
+            'OTLPTraceExporter',
           )
           exporters.push(new OTLPTraceExporter(httpConfig))
           break
@@ -336,11 +363,9 @@ async function initializeBetaTracing(
     return
   }
 
-  const [{ OTLPTraceExporter }, { OTLPLogExporter }] = await Promise.all([
-    // @ts-expect-error
-    import('@opentelemetry/exporter-trace-otlp-http'),
-    // @ts-expect-error
-    import('@opentelemetry/exporter-logs-otlp-http'),
+  const [OTLPTraceExporter, OTLPLogExporter] = await Promise.all([
+    loadExporter<SpanExporter>('@opentelemetry/exporter-trace-otlp-http', 'OTLPTraceExporter'),
+    loadExporter<LogRecordExporter>('@opentelemetry/exporter-logs-otlp-http', 'OTLPLogExporter'),
   ])
 
   const httpConfig = {
@@ -367,15 +392,12 @@ async function initializeBetaTracing(
 
   // Initialize log exporter
   const logExporter = new OTLPLogExporter(logHttpConfig)
-  const loggerProvider = new LoggerProvider({
-    resource,
-    processors: [
-      new BatchLogRecordProcessor(logExporter, {
-        scheduledDelayMillis: DEFAULT_LOGS_EXPORT_INTERVAL_MS,
-      }),
-    ],
-    // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-  } as any)
+  const loggerProvider = new LoggerProvider({ resource })
+  loggerProvider.addLogRecordProcessor(
+    new BatchLogRecordProcessor(logExporter, {
+      scheduledDelayMillis: DEFAULT_LOGS_EXPORT_INTERVAL_MS,
+    }),
+  )
 
   logs.setGlobalLoggerProvider(loggerProvider)
   setLoggerProvider(loggerProvider)
@@ -543,20 +565,16 @@ export async function initializeTelemetry() {
     logForDebugging(`[3P telemetry] Created ${logExporters.length} log exporter(s)`)
 
     if (logExporters.length > 0) {
-      const loggerProvider = new LoggerProvider({
-        resource,
-        // Add batch processors for each exporter
-        processors: logExporters.map(
-          (exporter) =>
-            new BatchLogRecordProcessor(exporter, {
-              scheduledDelayMillis: parseInt(
-                process.env.OTEL_LOGS_EXPORT_INTERVAL || DEFAULT_LOGS_EXPORT_INTERVAL_MS.toString(),
-                10,
-              ),
-            }),
-        ),
-        // biome-ignore lint/suspicious/noExplicitAny: 遥测 SDK 类型不完善
-      } as any)
+      const loggerProvider = new LoggerProvider({ resource })
+      const scheduledDelayMillis = parseInt(
+        process.env.OTEL_LOGS_EXPORT_INTERVAL || DEFAULT_LOGS_EXPORT_INTERVAL_MS.toString(),
+        10,
+      )
+      for (const exporter of logExporters) {
+        loggerProvider.addLogRecordProcessor(
+          new BatchLogRecordProcessor(exporter, { scheduledDelayMillis }),
+        )
+      }
 
       // Register the logger provider globally
       logs.setGlobalLoggerProvider(loggerProvider)

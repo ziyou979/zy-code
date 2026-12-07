@@ -5,9 +5,9 @@
  * 此组件不渲染任何内容——它仅注册 cancel 快捷键处理函数。
  */
 import { useCallback, useRef } from 'react'
-import { logEvent } from 'src/services/analytics/index.js'
-import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from 'src/services/analytics/metadata.js'
-import { useAppState, useAppStateStore, useSetAppState } from 'src/state/AppState.js'
+import { logEvent } from '../services/analytics/index.js'
+import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../services/analytics/metadata.js'
+import { useAppState, useAppStateStore, useSetAppState } from '../state/AppState.js'
 import { isVimModeEnabled } from '../components/PromptInput/utils.js'
 import type { ToolUseConfirm } from '../components/permissions/PermissionRequest.js'
 import type { SpinnerMode } from '../types/spinner.js'

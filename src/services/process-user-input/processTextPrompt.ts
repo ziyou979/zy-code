@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { setPromptId } from 'src/bootstrap/runtime/runtimeContext.js'
-import type { AttachmentMessage, SystemMessage, UserMessage } from 'src/types/message.js'
+import { setPromptId } from '../../bootstrap/runtime/runtimeContext.js'
+import type { AttachmentMessage, SystemMessage, UserMessage } from '../../types/message.js'
 import { logEvent } from '../analytics/index.js'
 import type { UserContentBlock } from '../../types/llm.js'
 import type { PermissionMode } from '../../types/permissions.js'

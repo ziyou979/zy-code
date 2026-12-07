@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNotifications } from 'src/context/notifications.js'
-import { Text } from 'src/ink/index.js'
-import { getRateLimitWarning, getUsingOverageText } from 'src/services/zyAiLimits.js'
-import { useZyAiLimits } from 'src/services/zyAiLimitsHook.js'
-import { hasZyAiBillingAccess } from 'src/services/billing/billing.js'
+import { useNotifications } from '../../context/notifications.js'
+import { Text } from '../../ink/index.js'
+import { getRateLimitWarning, getUsingOverageText } from '../../services/zyAiLimits.js'
+import { useZyAiLimits } from '../../services/zyAiLimitsHook.js'
+import { hasZyAiBillingAccess } from '../../services/billing/billing.js'
 export function useRateLimitWarningNotification(model: string) {
   const { addNotification } = useNotifications()
   const zyAiLimits = useZyAiLimits()

@@ -1,7 +1,7 @@
 import chalk from 'chalk'
 import * as React from 'react'
 import { useCallback, useMemo, useState } from 'react'
-import { useSetAppState } from 'src/state/AppState.js'
+import { useSetAppState } from '../../state/AppState.js'
 import { POINTER } from '../../constants/figures.js'
 import { tSync } from '../../i18n/index.js'
 import type { KeyboardEvent } from '../../ink/events/keyboardEvent.js'

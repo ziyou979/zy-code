@@ -1,4 +1,4 @@
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../bootstrap/runtime/runtimeContext.js'
 import { checkStatsigFeatureGate_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
 import type { SessionId } from '../types/ids.js'
 import { isEnvTruthy, isInternalBuild } from '../services/infra/envUtils.js'

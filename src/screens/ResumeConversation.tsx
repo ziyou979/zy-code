@@ -1,8 +1,8 @@
 import { feature } from 'bun:bundle'
 import { dirname } from 'node:path'
 import React from 'react'
-import { useTerminalSize } from 'src/hooks/useTerminalSize.js'
-import { getOriginalCwd, switchSession } from 'src/bootstrap/runtime/runtimeContext.js'
+import { useTerminalSize } from '../hooks/useTerminalSize.js'
+import { getOriginalCwd, switchSession } from '../bootstrap/runtime/runtimeContext.js'
 import type { Command } from '../commands/index.js'
 import { LogSelector } from '../components/LogSelector.js'
 import { Spinner } from '../components/Spinner.js'
@@ -30,7 +30,7 @@ import { loadConversationForResume } from '../services/session-storage/conversat
 import { checkCrossProjectResume } from '../services/session-storage/crossProjectResume.js'
 import type { FileHistorySnapshot } from '../services/file-persistence/fileHistory.js'
 import { logError } from '../services/infra/log.js'
-import { createSystemMessage } from '../services/messages/./constructors.js'
+import { createSystemMessage } from '../services/messages/constructors.js'
 import {
   computeStandaloneAgentContext,
   restoreAgentFromSession,
@@ -38,15 +38,18 @@ import {
 } from '../services/session-storage/sessionRestore.js'
 import {
   adoptResumedSessionFile,
-  enrichLogs,
-  isCustomTitleEnabled,
-  loadAllProjectsMessageLogsProgressive,
-  loadSameRepoMessageLogsProgressive,
   recordContentReplacement,
   resetSessionFilePointer,
-  restoreSessionMetadata,
+} from '../services/session-storage/transcript.js'
+import {
+  enrichLogs,
+  loadAllProjectsMessageLogsProgressive,
+  loadSameRepoMessageLogsProgressive,
   type SessionLogResult,
-} from '../services/sessionStorage.js'
+} from '../services/session-storage/logLoading.js'
+import { isCustomTitleEnabled } from '../services/session-storage/env.js'
+import { restoreSessionMetadata } from '../services/session-storage/sessionMetadata.js'
+import { initializeSessionModel } from '../services/model/sessionModel.js'
 import type { ThinkingConfig } from '../services/messages/thinking.js'
 import type { ContentReplacementRecord } from '../services/mcp/toolResultStorage.js'
 import { REPL } from './REPL.js'
@@ -80,6 +83,8 @@ type Props = {
   taskListId?: string
   filterByPr?: boolean | number | string
   thinkingConfig: ThinkingConfig
+  modelOverride?: string
+  effortOverride?: boolean
   onTurnComplete?: (messages: Message[]) => void | Promise<void>
 }
 export function ResumeConversation({
@@ -100,10 +105,13 @@ export function ResumeConversation({
   taskListId,
   filterByPr,
   thinkingConfig,
+  modelOverride,
+  effortOverride,
   onTurnComplete,
 }: Props): React.ReactNode {
   const { rows } = useTerminalSize()
   const agentDefinitions = useAppState((s) => s.agentDefinitions)
+  const effortValue = useAppState((s) => s.effortValue)
   const setAppState = useSetAppState()
   const [logs, setLogs] = React.useState<LogOption[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -268,7 +276,7 @@ export function ResumeConversation({
       }))
       if (feature('COORDINATOR_MODE')) {
         /* eslint-disable @typescript-eslint/no-require-imports */
-        const { saveMode } = require('../services/sessionStorage.js')
+        const { saveMode } = require('../services/session-storage/sessionMetadata.js')
         const { isCoordinatorMode } =
           require('../coordinator/coordinatorMode.js') as typeof import('../coordinator/coordinatorMode.js')
         /* eslint-enable @typescript-eslint/no-require-imports */
@@ -293,6 +301,14 @@ export function ResumeConversation({
             }
           : result_3,
       )
+      const modelState = initializeSessionModel(effortValue, {
+        transcriptPath: log_0.fullPath,
+        modelOverride,
+        effortOverride,
+        useStartupDefaults: true,
+        agentModel: resolvedAgentDef?.model,
+      })
+      setAppState((prev) => ({ ...prev, ...modelState }))
       if (!forkSession) {
         restoreWorktreeForResume(result_3.worktreeSession)
         if (result_3.sessionId) {

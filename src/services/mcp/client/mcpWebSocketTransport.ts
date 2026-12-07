@@ -3,7 +3,7 @@ import { type JSONRPCMessage, JSONRPCMessageSchema } from '@modelcontextprotocol
 import type WsWebSocket from 'ws'
 import { logForDiagnosticsNoPII } from '../../telemetry/diagLogs.js'
 import { toError } from '../../../utils/errors.js'
-import { jsonParse, jsonStringify } from '../../../services/infra/slowOperations.js'
+import { jsonParse, jsonStringify } from '../../infra/slowOperations.js'
 
 // WebSocket readyState constants (same for both native and ws)
 const WS_CONNECTING = 0

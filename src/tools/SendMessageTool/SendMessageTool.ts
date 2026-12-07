@@ -1,10 +1,9 @@
-import { feature } from 'bun:bundle'
 import { z } from 'zod/v4'
 import type { BackendType } from '../../services/swarm/backends/types.js'
 import { TEAM_LEAD_NAME } from '../../services/swarm/constants.js'
 import { readTeamFileAsync } from '../../services/swarm/teamHelpers.js'
-import type { Tool, ToolUseContext } from '../../tools/tool.js'
-import { buildTool, type ToolDef } from '../../tools/tool.js'
+import type { Tool, ToolUseContext } from '../tool.js'
+import { buildTool, type ToolDef } from '../tool.js'
 import { findTeammateTaskByAgentId } from '../../tasks/in-process-teammate-task/InProcessTeammateTask.js'
 import {
   isLocalAgentTask,
@@ -16,10 +15,8 @@ import { generateRequestId } from '../../services/agent/agentId.js'
 import { isAgentSwarmsEnabled } from '../../services/swarm/agentSwarmsEnabled.js'
 import { logForDebugging } from '../../services/infra/debug.js'
 import { errorMessage } from '../../utils/errors.js'
-import { truncate } from '../../utils/truncate.js'
 import { gracefulShutdown } from '../../bootstrap/lifecycle/gracefulShutdown.js'
 import { lazySchema } from '../../utils/lazySchema.js'
-import { parseAddress } from '../../services/bridge/peerAddress.js'
 import { semanticBoolean } from '../../utils/semanticBoolean.js'
 import { jsonStringify } from '../../services/infra/slowOperations.js'
 import {
@@ -64,13 +61,7 @@ const StructuredMessage = lazySchema(() =>
 
 const inputSchema = lazySchema(() =>
   z.object({
-    to: z
-      .string()
-      .describe(
-        feature('UDS_INBOX')
-          ? 'Recipient: teammate name, "*" for broadcast, "uds:<socket-path>" for a local peer, or "bridge:<session-id>" for a Remote Control peer (use ListPeers to discover)'
-          : 'Recipient: teammate name, or "*" for broadcast to all teammates',
-      ),
+    to: z.string().describe('Recipient: teammate name, or "*" for broadcast to all teammates'),
     summary: z
       .string()
       .optional()
@@ -580,37 +571,11 @@ export const SendMessageTool: Tool<InputSchema, SendMessageToolOutput> = buildTo
     }
   },
 
-  async checkPermissions(input, _context) {
-    if (feature('UDS_INBOX') && parseAddress(input.to).scheme === 'bridge') {
-      return {
-        behavior: 'ask' as const,
-        message: `Send a message to Remote Control session ${input.to}? It arrives as a user prompt on the receiving ZY (possibly another machine) via remote servers.`,
-        // safetyCheck (not mode) — permissions.ts guards this before both
-        // bypassPermissions (step 1g) and auto-mode's allowlist/classifier.
-        // Cross-machine prompt injection must stay bypass-immune.
-        decisionReason: {
-          type: 'safetyCheck',
-          reason: 'Cross-machine bridge message requires explicit user consent',
-          classifierApprovable: false,
-        },
-      }
-    }
-    return { behavior: 'allow' as const, updatedInput: input }
-  },
-
   async validateInput(input, _context) {
     if (input.to.trim().length === 0) {
       return {
         result: false,
         message: 'to must not be empty',
-        errorCode: 9,
-      }
-    }
-    const addr = parseAddress(input.to)
-    if (addr.scheme === 'uds' && addr.target.trim().length === 0) {
-      return {
-        result: false,
-        message: 'address target must not be empty',
         errorCode: 9,
       }
     }
@@ -620,16 +585,6 @@ export const SendMessageTool: Tool<InputSchema, SendMessageToolOutput> = buildTo
         message: 'to must be a bare teammate name or "*" — there is only one team per session',
         errorCode: 9,
       }
-    }
-    if (
-      feature('UDS_INBOX') &&
-      parseAddress(input.to).scheme === 'uds' &&
-      typeof input.message === 'string'
-    ) {
-      // UDS cross-session send: summary isn't rendered (UI.tsx returns null
-      // for string messages), so don't require it. Structured messages fall
-      // through to the rejection below.
-      return { result: true }
     }
     if (typeof input.message === 'string') {
       if (!input.summary || input.summary.trim().length === 0) {
@@ -649,14 +604,6 @@ export const SendMessageTool: Tool<InputSchema, SendMessageToolOutput> = buildTo
         errorCode: 9,
       }
     }
-    if (feature('UDS_INBOX') && parseAddress(input.to).scheme !== 'other') {
-      return {
-        result: false,
-        message: 'structured messages cannot be sent cross-session — only plain text',
-        errorCode: 9,
-      }
-    }
-
     if (input.message.type === 'shutdown_response' && input.to !== TEAM_LEAD_NAME) {
       return {
         result: false,
@@ -702,35 +649,6 @@ export const SendMessageTool: Tool<InputSchema, SendMessageToolOutput> = buildTo
   },
 
   async call(input, context, canUseTool, assistantMessage) {
-    if (feature('UDS_INBOX') && typeof input.message === 'string') {
-      const addr = parseAddress(input.to)
-      if (addr.scheme === 'uds') {
-        /* eslint-disable @typescript-eslint/no-require-imports */
-        const { sendToUdsSocket } = require('../../services/bridge/udsClient.js')
-        /* eslint-enable @typescript-eslint/no-require-imports */
-        try {
-          await (sendToUdsSocket as (target: string, message: string) => Promise<void>)(
-            addr.target,
-            input.message,
-          )
-          const preview = input.summary || truncate(input.message, 50)
-          return {
-            data: {
-              success: true,
-              message: `“${preview}” → ${input.to}`,
-            },
-          }
-        } catch (e) {
-          return {
-            data: {
-              success: false,
-              message: `Failed to send to ${input.to}: ${errorMessage(e)}`,
-            },
-          }
-        }
-      }
-    }
-
     // Route to in-process subagent by name or raw agentId before falling
     // through to ambient-team resolution. Stopped agents are auto-resumed.
     if (typeof input.message === 'string' && input.to !== '*') {

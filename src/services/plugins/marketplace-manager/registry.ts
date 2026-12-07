@@ -1,6 +1,6 @@
 import { resolve, sep } from 'node:path'
-import { logForDebugging } from '../../../services/infra/debug.js'
-import { isEnvTruthy } from '../../../services/infra/envUtils.js'
+import { logForDebugging } from '../../infra/debug.js'
+import { isEnvTruthy } from '../../infra/envUtils.js'
 import { errorMessage } from '../../../utils/errors.js'
 import { getSettingsForSource } from '../../settings/settings.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../analytics/growthbook.js'

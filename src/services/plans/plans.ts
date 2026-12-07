@@ -2,24 +2,24 @@ import { randomUUID } from 'node:crypto'
 import { copyFile, writeFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import memoize from 'lodash-es/memoize.js'
-import { getEnvironmentKind } from 'src/services/file-persistence/outputsScanner.js'
-import type { AgentId, SessionId } from 'src/types/ids.js'
-import type { LogOption } from 'src/types/logs.js'
+import { getEnvironmentKind } from '../file-persistence/outputsScanner.js'
+import type { AgentId, SessionId } from '../../types/ids.js'
+import type { LogOption } from '../../types/logs.js'
 import type {
   AssistantMessage,
   AttachmentMessage,
   SystemFileSnapshotMessage,
   UserMessage,
-} from 'src/types/message.js'
-import { getPlanSlugCache } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+} from '../../types/message.js'
+import { getPlanSlugCache } from '../../bootstrap/runtime/runtimeContext.js'
+import { getSessionId } from '../../bootstrap/runtime/runtimeContext.js'
 import { EXIT_PLAN_MODE_TOOL_NAME } from '../../tools/ExitPlanModeTool/constants.js'
 import { getCwd } from '../environment/cwd.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { getZyConfigHomeDir } from '../../services/infra/envUtils.js'
+import { logForDebugging } from '../infra/debug.js'
+import { getZyConfigHomeDir } from '../infra/envUtils.js'
 import { isENOENT } from '../../utils/errors.js'
-import { getFsImplementation } from '../../services/infra/fsOperations.js'
-import { logError } from '../../services/infra/log.js'
+import { getFsImplementation } from '../infra/fsOperations.js'
+import { logError } from '../infra/log.js'
 import { getInitialSettings } from '../settings/settings.js'
 import { generateWordSlug } from '../../utils/words.js'
 
@@ -375,9 +375,9 @@ export async function persistFileSnapshotIfRemote(): Promise<void> {
       snapshotFiles,
     }
 
-    const { recordTranscript } = await import('../sessionStorage.js')
+    const { recordTranscript } = await import('../session-storage/transcript.js')
     // SystemFileSnapshotMessage 不在 Message 联合中，需通过 unknown 桥接
-    await recordTranscript([message as unknown as import('src/types/message.js').Message])
+    await recordTranscript([message as unknown as import('../../types/message.js').Message])
   } catch (error) {
     logError(error)
   }

@@ -1,5 +1,6 @@
 import type { DOMElement } from './dom.js'
 import type { Rectangle } from './layout/geometry.js'
+import type { Color } from './styles.js'
 
 /**
  * 每个渲染节点的缓存布局边界（用于 blit 和清除）。
@@ -13,6 +14,8 @@ export type CachedLayout = {
   width: number
   height: number
   top?: number
+  /** 上帧生效的背景色，用于识别 backgroundColor 从有色切回透明时禁用子节点 stale blit */
+  backgroundColor?: Color
 }
 
 export const nodeCache = new WeakMap<DOMElement, CachedLayout>()

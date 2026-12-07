@@ -186,6 +186,10 @@ export const getLoggerProvider: StateModule['getLoggerProvider'] = (...args) =>
 
 export const getMainLoopModelOverride: StateModule['getMainLoopModelOverride'] = (...args) =>
   resolveRuntimeFunction('getMainLoopModelOverride')(...args)
+export const getSessionModel: StateModule['getSessionModel'] = (...args) =>
+  resolveRuntimeFunction('getSessionModel')(...args)
+export const getStartupModelDefaults: StateModule['getStartupModelDefaults'] = (...args) =>
+  resolveRuntimeFunction('getStartupModelDefaults')(...args)
 
 export const getMainThreadAgentType: StateModule['getMainThreadAgentType'] = (...args) =>
   resolveRuntimeFunction('getMainThreadAgentType')(...args)
@@ -252,6 +256,19 @@ export const getTotalInputTokens: StateModule['getTotalInputTokens'] = (...args)
 
 export const getTotalOutputTokens: StateModule['getTotalOutputTokens'] = (...args) =>
   resolveRuntimeFunction('getTotalOutputTokens')(...args)
+
+export const addToTotalUncachedInputTokens: StateModule['addToTotalUncachedInputTokens'] = (
+  ...args
+) => resolveRuntimeFunction('addToTotalUncachedInputTokens')(...args)
+
+export const getTotalUncachedInputTokens: StateModule['getTotalUncachedInputTokens'] = (...args) =>
+  resolveRuntimeFunction('getTotalUncachedInputTokens')(...args)
+
+export const incrementTotalSteps: StateModule['incrementTotalSteps'] = (...args) =>
+  resolveRuntimeFunction('incrementTotalSteps')(...args)
+
+export const getTotalSteps: StateModule['getTotalSteps'] = (...args) =>
+  resolveRuntimeFunction('getTotalSteps')(...args)
 
 export const getTracerProvider: StateModule['getTracerProvider'] = (...args) =>
   resolveRuntimeFunction('getTracerProvider')(...args)
@@ -554,9 +571,6 @@ export const getTurnToolDurationMs: StateModule['getTurnToolDurationMs'] = (...a
 export const getUsageForModel: StateModule['getUsageForModel'] = (...args) =>
   resolveRuntimeFunction('getUsageForModel')(...args)
 
-export const hasShownLspRecommendationThisSession: StateModule['hasShownLspRecommendationThisSession'] =
-  (...args) => resolveRuntimeFunction('hasShownLspRecommendationThisSession')(...args)
-
 export const hasUnknownModelCost: StateModule['hasUnknownModelCost'] = (...args) =>
   resolveRuntimeFunction('hasUnknownModelCost')(...args)
 
@@ -647,11 +661,12 @@ export const setIsInteractive: StateModule['setIsInteractive'] = (...args) =>
 export const setKairosActive: StateModule['setKairosActive'] = (...args) =>
   resolveRuntimeFunction('setKairosActive')(...args)
 
-export const setLspRecommendationShownThisSession: StateModule['setLspRecommendationShownThisSession'] =
-  (...args) => resolveRuntimeFunction('setLspRecommendationShownThisSession')(...args)
-
 export const setMainLoopModelOverride: StateModule['setMainLoopModelOverride'] = (...args) =>
   resolveRuntimeFunction('setMainLoopModelOverride')(...args)
+export const setSessionModel: StateModule['setSessionModel'] = (...args) =>
+  resolveRuntimeFunction('setSessionModel')(...args)
+export const setStartupModelDefaults: StateModule['setStartupModelDefaults'] = (...args) =>
+  resolveRuntimeFunction('setStartupModelDefaults')(...args)
 
 export const setMainThreadAgentType: StateModule['setMainThreadAgentType'] = (...args) =>
   resolveRuntimeFunction('setMainThreadAgentType')(...args)

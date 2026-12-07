@@ -134,14 +134,14 @@ export const enOnboarding: TranslationResource = {
     'Auto mode is a ZYCode approval policy. After selecting the model, use /auto-mode to evaluate the actual approval classifier.',
   'modelCapability.effortJson': 'Effort JSON',
   'modelCapability.effortHint':
-    'Only map confirmed levels: quick/light/balanced/thorough usually map to minimal/low/medium/high. extreme uses the declared strongest level (xhigh or max); ultra reuses extreme. on uses the provider default; off uses the thinking switch.',
+    'Only map confirmed levels: quick/light/balanced/thorough usually map to minimal/low/medium/high. extreme uses the declared strongest level (xhigh or max); ultra reuses extreme. on is only for toggle/default thinking models and cannot be combined with explicit strength levels; off uses the thinking switch.',
   'modelCapability.effortExample':
     'Example: {"levels":["off","light","balanced"],"map":{"light":"low","balanced":"medium"}}',
   'modelCapability.invalidMapping':
-    'Enter valid effort JSON. Each explicit strength needs a nonempty mapping; mapping keys must be listed in levels. off/on may use the switch/default.',
+    'Enter valid effort JSON. Each explicit strength needs a nonempty mapping; mapping keys must be listed in levels; do not mix on with explicit strength levels. off/on may use the switch/default.',
   'modelCapability.source': 'Capability source: {source}',
   'modelCapability.source.catalog': 'Provider metadata',
-  'modelCapability.source.registry': 'Public catalog (models.dev)',
+  'modelCapability.source.registry': 'Model capability catalog',
   'modelCapability.source.local': 'Your saved configuration',
   'modelCapability.source.unknown': 'Not available',
   'modelCapability.hint':

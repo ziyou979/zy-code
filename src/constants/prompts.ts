@@ -12,18 +12,18 @@ import type { Tools } from '../tools/tool.js'
 import type { Command } from '../commands/types.js'
 import { BASH_TOOL_NAME } from '../tools/BashTool/toolName.js'
 import { getMarketingNameForModel } from '../services/model/model.js'
-import { getSkillToolCommands } from 'src/commands/index.js'
+import { getSkillToolCommands } from '../commands/index.js'
 import { SKILL_TOOL_NAME } from '../tools/SkillTool/constants.js'
 import { getOutputStyleConfig } from './outputStyles.js'
 import type { MCPServerConnection, ConnectedMCPServer } from '../services/mcp/types.js'
-import { GLOB_TOOL_NAME } from 'src/tools/GlobTool/prompt.js'
-import { GREP_TOOL_NAME } from 'src/tools/GrepTool/prompt.js'
-import { hasEmbeddedSearchTools } from 'src/services/tool-runtime/embeddedTools.js'
+import { GLOB_TOOL_NAME } from '../tools/GlobTool/prompt.js'
+import { GREP_TOOL_NAME } from '../tools/GrepTool/prompt.js'
+import { hasEmbeddedSearchTools } from '../services/tool-runtime/embeddedTools.js'
 
 import {
   EXPLORE_AGENT,
   EXPLORE_AGENT_MIN_QUERIES,
-} from 'src/tools/AgentTool/built-in/exploreAgent.js'
+} from '../tools/AgentTool/built-in/exploreAgent.js'
 
 import { isScratchpadEnabled, getScratchpadDir } from '../services/permissions/scratchpadStorage.js'
 import { isEnvTruthy, isInternalBuild } from '../services/infra/envUtils.js'

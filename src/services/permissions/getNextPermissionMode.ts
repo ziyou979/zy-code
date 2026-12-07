@@ -1,5 +1,5 @@
 import type { ToolPermissionContext } from '../../tools/tool.js'
-import { createDebugLog } from '../../services/infra/debug.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const permLog = createDebugLog('permissions')
 

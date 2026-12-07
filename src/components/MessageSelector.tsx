@@ -2,28 +2,28 @@ import { randomUUID, type UUID } from 'node:crypto'
 import { basename } from 'node:path'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { tSync } from 'src/i18n/index.js'
+import { tSync } from '../i18n/index.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { useAppState } from 'src/state/AppState.js'
+} from '../services/analytics/index.js'
+import { useAppState } from '../state/AppState.js'
 import {
   type DiffStats,
   fileHistoryCanRestore,
   fileHistoryEnabled,
   fileHistoryGetDiffStats,
-} from 'src/services/file-persistence/fileHistory.js'
-import { logError } from 'src/services/infra/log.js'
+} from '../services/file-persistence/fileHistory.js'
+import { logError } from '../services/infra/log.js'
 import { POINTER, WARNING } from '../constants/figures.js'
 import { useExitOnCtrlCDWithKeybindings } from '../hooks/useExitOnCtrlCDWithKeybindings.js'
 import { Box, Text } from '../ink/index.js'
 import { useKeybinding, useKeybindings } from '../keybindings/useKeybinding.js'
 import type { Message, PartialCompactDirection, UserMessage } from '../types/message.js'
-import { createUserMessage } from '../services/messages/./constructors.js'
+import { createUserMessage } from '../services/messages/constructors.js'
 import { type OptionWithDescription, Select } from './CustomSelect/select.js'
 import { Spinner } from './Spinner.js'
-import { formatRelativeTimeAgo } from '../utils/format.js'
+import { formatRelativeTimeAgo } from '../i18n/format.js'
 import { validateUuid } from '../utils/uuid.js'
 import { Divider } from './design-system/Divider.js'
 import {

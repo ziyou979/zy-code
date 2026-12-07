@@ -28,8 +28,8 @@ import {
   getCwdState,
   getOriginalCwd,
 } from '../../bootstrap/runtime/runtimeContext.js'
-import { logForDebugging } from '../../services/infra/debug.js'
-import { expandPath } from '../../utils/path.js'
+import { logForDebugging } from '../infra/debug.js'
+import { expandPath } from '../environment/pathResolution.js'
 import { getPlatform, type Platform } from '../shell/platform.js'
 import { settingsChangeDetector } from '../settings/changeDetector.js'
 import { SETTING_SOURCES, type SettingSource } from '../settings/constants.js'
@@ -47,13 +47,13 @@ import type { SettingsJson } from '../settings/types.js'
 // 设置转换器。
 // ============================================================================
 
-import { BASH_TOOL_NAME } from 'src/tools/BashTool/toolName.js'
-import { FILE_EDIT_TOOL_NAME } from 'src/tools/FileEditTool/constants.js'
-import { FILE_READ_TOOL_NAME } from 'src/tools/FileReadTool/prompt.js'
-import { WEB_FETCH_TOOL_NAME } from 'src/tools/WebFetchTool/prompt.js'
+import { BASH_TOOL_NAME } from '../../tools/BashTool/toolName.js'
+import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
+import { WEB_FETCH_TOOL_NAME } from '../../tools/WebFetchTool/prompt.js'
 import { errorMessage } from '../../utils/errors.js'
 import { getZyTempDir } from '../permissions/scratchpadStorage.js'
-import type { PermissionRuleValue } from 'src/types/permissions.js'
+import type { PermissionRuleValue } from '../../types/permissions.js'
 import { ripgrepCommand } from '../file-search/ripgrep.js'
 
 // 使用本地副本避免循环依赖：permissions.ts 导入 SandboxManager，

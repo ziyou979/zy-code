@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { PromptRequest, PromptResponse } from 'src/types/hooks/index.js'
+import type { PromptRequest, PromptResponse } from '../../../types/hooks/index.js'
 import type {
   BackgroundTaskInfo,
   ExitReason,
@@ -10,7 +10,7 @@ import type {
   StopFailureHookInput,
   StopHookInput,
   SubagentStopHookInput,
-} from 'src/types/index.js'
+} from '../../../types/index.js'
 import { getSessionId } from '../../../bootstrap/runtime/runtimeContext.js'
 import type { AppState } from '../../../state/AppStateStore.js'
 import type { ToolUseContext } from '../../../tools/tool.js'
@@ -19,7 +19,7 @@ import type { AgentId } from '../../../types/ids.js'
 import type { AssistantMessage, Message } from '../../../types/message.js'
 import { hasCronTasksSync, nextCronRunMs, readCronTasks } from '../../jobs/cronTasks.js'
 import { extractTextContent, getLastAssistantMessage } from '../../messages/predicates.js'
-import { getAgentTranscriptPath } from '../../sessionStorage.js'
+import { getAgentTranscriptPath } from '../../session-storage/paths.js'
 import { getRunningTasks } from '../../task-runtime/framework.js'
 import { createBaseHookInput, TOOL_HOOK_EXECUTION_TIMEOUT_MS } from '../config.js'
 import { executeHooks } from '../executeEngine.js'

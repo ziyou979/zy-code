@@ -8,21 +8,21 @@
  * - 从 init 消息中移除 tool 列表和模型信息
  */
 
-import { SHELL_TOOL_NAMES } from 'src/shell-eval/shared/shellToolUtils.js'
-import { FILE_EDIT_TOOL_NAME } from 'src/tools/FileEditTool/constants.js'
-import { FILE_READ_TOOL_NAME } from 'src/tools/FileReadTool/prompt.js'
-import { FILE_WRITE_TOOL_NAME } from 'src/tools/FileWriteTool/prompt.js'
-import { GLOB_TOOL_NAME } from 'src/tools/GlobTool/prompt.js'
-import { GREP_TOOL_NAME } from 'src/tools/GrepTool/prompt.js'
-import { LIST_MCP_RESOURCES_TOOL_NAME } from 'src/tools/ListMcpResourcesTool/prompt.js'
-import { LSP_TOOL_NAME } from 'src/tools/LSPTool/prompt.js'
-import { NOTEBOOK_EDIT_TOOL_NAME } from 'src/tools/NotebookEditTool/constants.js'
-import { TASK_STOP_TOOL_NAME } from 'src/tools/TaskStopTool/prompt.js'
-import { WEB_SEARCH_TOOL_NAME } from 'src/tools/WebSearchTool/prompt.js'
-import type { WireAssistantMessage } from 'src/types/index.js'
-import type { StdoutMessage } from 'src/types/wire/control.js'
-import { extractTextContent } from 'src/services/messages/predicates.js'
-import { capitalize } from 'src/utils/stringUtils.js'
+import { SHELL_TOOL_NAMES } from '../../shell-eval/shared/shellToolUtils.js'
+import { FILE_EDIT_TOOL_NAME } from '../../tools/FileEditTool/constants.js'
+import { FILE_READ_TOOL_NAME } from '../../tools/FileReadTool/toolName.js'
+import { FILE_WRITE_TOOL_NAME } from '../../tools/FileWriteTool/prompt.js'
+import { GLOB_TOOL_NAME } from '../../tools/GlobTool/prompt.js'
+import { GREP_TOOL_NAME } from '../../tools/GrepTool/prompt.js'
+import { LIST_MCP_RESOURCES_TOOL_NAME } from '../../tools/ListMcpResourcesTool/prompt.js'
+import { LSP_TOOL_NAME } from '../../tools/LSPTool/prompt.js'
+import { NOTEBOOK_EDIT_TOOL_NAME } from '../../tools/NotebookEditTool/constants.js'
+import { TASK_STOP_TOOL_NAME } from '../../tools/TaskStopTool/prompt.js'
+import { WEB_SEARCH_TOOL_NAME } from '../../tools/WebSearchTool/prompt.js'
+import type { WireAssistantMessage } from '../../types/index.js'
+import type { StdoutMessage } from '../../types/wire/control.js'
+import { extractTextContent } from '../messages/predicates.js'
+import { capitalize } from '../../utils/stringUtils.js'
 
 type ToolCounts = {
   searches: number

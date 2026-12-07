@@ -5,7 +5,7 @@ import memoize from 'lodash-es/memoize.js'
 import { getStaticPricingForModel } from '../model/modelCapabilities.js'
 import { getAPIProvider } from '../model/providers.js'
 import { getOrCreateUserID } from '../config/config.js'
-import { isInternalBuild } from '../../services/infra/envUtils.js'
+import { isInternalBuild } from '../infra/envUtils.js'
 import { getEventMetadata } from './metadata.js'
 
 // 之前发送到 Datadog 的所有事件现在写入本地文件，

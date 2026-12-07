@@ -1,5 +1,5 @@
 import { z } from 'zod/v4'
-import { setScheduledTasksEnabled } from 'src/bootstrap/runtime/runtimeContext.js'
+import { setScheduledTasksEnabled } from '../../bootstrap/runtime/runtimeContext.js'
 import { addCronTask, removeCronTasks } from '../../services/jobs/cronTasks.js'
 import { buildTool, type ToolDef, type ValidationResult } from '../tool.js'
 import { lazySchema } from '../../utils/lazySchema.js'

@@ -1,4 +1,4 @@
-import type { PromptRequest } from 'src/types/hooks/index.js'
+import type { PromptRequest } from '../../types/hooks/index.js'
 import { Box, Text } from '../../ink/index.js'
 import { useKeybinding } from '../../keybindings/useKeybinding.js'
 import { Select } from '../CustomSelect/select.js'

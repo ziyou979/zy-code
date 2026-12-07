@@ -13,7 +13,7 @@ import {
 } from '../telemetry/pluginTelemetry.js'
 import { errorMessage } from '../../utils/errors.js'
 import { gracefulShutdown } from '../../bootstrap/lifecycle/gracefulShutdown.js'
-import { logError } from '../../services/infra/log.js'
+import { logError } from '../infra/log.js'
 import { getManagedPluginNames } from './managedPlugins.js'
 import { parsePluginIdentifier } from './pluginIdentifier.js'
 import type { PluginScope } from './schemas.js'

@@ -23,7 +23,7 @@ import {
 } from '../../shell-eval/bash/commands.js'
 import { parseCommandRaw } from '../../shell-eval/bash/parser.js'
 import { tryParseShellCommand } from '../../shell-eval/bash/shellQuote.js'
-import type { ToolPermissionContext, ToolUseContext } from '../../tools/tool.js'
+import type { ToolPermissionContext, ToolUseContext } from '../tool.js'
 import { isAbortError } from '../../types/llm.js'
 import type { PendingClassifierCheck } from '../../types/permissions.js'
 import { count } from '../../utils/array.js'
@@ -42,10 +42,10 @@ import {
   getBashPromptDenyDescriptions,
   isClassifierPermissionsEnabled,
 } from '../../services/permissions/bashClassifier.js'
-import type { PermissionDecisionReason, PermissionResult } from 'src/types/permissions.js'
-import type { PermissionRule, PermissionRuleValue } from 'src/types/permissions.js'
+import type { PermissionDecisionReason, PermissionResult } from '../../types/permissions.js'
+import type { PermissionRule, PermissionRuleValue } from '../../types/permissions.js'
 import { extractRules } from '../../services/permissions/permissionUpdate.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionUpdate } from '../../types/permissions.js'
 import { permissionRuleValueToString } from '../../services/permissions/permissionRuleParser.js'
 import {
   createPermissionRequestMessage,

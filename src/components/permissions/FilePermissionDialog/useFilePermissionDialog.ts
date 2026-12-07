@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useAppState } from 'src/state/AppState.js'
+import { useAppState } from '../../../state/AppState.js'
 import { useKeybindings } from '../../../keybindings/useKeybinding.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
 } from '../../../services/analytics/index.js'
 import { sanitizeToolNameForAnalytics } from '../../../services/analytics/metadata.js'
-import type { PermissionUpdate } from 'src/types/permissions.js'
+import type { PermissionUpdate } from '../../../types/permissions.js'
 import type { CompletionType } from '../../../services/telemetry/unaryLogging.js'
 import type { ToolUseConfirm } from '../PermissionRequest.js'
 import {

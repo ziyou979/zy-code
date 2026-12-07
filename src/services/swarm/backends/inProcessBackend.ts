@@ -3,11 +3,11 @@ import {
   findTeammateTaskByAgentId,
   requestTeammateShutdown,
 } from '../../../tasks/in-process-teammate-task/InProcessTeammateTask.js'
-import { parseAgentId } from '../../../services/agent/agentId.js'
-import { logForDebugging } from '../../../services/infra/debug.js'
-import { jsonStringify } from '../../../services/infra/slowOperations.js'
-import { createShutdownRequestMessage } from '../../../services/swarm/teammateMailboxMessages.js'
-import { writeToMailbox } from '../../../services/swarm/teammateMailbox.js'
+import { parseAgentId } from '../../agent/agentId.js'
+import { logForDebugging } from '../../infra/debug.js'
+import { jsonStringify } from '../../infra/slowOperations.js'
+import { createShutdownRequestMessage } from '../teammateMailboxMessages.js'
+import { writeToMailbox } from '../teammateMailbox.js'
 import { startInProcessTeammate } from '../inProcessRunner.js'
 import { killInProcessTeammate, spawnInProcessTeammate } from '../spawnInProcess.js'
 import type {

@@ -46,11 +46,13 @@ export function AppStateProvider({ children, initialState, onChangeAppState }: P
     configureRuntimeContext({
       getAutoModeSessionGrant: () => store.getState().autoModeSessionGrant,
     })
-    const unsubscribe = onSessionSwitch(() =>
-      store.setState((previous) =>
-        previous.autoModeSessionGrant ? { ...previous, autoModeSessionGrant: undefined } : previous,
-      ),
-    )
+    const unsubscribe = onSessionSwitch(() => {
+      store.setState((previous) => ({
+        ...previous,
+        autoModeSessionGrant: undefined,
+        lspRecommendation: {},
+      }))
+    })
     return () => {
       unsubscribe()
       configureRuntimeContext({ getAutoModeSessionGrant: () => undefined })

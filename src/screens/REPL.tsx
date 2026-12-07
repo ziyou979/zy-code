@@ -20,8 +20,8 @@ import {
   mergeFileStateCaches,
   READ_FILE_STATE_CACHE_SIZE,
 } from '../services/file-persistence/fileStateCache.js'
-import { updateLastInteractionTime } from 'src/bootstrap/runtime/runtimeContext.js'
-import { getProjectRoot, getSessionId } from 'src/bootstrap/runtime/runtimeContext.js'
+import { updateLastInteractionTime } from '../bootstrap/runtime/runtimeContext.js'
+import { getProjectRoot, getSessionId } from '../bootstrap/runtime/runtimeContext.js'
 import { logForDebugging } from '../services/infra/debug.js'
 import { QueryGuard } from '../services/query/queryGuard.js'
 import { isEnvTruthy, isInternalBuild } from '../services/infra/envUtils.js'
@@ -54,8 +54,8 @@ import { clearSpeculativeChecks } from '../tools/BashTool/bashPermissions.js'
 import { getLoadGeneration } from '../tools/externalToolLoader.js'
 import type { AutoUpdaterResult } from '../services/updater/autoUpdater.js'
 import { getGlobalConfig, saveGlobalConfig } from '../services/config/config.js'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
-import { createAgentsKilledMessage } from '../services/messages/./constructors.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
+import { createAgentsKilledMessage } from '../services/messages/constructors.js'
 import type { ThinkingConfig } from '../services/messages/thinking.js'
 import { useQueueProcessor } from '../hooks/useQueueProcessor.js'
 import { useMailboxBridge } from '../hooks/useMailboxBridge.js'
@@ -72,7 +72,7 @@ import type { AgentDefinition } from '../tools/AgentTool/loadAgentsDir.js'
 import { resolveAgentTools } from '../tools/AgentTool/agentToolUtils.js'
 import { useMainLoopModel } from '../hooks/useMainLoopModel.js'
 import { useAppState, useSetAppState, useAppStateStore } from '../state/AppState.js'
-import { getCurrentSessionTitle } from '../services/sessionStorage.js'
+import { getCurrentSessionTitle } from '../services/session-storage/sessionMetadata.js'
 import { extractReadFilesFromMessages } from '../services/query/queryHelpers.js'
 import {
   provisionContentReplacementState,
@@ -126,14 +126,14 @@ import {
 } from './repl/useReplEffects.js'
 import { useReplInitialMessage } from './repl/useReplInitialMessage.js'
 import { ReplTranscriptView } from './repl/ReplTranscriptView.js'
-import { usePromptsFromClaudeInChrome } from 'src/hooks/usePromptsFromClaudeInChrome.js'
+import { usePromptsFromClaudeInChrome } from '../hooks/usePromptsFromClaudeInChrome.js'
 import {
   useKickOffCheckAndDisableBypassPermissionsIfNeeded,
   useKickOffCheckAndDisableAutoModeIfNeeded,
-} from 'src/services/permissions/bypassPermissionsKillswitch.js'
-import { useFileHistorySnapshotInit } from 'src/hooks/useFileHistorySnapshotInit.js'
-import { useMcpConnectivityStatus } from 'src/hooks/notifs/useMcpConnectivityStatus.js'
-import { performStartupChecks } from 'src/services/plugins/PerformStartupChecks.js'
+} from '../services/permissions/bypassPermissionsKillswitch.js'
+import { useFileHistorySnapshotInit } from '../hooks/useFileHistorySnapshotInit.js'
+import { useMcpConnectivityStatus } from '../hooks/notifs/useMcpConnectivityStatus.js'
+import { performStartupChecks } from '../services/plugins/PerformStartupChecks.js'
 import { useUnseenDivider, computeUnseenDivider } from '../components/FullscreenLayout.js'
 import {
   isFullscreenEnvEnabled,

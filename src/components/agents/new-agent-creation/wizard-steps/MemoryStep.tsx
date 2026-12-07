@@ -13,7 +13,7 @@ import { KeyboardShortcutHint } from '../../../design-system/KeyboardShortcutHin
 import { useWizard } from '../../../wizard/index.js'
 import { WizardDialogLayout } from '../../../wizard/WizardDialogLayout.js'
 import type { AgentWizardData } from '../types.js'
-import type { CustomAgentDefinition } from 'src/tools/AgentTool/loadAgentsDir.js'
+import type { CustomAgentDefinition } from '../../../../tools/AgentTool/loadAgentsDir.js'
 
 type MemoryOption = {
   label: string

@@ -1,18 +1,18 @@
 import axios from 'axios'
 import memoize from 'lodash-es/memoize.js'
-import { getOauthConfig } from 'src/constants/oauth.js'
+import { getOauthConfig } from '../../constants/oauth.js'
 import { ANTHROPIC_VERSION } from '../../constants/api.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { getZyAIOAuthTokens } from 'src/services/auth/auth.js'
-import { getGlobalConfig, saveGlobalConfig } from 'src/services/config/config.js'
-import { createDebugLog } from 'src/services/infra/debug.js'
+} from '../analytics/index.js'
+import { getZyAIOAuthTokens } from '../auth/auth.js'
+import { getGlobalConfig, saveGlobalConfig } from '../config/config.js'
+import { createDebugLog } from '../infra/debug.js'
 
 const mcpLog = createDebugLog('mcp')
 
-import { isEnvDefinedFalsy } from 'src/services/infra/envUtils.js'
+import { isEnvDefinedFalsy } from '../infra/envUtils.js'
 import { clearMcpAuthCache } from './client.js'
 import { normalizeNameForMCP } from './normalization.js'
 import type { ScopedMcpServerConfig } from './types.js'

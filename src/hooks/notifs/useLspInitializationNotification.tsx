@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useInterval } from 'usehooks-ts'
-import { getIsScrollDraining } from 'src/bootstrap/runtime/runtimeContext.js'
+import { getIsScrollDraining } from '../../bootstrap/runtime/runtimeContext.js'
 import { useNotifications } from '../../context/notifications.js'
 import { Text } from '../../ink/index.js'
 import { getInitializationStatus, getLspServerManager } from '../../services/lsp/manager.js'

@@ -15,6 +15,7 @@ import type { Message as MessageType } from '../../types/message.js'
 import type { PromptInputMode } from '../../types/textInputTypes.js'
 import type { PastedContent } from '../../services/config/config.js'
 import type { EffortLevel } from '../../services/effort/effort.js'
+import type { SessionModelSelection } from '../../services/model/model.js'
 import type { PromptInputHelpers } from '../../services/input/handlePromptSubmit.js'
 import type { SetAppState } from '../../services/input/messageQueueManager.js'
 
@@ -146,6 +147,7 @@ export function useReplQueryCallbacks(params: UseReplQueryCallbacksParams) {
       additionalAllowedTools: string[],
       mainLoopModelParam: string,
       effort?: EffortLevel,
+      modelRoute?: SessionModelSelection,
     ) =>
       runQueryImpl(
         ctxRef.current,
@@ -157,6 +159,7 @@ export function useReplQueryCallbacks(params: UseReplQueryCallbacksParams) {
         additionalAllowedTools,
         mainLoopModelParam,
         effort,
+        modelRoute,
       ),
     [getToolUseContext],
   )
@@ -171,6 +174,7 @@ export function useReplQueryCallbacks(params: UseReplQueryCallbacksParams) {
       onBeforeQueryCallback?: (input: string, newMessages: MessageType[]) => Promise<boolean>,
       input?: string,
       effort?: EffortLevel,
+      modelRoute?: SessionModelSelection,
     ): Promise<void> =>
       runQuery(
         ctxRef.current,
@@ -184,6 +188,7 @@ export function useReplQueryCallbacks(params: UseReplQueryCallbacksParams) {
         onBeforeQueryCallback,
         input,
         effort,
+        modelRoute,
       ),
     [getToolUseContext, onQueryImpl],
   )
