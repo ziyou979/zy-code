@@ -9,7 +9,7 @@ import {
 } from '../../constants/figures.js'
 import { Box, color, Text, useTheme } from '../../ink/index.js'
 import { tSync } from '../../i18n/index.js'
-import type { UnifiedInstalledItem } from './types.js'
+import type { UnifiedInstalledItem } from './unifiedTypes.js'
 
 function formatErrorCount(count: number): string {
   return tSync(

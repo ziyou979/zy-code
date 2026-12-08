@@ -1,4 +1,5 @@
 import { Command, InvalidArgumentError, Option } from '@commander-js/extra-typings'
+import { tSync } from '../../i18n/index.js'
 
 const CLI_EFFORT_LEVELS = new Map([
   ['low', 'light'],
@@ -27,7 +28,7 @@ export function applyModelOptions(cmd: Command<any, any>): Command<any, any> {
           const value = CLI_EFFORT_LEVELS.get(rawValue.toLowerCase())
           if (!value) {
             throw new InvalidArgumentError(
-              `It must be one of: ${[...CLI_EFFORT_LEVELS.keys()].join(', ')}`,
+              tSync('cli.mustBeOneOf', { values: [...CLI_EFFORT_LEVELS.keys()].join(', ') }),
             )
           }
           return value
@@ -83,7 +84,7 @@ export function applyThinkingAndLimitOptions(cmd: Command<any, any>): Command<an
       ).argParser((value) => {
         const amount = Number(value)
         if (Number.isNaN(amount) || amount <= 0) {
-          throw new Error('--max-budget-usd must be a positive number greater than 0')
+          throw new Error(tSync('cli.maxBudgetInvalid'))
         }
         return amount
       }),
@@ -96,7 +97,7 @@ export function applyThinkingAndLimitOptions(cmd: Command<any, any>): Command<an
         .argParser((value) => {
           const tokens = Number(value)
           if (Number.isNaN(tokens) || tokens <= 0 || !Number.isInteger(tokens)) {
-            throw new Error('--task-budget must be a positive integer')
+            throw new Error(tSync('cli.taskBudgetInvalid'))
           }
           return tokens
         })

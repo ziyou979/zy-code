@@ -32,7 +32,7 @@ import { getCurrentSessionAgentColor } from '../../services/session-storage/sess
 import { isCustomTitleEnabled } from '../../services/session-storage/env.js'
 import { getFeatureValue_CACHED_MAY_BE_STALE } from '../../services/analytics/growthbook.js'
 import { getSessionsSinceLastShown } from '../../services/tips/tipHistory.js'
-import type { Tip, TipContext } from './types.js'
+import type { Tip, TipContext } from '../../services/tips/types.js'
 
 let _isOfficialMarketplaceInstalledCache: boolean | undefined
 async function isOfficialMarketplaceInstalled(): Promise<boolean> {
@@ -566,18 +566,6 @@ const externalTips: Tip[] = [
           'off',
         ) !== 'off'
       )
-    },
-  },
-  {
-    id: 'feedback-command',
-    content: async () => tSync('tip.feedbackCommand'),
-    cooldownSessions: 15,
-    async isRelevant() {
-      if (isInternalBuild()) {
-        return false
-      }
-      const config = getGlobalConfig()
-      return config.numStartups > 5
     },
   },
 ]

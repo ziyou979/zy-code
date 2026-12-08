@@ -124,7 +124,6 @@ if (feature('KAIROS')) {
 }
 
 const assistantCommand = feature('KAIROS') ? require('./assistant/index.js').default : null
-const voiceCommand = feature('VOICE_MODE') ? require('./voice/index.js').default : null
 const workflowsCmd = feature('WORKFLOW_SCRIPTS')
   ? (require('./workflows/index.js') as typeof import('./workflows/index.js')).default
   : null
@@ -262,7 +261,6 @@ const COMMANDS = memoize((): Command[] => [
   ...(proactive ? [proactive] : []),
   ...(briefCommand ? [briefCommand] : []),
   ...(assistantCommand ? [assistantCommand] : []),
-  ...(voiceCommand ? [voiceCommand] : []),
   thinkback,
   thinkbackPlay,
   permissions,

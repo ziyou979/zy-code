@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { tSync } from '../../i18n/index.js'
 import { useNotifications } from '../../context/notifications.js'
 import { logEvent } from '../../services/analytics/index.js'
 import { parseReferences } from '../../services/session-storage/history.js'
@@ -65,7 +66,6 @@ export function usePromptInputSuggestions(context: ReturnType<typeof usePromptIn
     hasSuppressedDialogs,
     isLocalJSXCommandActive,
     insertTextRef,
-    voiceInterimRange,
     mainLoopModel,
     isModalOverlayActive,
     isAutoUpdating,
@@ -311,17 +311,6 @@ export function usePromptInputSuggestions(context: ReturnType<typeof usePromptIn
       })
     }
 
-    // Dim interim voice dictation text
-    if (voiceInterimRange) {
-      highlights.push({
-        start: voiceInterimRange.start,
-        end: voiceInterimRange.end,
-        color: undefined,
-        dimColor: true,
-        priority: 1,
-      })
-    }
-
     // Rainbow highlighting for ultrathink keyword (per-character cycling colors)
     if (isUltrathinkEnabled()) {
       for (const trigger of thinkTriggers) {
@@ -350,7 +339,6 @@ export function usePromptInputSuggestions(context: ReturnType<typeof usePromptIn
     slashCommandTriggers,
     tokenBudgetTriggers,
     slackChannelTriggers,
-    voiceInterimRange,
     thinkTriggers,
   ])
 
@@ -361,7 +349,7 @@ export function usePromptInputSuggestions(context: ReturnType<typeof usePromptIn
     if (thinkTriggers.length && isUltrathinkEnabled()) {
       addNotification({
         key: 'ultrathink-active',
-        text: 'Effort set to high for this turn',
+        text: tSync('notif.effortHighThisTurn'),
         priority: 'immediate',
         timeoutMs: 5000,
       })

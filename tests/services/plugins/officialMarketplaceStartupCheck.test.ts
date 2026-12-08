@@ -10,7 +10,7 @@
  * 通过函数级 spy 隔离 IO 依赖（config/marketplace/GCS/git/analytics），
  * 用可变闭包状态切换场景。
  */
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import * as configActual from '../../../src/services/config/config.js'
 import * as marketplaceManagerActual from '../../../src/services/plugins/marketplaceManager.js'
 import * as officialMarketplaceGcsActual from '../../../src/services/plugins/officialMarketplaceGcs.js'
@@ -80,12 +80,15 @@ function registerMocks() {
     logEvent: mockLogEvent,
   })
 
-  // GrowthBook 同时控制 OAuth 等其它入口，退出用例后必须恢复真实导出。
-  spyOnModuleExports(growthbookActual, {
-    getFeatureValue_CACHED_MAY_BE_STALE: () => featureGitFallback,
-  })
+  // 只覆盖市场回退开关，避免把后续 OAuth 测试的登录门控也打开。
+  const getFeatureValue = growthbookActual.getFeatureValue_CACHED_MAY_BE_STALE
+  spyOn(growthbookActual, 'getFeatureValue_CACHED_MAY_BE_STALE').mockImplementation(
+    <T>(feature: string, fallback: T) =>
+      feature === 'zy_plugin_official_mkt_git_fallback'
+        ? (featureGitFallback as T)
+        : getFeatureValue(feature, fallback),
+  )
 }
-
 const MKT_NAME = 'claude-plugins-official'
 
 function exhaustedConfig(overrides: AnyConfig = {}): AnyConfig {

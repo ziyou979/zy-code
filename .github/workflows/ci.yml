@@ -32,6 +32,7 @@ jobs:
       - run: bun run lint:i18n
       - run: bun run lint:locale
       - run: bun run lint:architecture
+      - run: bun run lint:hardcoded-text
       - run: bun run build
       - run: bun dist/cli.js --version
       - run: bun dist/cli.js --help

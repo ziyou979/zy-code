@@ -8,6 +8,9 @@ import {
   type StylePool,
 } from './screen.js'
 
+/** 终端光标位置（相对 frame 左上角）与可见性。 */
+export type Cursor = { x: number; y: number; visible: boolean }
+
 export type Frame = {
   readonly screen: Screen
   readonly viewport: Size

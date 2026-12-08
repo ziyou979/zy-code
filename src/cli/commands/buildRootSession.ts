@@ -11,6 +11,7 @@
  */
 
 import { feature } from 'bun:bundle'
+import { tSync } from '../../i18n/index.js'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
@@ -113,7 +114,6 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
     warnings,
     dangerousPermissions,
     overlyBroadBashPermissions,
-    zyaiConfigPromise,
     mcpConfigStart,
     mcpConfigResolvedMs,
     mcpConfigPromise,
@@ -156,7 +156,6 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
     sdkMcpConfigs,
     regularMcpConfigs,
     localMcpPromise,
-    zyaiMcpPromise,
     mcpPromise,
     hooksPromise,
     hookMessages,
@@ -206,7 +205,6 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
       mcpTools,
       regularMcpConfigs,
       sdkMcpConfigs,
-      zyaiConfigPromise,
       betas,
       effectiveReplayUserMessages,
       effectiveIncludePartialMessages,
@@ -445,7 +443,7 @@ export async function buildRootSession(context: Awaited<ReturnType<typeof loadRo
         logEvent('zy_continue', {
           success: false,
         })
-        return await exitWithError(root, 'No conversation found to continue')
+        return await exitWithError(root, tSync('cli.continueNotFound'))
       }
       const loaded = await processResumedConversation(
         result,

@@ -26,7 +26,7 @@ import {
 } from '../../services/analytics/index.js'
 import { isChannelAllowlisted, isChannelsEnabled } from '../../services/mcp/channelAllowlist.js'
 import { setupSdkMcpClients } from '../../services/mcp/client.js'
-import { getAllMcpConfigs } from '../../services/mcp/configResolution.js'
+import { getZyCodeMcpConfigs } from '../../services/mcp/configResolution.js'
 import {
   runElicitationHooks,
   runElicitationResultHooks,
@@ -40,8 +40,6 @@ import type {
 } from '../../services/mcp/types.js'
 import { filterToolsByServer } from '../../services/mcp/utils.js'
 import { setupVscodeSdkMcp } from '../../services/mcp/vscodeMcp.js'
-import { waitForRemoteManagedSettingsToLoad } from '../../services/remote-managed-settings/index.js'
-import { downloadUserSettings } from '../../services/settings-sync/index.js'
 import type { AppState } from '../../state/AppStateStore.js'
 import type { Tools } from '../../tools/tool.js'
 import type { AgentDefinition } from '../../tools/AgentTool/loadAgentsDir.js'
@@ -49,7 +47,6 @@ import type { McpServerConfigForProcessTransport, McpServerStatus } from '../../
 import type { WireControlMcpSetServersResponse } from '../../types/wire/control.js'
 import { uniq } from '../../utils/array.js'
 import { logForDebugging } from '../../services/infra/debug.js'
-import { withDiagnosticsTiming } from '../../services/telemetry/diagLogs.js'
 import { executeNotificationHooks } from '../../services/hooks/executors/notification.js'
 import { logError, logMCPDebug } from '../../services/infra/log.js'
 import { installPluginsForHeadless } from '../../services/plugins/headlessPluginInstall.js'
@@ -384,12 +381,6 @@ export class McpRuntime {
           headers: connection.config.headers,
           oauth: connection.config.oauth,
         }
-      } else if (connection.config.type === 'zyai-proxy') {
-        config = {
-          type: 'zyai-proxy' as const,
-          url: connection.config.url,
-          id: connection.config.id,
-        }
       } else if (connection.config.type === 'stdio' || connection.config.type === undefined) {
         const stdioConfig = connection.config as ScopedMcpServerConfig & McpStdioServerConfig
         config = {
@@ -446,18 +437,6 @@ export class McpRuntime {
 
   async installPluginsAndApplyMcpInBackground(): Promise<void> {
     try {
-      // Join point for user settings (fired at runHeadless entry) and managed
-      // settings (fired in main.tsx preAction). downloadUserSettings() caches
-      // its promise so this awaits the same in-flight request.
-      await Promise.all([
-        feature('DOWNLOAD_USER_SETTINGS')
-          ? withDiagnosticsTiming('headless_user_settings_download', () => downloadUserSettings())
-          : Promise.resolve(),
-        withDiagnosticsTiming('headless_managed_settings_wait', () =>
-          waitForRemoteManagedSettingsToLoad(),
-        ),
-      ])
-
       const pluginsInstalled = await installPluginsForHeadless()
 
       if (pluginsInstalled) {
@@ -494,7 +473,7 @@ export class McpRuntime {
   // process-transport-supported types and carries SDK-mode servers through
   // so applyMcpServerChanges' diff doesn't close their transports.
   async applyPluginMcpDiff(): Promise<void> {
-    const { servers: newConfigs } = await getAllMcpConfigs()
+    const { servers: newConfigs } = await getZyCodeMcpConfigs()
     const supportedConfigs: Record<string, McpServerConfigForProcessTransport> = {}
     for (const [name, config] of Object.entries(newConfigs)) {
       const type = config.type

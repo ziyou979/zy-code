@@ -155,6 +155,8 @@ function RuleDetails({ rule, onDelete, onCancel }: RuleSourceTextProps) {
     </>
   )
 }
+type Option = OptionWithDescription<string>
+
 type RulesTabContentProps = {
   options: OptionWithDescription[]
   searchQuery: string

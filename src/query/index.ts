@@ -85,7 +85,6 @@ import {
   resolveSessionModel,
 } from '../services/model/model.js'
 import { isModelAllowed } from '../services/model/modelAllowlist.js'
-import { applySessionModelFailover } from '../services/model/sessionModel.js'
 import {
   finalContextTokensFromLastResponse,
   tokenCountWithEstimation,
@@ -894,10 +893,15 @@ async function* queryLoop(
             })
           if (authFailover && committed) {
             const nextModel = committed.model
-            if (sessionOwned)
+            if (sessionOwned) {
+              // 惰性导入以打破 query -> sessionModel 的模块初始化静态环
+              const { applySessionModelFailover } = await import(
+                '../services/model/sessionModel.js'
+              )
               toolUseContext.setAppState((prev) =>
                 applySessionModelFailover(prev, authFailover.from, committed),
               )
+            }
             currentModel = nextModel
             currentRoute = committed.provider
               ? {
