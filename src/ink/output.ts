@@ -401,29 +401,61 @@ export default class Output {
           if (startX >= maxX || startY >= maxY) {
             continue
           }
-          // 跳过被绝对定位节点清除覆盖的行。
-          // 绝对节点覆盖普通流兄弟节点，所以 prevScreen 在
-          // 该区域保存绝对节点的陈旧绘制 — blit
-          // 会将其复制回来产生幽灵。见上方 absoluteClears 收集。
+          // 跳过被绝对定位节点清除覆盖的矩形区域（支持局部宽度：只跳过命中列区间，保留两侧未重叠列）。
+          // 绝对节点覆盖普通流兄弟节点，所以 prevScreen 在该区域保存绝对节点的陈旧绘制 —
+          // blit 会将其复制回来产生幽灵。见上方 absoluteClears 收集。
           if (absoluteClears.length === 0) {
             blitRegion(screen, src, startX, startY, maxX, maxY)
             blitCells += (maxY - startY) * (maxX - startX)
             continue
           }
-          let rowStart = startY
-          for (let row = startY; row <= maxY; row++) {
-            const excluded =
-              row < maxY &&
-              absoluteClears.some(
-                (r) => row >= r.y && row < r.y + r.height && startX >= r.x && maxX <= r.x + r.width,
-              )
-            if (excluded || row === maxY) {
-              if (row > rowStart) {
-                blitRegion(screen, src, startX, rowStart, maxX, row)
-                blitCells += (row - rowStart) * (maxX - startX)
+          const overlappingClears = absoluteClears.filter(
+            (r) => r.y < maxY && r.y + r.height > startY && r.x < maxX && r.x + r.width > startX,
+          )
+          if (overlappingClears.length === 0) {
+            blitRegion(screen, src, startX, startY, maxX, maxY)
+            blitCells += (maxY - startY) * (maxX - startX)
+            continue
+          }
+          let cleanRowStart = startY
+          for (let row = startY; row < maxY; row++) {
+            const spans: Array<[number, number]> = []
+            for (const r of overlappingClears) {
+              if (row >= r.y && row < r.y + r.height) {
+                const ex0 = Math.max(startX, r.x)
+                const ex1 = Math.min(maxX, r.x + r.width)
+                if (ex0 < ex1) {
+                  spans.push([ex0, ex1])
+                }
               }
-              rowStart = row + 1
             }
+            if (spans.length === 0) {
+              continue
+            }
+            if (row > cleanRowStart) {
+              blitRegion(screen, src, startX, cleanRowStart, maxX, row)
+              blitCells += (row - cleanRowStart) * (maxX - startX)
+            }
+            spans.sort((a, b) => a[0] - b[0])
+            let cursor = startX
+            for (const [ex0, ex1] of spans) {
+              if (cursor < ex0) {
+                blitRegion(screen, src, cursor, row, ex0, row + 1)
+                blitCells += ex0 - cursor
+              }
+              if (ex1 > cursor) {
+                cursor = ex1
+              }
+            }
+            if (cursor < maxX) {
+              blitRegion(screen, src, cursor, row, maxX, row + 1)
+              blitCells += maxX - cursor
+            }
+            cleanRowStart = row + 1
+          }
+          if (cleanRowStart < maxY) {
+            blitRegion(screen, src, startX, cleanRowStart, maxX, maxY)
+            blitCells += (maxY - cleanRowStart) * (maxX - startX)
           }
           continue
         }

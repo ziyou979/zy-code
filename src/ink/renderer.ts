@@ -5,11 +5,14 @@ import type { Rectangle } from './layout/geometry.js'
 import { consumeAbsoluteRemovedFlag } from './nodeCache.js'
 import Output from './output.js'
 import renderNodeToOutput, {
+  collectExposedAbsoluteRects,
+  collectForceDescendAncestors,
   getScrollDrainNode,
   getScrollHint,
   resetLayoutShifted,
   resetScrollDrainNode,
   resetScrollHint,
+  type TrackedAbsoluteNode,
 } from './renderNodeToOutput.js'
 import { createScreen, type StylePool } from './screen.js'
 
@@ -38,6 +41,8 @@ export default function createRenderer(node: DOMElement, stylePool: StylePool): 
   // 在帧之间复用 Output，使 charCache（tokenize + grapheme clustering）
   // 得以保留——大多数行在渲染之间不会发生变化。
   let output: Output | undefined
+  // 记录上一帧在本渲染器中渲染的绝对定位节点，按渲染实例隔离，避免与离屏扫描互扰。
+  let prevAbsoluteNodes: TrackedAbsoluteNode[] = []
   return (options) => {
     const { frontFrame, backFrame, isTTY, terminalWidth, terminalRows } = options
     const prevScreen = frontFrame.screen
@@ -58,6 +63,7 @@ export default function createRenderer(node: DOMElement, stylePool: StylePool): 
       computedWidth === undefined || !Number.isFinite(computedWidth) || computedWidth < 0
 
     if (!node.yogaNode || hasInvalidHeight || hasInvalidWidth) {
+      prevAbsoluteNodes = []
       // 输出日志以帮助诊断根本原因（使用 --debug 标志时可见）
       if (node.yogaNode && (hasInvalidHeight || hasInvalidWidth)) {
         logForDebugging(
@@ -112,10 +118,34 @@ export default function createRenderer(node: DOMElement, stylePool: StylePool): 
     // 因此它们的 blit 会恢复被移除节点的像素。hasRemovedChild 仅保护
     // 直接兄弟节点。Normal-flow 的移除不会跨子树绘制，没有问题。
     const absoluteRemoved = consumeAbsoluteRemovedFlag()
+    const canBlit = !absoluteRemoved && !options.prevFrameContaminated
+    const exposedAbsoluteRects = canBlit ? collectExposedAbsoluteRects(node, prevAbsoluteNodes) : []
+
+    let blitBlockedRects: Rectangle[] | undefined
+    if (options.prevOverlayRect || exposedAbsoluteRects.length > 0) {
+      blitBlockedRects = []
+      if (options.prevOverlayRect) {
+        blitBlockedRects.push(options.prevOverlayRect)
+      }
+      for (const rect of exposedAbsoluteRects) {
+        blitBlockedRects.push(rect)
+        output.clear(rect, true)
+      }
+    }
+
+    const forceDescendNodes =
+      canBlit && blitBlockedRects
+        ? collectForceDescendAncestors(node, prevAbsoluteNodes, blitBlockedRects)
+        : undefined
+
+    const nextAbsoluteNodes: TrackedAbsoluteNode[] = []
     renderNodeToOutput(node, output, {
-      prevScreen: absoluteRemoved || options.prevFrameContaminated ? undefined : prevScreen,
-      prevOverlayRect: options.prevOverlayRect ?? undefined,
+      prevScreen: canBlit ? prevScreen : undefined,
+      blitBlockedRects,
+      forceDescendNodes,
+      absoluteNodesOut: nextAbsoluteNodes,
     })
+    prevAbsoluteNodes = nextAbsoluteNodes
 
     const renderedScreen = output.get()
 

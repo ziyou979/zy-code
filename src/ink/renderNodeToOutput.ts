@@ -354,6 +354,144 @@ function applyPaddingToText(node: DOMElement, text: string, softWrap?: boolean[]
   return text
 }
 
+/** 上帧已渲染的绝对定位节点及其屏幕矩形，用于检测局部暴露或位置变化。 */
+export type TrackedAbsoluteNode = {
+  node: DOMElement
+  rect: Rectangle
+}
+
+function overlapsAny(rect: Rectangle, blocked: readonly Rectangle[] | undefined): boolean {
+  if (!blocked || blocked.length === 0) {
+    return false
+  }
+  for (const r of blocked) {
+    if (rectsOverlap(rect, r)) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * 基于当前 Yoga 布局计算绝对定位节点的屏幕矩形；
+ * 若节点已脱离 root、隐藏（display:none / 零尺寸）或位于 ScrollBox 内则保守返回 null。
+ */
+function computeCurrentAbsoluteRect(root: DOMElement, node: DOMElement): Rectangle | null {
+  if (node.style.position !== 'absolute') {
+    return null
+  }
+  const chain: DOMElement[] = []
+  let cur: DOMElement | undefined = node
+  while (cur) {
+    chain.push(cur)
+    if (cur === root) {
+      break
+    }
+    cur = cur.parentNode
+  }
+  if (chain.at(-1) !== root) {
+    return null
+  }
+
+  let x = 0
+  let y = 0
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const elem = chain[i]!
+    const yoga = elem.yogaNode
+    if (!yoga || yoga.getDisplay() === LayoutDisplay.None) {
+      return null
+    }
+    // 祖先 ScrollBox 的 scrollTop 可能在渲染过程中调整，保守视为已暴露
+    if (i > 0 && (elem.style.overflowY ?? elem.style.overflow) === 'scroll') {
+      return null
+    }
+    x += yoga.getComputedLeft()
+    y += yoga.getComputedTop()
+    if (y < 0 && elem.style.position === 'absolute') {
+      y = 0
+    }
+  }
+
+  const width = Math.floor(node.yogaNode!.getComputedWidth())
+  const height = Math.floor(node.yogaNode!.getComputedHeight())
+  if (width <= 0 || height <= 0) {
+    return null
+  }
+  return { x: Math.floor(x), y: Math.floor(y), width, height }
+}
+
+/**
+ * 收集上帧绝对定位节点在新帧中可能暴露旧像素的区域（缩小、移动、隐藏、非不透明更新）。
+ * 对暴露矩形左右各扩 1 列，确保被浮层边框切断的宽字符（CJK）头/尾也能在底层重绘时完整恢复。
+ */
+export function collectExposedAbsoluteRects(
+  root: DOMElement,
+  prevAbsoluteNodes: readonly TrackedAbsoluteNode[],
+): Rectangle[] {
+  const exposed: Rectangle[] = []
+  for (const prev of prevAbsoluteNodes) {
+    const cur = computeCurrentAbsoluteRect(root, prev.node)
+    if (cur !== null) {
+      const curOpaque = Boolean(
+        prev.node.style.opaque || prev.node.style.backgroundColor !== undefined,
+      )
+      const fullyCovered =
+        curOpaque &&
+        cur.x <= prev.rect.x &&
+        cur.y <= prev.rect.y &&
+        cur.x + cur.width >= prev.rect.x + prev.rect.width &&
+        cur.y + cur.height >= prev.rect.y + prev.rect.height
+      const unchangedNonOpaque =
+        !prev.node.dirty &&
+        cur.x === prev.rect.x &&
+        cur.y === prev.rect.y &&
+        cur.width === prev.rect.width &&
+        cur.height === prev.rect.height
+      if (fullyCovered || unchangedNonOpaque) {
+        continue
+      }
+    }
+    const leftPad = prev.rect.x > 0 ? 1 : 0
+    exposed.push({
+      x: prev.rect.x - leftPad,
+      y: prev.rect.y,
+      width: prev.rect.width + leftPad + 1,
+      height: prev.rect.height,
+    })
+  }
+  return exposed
+}
+
+/**
+ * 收集持有“与阻塞区重叠的绝对定位后代”的祖先节点集合，
+ * 防止干净容器直接整块 blit 并在 blitEscapingAbsoluteDescendants 中把旧浮层像素拷回。
+ */
+export function collectForceDescendAncestors(
+  root: DOMElement,
+  prevAbsoluteNodes: readonly TrackedAbsoluteNode[],
+  blitBlockedRects: readonly Rectangle[],
+): Set<DOMElement> | undefined {
+  if (blitBlockedRects.length === 0) {
+    return undefined
+  }
+  const ancestors = new Set<DOMElement>()
+  for (const prev of prevAbsoluteNodes) {
+    const cur = computeCurrentAbsoluteRect(root, prev.node)
+    if (!overlapsAny(prev.rect, blitBlockedRects) && !(cur && overlapsAny(cur, blitBlockedRects))) {
+      continue
+    }
+    let p = prev.node.parentNode
+    while (p) {
+      ancestors.add(p)
+      if (p === root) {
+        break
+      }
+      p = p.parentNode
+    }
+  }
+  return ancestors.size > 0 ? ancestors : undefined
+}
+
 // 节点布局完成后，将每个节点渲染到 output 对象，随后渲染到终端
 function renderNodeToOutput(
   node: DOMElement,
@@ -364,7 +502,9 @@ function renderNodeToOutput(
     prevScreen,
     skipSelfBlit = false,
     inheritedBackgroundColor,
-    prevOverlayRect,
+    blitBlockedRects,
+    forceDescendNodes,
+    absoluteNodesOut,
   }: {
     offsetX?: number
     offsetY?: number
@@ -376,9 +516,12 @@ function renderNodeToOutput(
     // 不透明后代的较窄矩形可以安全 blit。
     skipSelfBlit?: boolean
     inheritedBackgroundColor?: Color
-    /** 上一帧的 overlay 矩形（选区反色/搜索高亮）。此区域中的单元格
-     *  styleId 被 setCellStyleId 修改过，不应从 prevScreen blit。 */
-    prevOverlayRect?: Rectangle
+    /** 禁止从 prevScreen blit 的脏区域（选区/高亮 overlay + 上帧绝对浮层暴露区域）。 */
+    blitBlockedRects?: readonly Rectangle[]
+    /** 含有与 blitBlockedRects 重叠的绝对后代的祖先节点，必须 descend 而不能早退 blit。 */
+    forceDescendNodes?: ReadonlySet<DOMElement>
+    /** 收集本帧已渲染（或 blit 保留）的绝对定位节点屏幕矩形。 */
+    absoluteNodesOut?: TrackedAbsoluteNode[]
   },
 ): void {
   const { yogaNode } = node
@@ -431,11 +574,11 @@ function renderNodeToOutput(
     const fy = Math.floor(y)
     const fw = Math.floor(width)
     const fh = Math.floor(height)
-    // 当上帧有 overlay（选区/搜索高亮）时，overlay 区域中的单元格
-    // 被 setCellStyleId 反色。从 prevScreen 直接 blit 会复制错误的
-    // styleId。检查节点矩形与 overlay 区域是否相交，相交则跳过 blit。
-    const inOverlay =
-      prevOverlayRect && rectsOverlap({ x: fx, y: fy, width: fw, height: fh }, prevOverlayRect)
+    // 当上帧有 overlay（选区/搜索高亮）或绝对定位浮层暴露出的旧区域时，
+    // 直接从 prevScreen blit 会把旧高亮或残影复制回新帧。检查节点矩形是否相交，相交则禁止 blit。
+    const inBlockedRect =
+      overlapsAny({ x: fx, y: fy, width: fw, height: fh }, blitBlockedRects) ||
+      forceDescendNodes?.has(node) === true
     if (
       !node.dirty &&
       !skipSelfBlit &&
@@ -446,11 +589,14 @@ function renderNodeToOutput(
       cached.width === width &&
       cached.height === height &&
       prevScreen &&
-      !inOverlay
+      !inBlockedRect
     ) {
       output.blit(prevScreen, fx, fy, fw, fh)
       if (node.style.position === 'absolute') {
         absoluteRectsCur.push(cached)
+        if (fw > 0 && fh > 0) {
+          absoluteNodesOut?.push({ node, rect: { x: fx, y: fy, width: fw, height: fh } })
+        }
       }
       // 绝对后代可能绘制在此节点布局边界之外
       //（如 position='absolute' bottom='100%' 的斜杠菜单浮在上方）。
@@ -458,7 +604,7 @@ function renderNodeToOutput(
       // 单元格，上面的 blit 仅恢复了此节点自己的矩形 —
       // 绝对后代的单元格丢失了。从 prevScreen 重新 blit 它们
       // 使覆盖层得以保留。
-      blitEscapingAbsoluteDescendants(node, output, prevScreen, fx, fy, fw, fh)
+      blitEscapingAbsoluteDescendants(node, output, prevScreen, fx, fy, fw, fh, absoluteNodesOut)
       return
     }
 
@@ -901,30 +1047,23 @@ function renderNodeToOutput(
             heightDelta,
             hasMiddleHeightChange,
           )
-          // scrollHint 在捕获提示时在上方设置。如果 safeForFastPath
-          // 为 false，完整路径渲染的 next.screen 与
-          // DECSTBM 偏移不匹配 — 发出 DECSTBM 会留下陈旧行（表现为
-          // 向上滚动 + 流式时内容渗出）。清除它。
-          if (!safeForFastPath) {
+          const blockedByOverlay =
+            hint !== null &&
+            overlapsAny(
+              {
+                x: Math.floor(x),
+                y: hint.top,
+                width: Math.floor(width),
+                height: hint.bottom - hint.top + 1,
+              },
+              blitBlockedRects,
+            )
+          // scrollHint 在捕获提示时在上方设置。若无法走快路径或受阻，
+          // 完整路径渲染的 next.screen 与 DECSTBM 偏移不匹配 — 必须清除 scrollHint。
+          if (!safeForFastPath || blockedByOverlay) {
             scrollHint = null
           }
-          if (
-            hint &&
-            prevScreen &&
-            safeForFastPath &&
-            !(
-              prevOverlayRect &&
-              rectsOverlap(
-                {
-                  x: Math.floor(x),
-                  y: hint.top,
-                  width: Math.floor(width),
-                  height: hint.bottom - hint.top + 1,
-                },
-                prevOverlayRect,
-              )
-            )
-          ) {
+          if (hint && prevScreen && safeForFastPath && !blockedByOverlay) {
             const { top, bottom, delta } = hint
             const w = Math.floor(width)
             output.blit(prevScreen, Math.floor(x), top, w, bottom - top + 1)
@@ -1179,6 +1318,10 @@ function renderNodeToOutput(
               scrollTop,
               scrollTop + innerHeight,
               boxBackgroundColor,
+              false,
+              blitBlockedRects,
+              forceDescendNodes,
+              absoluteNodesOut,
             )
           }
           nodeCache.set(content, {
@@ -1227,7 +1370,9 @@ function renderNodeToOutput(
           // 2) backgroundColor 从有色切回 undefined 时，未脏子节点也必须重绘以洗掉上帧背景色。
           ownBackgroundColor || node.style.opaque || backgroundChanged ? undefined : prevScreen,
           boxBackgroundColor,
-          prevOverlayRect,
+          blitBlockedRects,
+          forceDescendNodes,
+          absoluteNodesOut,
         )
       }
 
@@ -1248,7 +1393,9 @@ function renderNodeToOutput(
         hasRemovedChild,
         prevScreen,
         inheritedBackgroundColor,
-        prevOverlayRect,
+        blitBlockedRects,
+        forceDescendNodes,
+        absoluteNodesOut,
       )
     }
 
@@ -1266,6 +1413,9 @@ function renderNodeToOutput(
     nodeCache.set(node, rect)
     if (node.style.position === 'absolute') {
       absoluteRectsCur.push(rect)
+      if (fw > 0 && fh > 0) {
+        absoluteNodesOut?.push({ node, rect: { x: fx, y: fy, width: fw, height: fh } })
+      }
     }
     node.dirty = false
   }
@@ -1322,7 +1472,9 @@ function renderChildren(
   hasRemovedChild: boolean,
   prevScreen: Screen | undefined,
   inheritedBackgroundColor: Color | undefined,
-  prevOverlayRect: Rectangle | undefined,
+  blitBlockedRects: readonly Rectangle[] | undefined,
+  forceDescendNodes: ReadonlySet<DOMElement> | undefined,
+  absoluteNodesOut: TrackedAbsoluteNode[] | undefined,
 ): void {
   let seenDirtyChild = false
   let seenDirtyClipped = false
@@ -1343,9 +1495,10 @@ function renderChildren(
         !childElem.style.opaque &&
         childElem.style.backgroundColor === undefined,
       inheritedBackgroundColor,
-      // 选区/搜索高亮在上帧直接修改了 screen buffer。必须沿渲染树
-      // 传递污染区域，避免嵌套的干净节点从 prevScreen 复制旧高亮。
-      prevOverlayRect,
+      // 选区/高亮及暴露出的浮层区域必须沿渲染树传递，避免嵌套的干净节点从 prevScreen 拷回旧像素。
+      blitBlockedRects,
+      forceDescendNodes,
+      absoluteNodesOut,
     })
     if (wasDirty && !seenDirtyChild) {
       if (!clipsBothAxes(childElem) || isAbsolute) {
@@ -1410,6 +1563,7 @@ function blitEscapingAbsoluteDescendants(
   py: number,
   pw: number,
   ph: number,
+  absoluteNodesOut?: TrackedAbsoluteNode[],
 ): void {
   const pr = px + pw
   const pb = py + ph
@@ -1426,6 +1580,9 @@ function blitEscapingAbsoluteDescendants(
         const cy = Math.floor(cached.y)
         const cw = Math.floor(cached.width)
         const ch = Math.floor(cached.height)
+        if (cw > 0 && ch > 0) {
+          absoluteNodesOut?.push({ node: elem, rect: { x: cx, y: cy, width: cw, height: ch } })
+        }
         // 仅 blit 延伸到父节点布局边界之外的矩形 —
         // 父矩形内的单元格已被父 blit 覆盖。
         if (cx < px || cy < py || cx + cw > pr || cy + ch > pb) {
@@ -1434,7 +1591,7 @@ function blitEscapingAbsoluteDescendants(
       }
     }
     // 递归 — 绝对后代可以任意深嵌套
-    blitEscapingAbsoluteDescendants(elem, output, prevScreen, px, py, pw, ph)
+    blitEscapingAbsoluteDescendants(elem, output, prevScreen, px, py, pw, ph, absoluteNodesOut)
   }
 }
 
@@ -1457,6 +1614,9 @@ function renderScrolledChildren(
   // blit+shift 将稳定行放入 next.screen，因此不会读取陈旧缓存。
   // 避免每帧遍历 O(总子节点数 * 子树深度)。
   preserveCulledCache = false,
+  blitBlockedRects?: readonly Rectangle[],
+  forceDescendNodes?: ReadonlySet<DOMElement>,
+  absoluteNodesOut?: TrackedAbsoluteNode[],
 ): void {
   let seenDirtyChild = false
   // 跟踪到目前为止已迭代脏子节点的累计高度偏移。当
@@ -1524,6 +1684,9 @@ function renderScrolledChildren(
       offsetY,
       prevScreen: hasRemovedChild || seenDirtyChild ? undefined : prevScreen,
       inheritedBackgroundColor,
+      blitBlockedRects,
+      forceDescendNodes,
+      absoluteNodesOut,
     })
     if (wasDirty) {
       seenDirtyChild = true

@@ -114,12 +114,12 @@ export function useSetPromptOverlayDialog(node: ReactNode) {
 export function useSetStatusbarPopover(data: StatusbarPopoverData | null) {
   const set = useContext(SetPopoverContext)
   useEffect(() => {
-    if (!set) {
-      return
-    }
-    set(data)
-    return () => {
-      set(null)
-    }
+    set?.(data)
   }, [set, data])
+  useEffect(
+    () => () => {
+      set?.(null)
+    },
+    [set],
+  )
 }
