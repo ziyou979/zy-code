@@ -47,7 +47,16 @@ jobs:
         with:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
-      - run: bun test --coverage --coverage-reporter=text --coverage-reporter=lcov
+      - name: bun test --coverage
+        # 输出先写普通文件再打印，不直接写 Actions 的管道：Bun 1.3.x 在有测试用到 process.stdout 后
+        # 会把 stdout 管道置为 O_NONBLOCK 且不复原，覆盖率 text 表超过 64KB 管道缓冲时写入得到
+        # EAGAIN，bun 报 "An internal error occurred (WriteFailed)" 并 exit 1，即使测试全部通过
+        # （oven-sh/bun#47710）。普通文件不会 EAGAIN。
+        run: |
+          status=0
+          bun test --coverage --coverage-reporter=text --coverage-reporter=lcov > bun-test.log 2>&1 || status=$?
+          cat bun-test.log
+          exit "$status"
       - uses: actions/upload-artifact@v6
         if: ${{ always() && hashFiles('coverage/lcov.info') != '' }}
         with:
